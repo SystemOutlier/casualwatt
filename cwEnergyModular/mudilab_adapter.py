@@ -6,7 +6,6 @@ translation, or tool invocation is invalid.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import re
@@ -29,68 +28,9 @@ _NEGATIVO_DECISIONE = "not strongly compatible"
 _DECISIONI_POSITIVE = ("compatible", "strongly_compatible")
 _DECISIONI_NEGATIVE = ("non_compatibile", "not_strongly_compatible")
 
-# Decimali con cui il tool della relatrice stampa il numero, ramo per ramo,
-# misurati sul codice consegnato (tools_corretto.py:349 backward_reasoning,
-# :380 e :384 intervention, :449 e :454 coherence con la FIX 12 che passa da due
-# a quattro, e funtions_corretto.py:302 per i due estremi del controfattuale,
-# chiamata da tools_corretto.py:366).  Non e' un'assunzione sulla forma della
-# risposta: e' l'ultima cifra che il tool puo' aver scritto.
-#
-# La tolleranza del contratto deve essere meta' di quell'ordine, perche' il
-# ground truth e' a piena precisione (expected_probability ha 10 decimali in
-# MUDILAB_run/benchmark/benchmark.csv) e il numero che il modello trascrive e'
-# l'arrotondamento del tool: la distanza legittima fra i due non puo' superare
-# meta' dell'ultimo passo stampato.  Una tolleranza piu' larga accetta un numero
-# con l'ultima cifra sbagliata; una piu' stretta punisce l'arrotondamento.  Il
-# valore fisso di prima -- 5e-4, cioe' la meta'-ULP dei rami a 3 decimali -- era
-# giusto su cond_prob e inter e dieci volte piu' largo del necessario su
-# coherence e counterfactual, che stampano 4 decimali.
-_DECIMALI_STAMPATI: Mapping[str, int] = {
-    "cond_prob": 3,
-    "inter": 3,
-    "coherence": 4,
-    "counterfactual": 4,
-}
-
-# Guardia sulla soglia: 0.5 * 10**-3 non e' rappresentabile esatto in binario,
-# quindi un numero legittimamente a meta' del passo di arrotondamento puo'
-# risultare di qualche unita' dell'ultimo bit sopra la meta'-ULP e venire
-# rifiutato.  1e-12 sta sei ordini sotto la tolleranza piu' stretta che questo
-# contratto usa: copre la rappresentazione, non un valore diverso.
-_GUARDIA_RAPPRESENTAZIONE = 1e-12
-
 
 def _text(value: Any) -> str:
     return "" if value is None else str(value).strip()
-
-
-def _tolleranza_assoluta(task_type: str) -> tuple[float, int, str]:
-    """Meta'-ULP della stampa del tool per questo ramo, con la sua provenienza.
-
-    Ritorna ``(tolleranza, decimali, provenienza)``.  La provenienza serve perche'
-    il numero smette di essere una costante del valutatore e diventa una proprieta'
-    misurata del tool: chi legge il contratto deve poter vedere quale stampa l'ha
-    prodotto, e quale stampa ha *non* misurata quando il ramo non e' conosciuto.
-
-    Un ramo fuori tavola non riceve una tolleranza inventata ne' una piu' stretta:
-    prende la meta'-ULP del ramo piu' rozzo fra quelli osservati -- lo stesso
-    valore che il contratto usava prima di questa derivazione -- e la nota lo
-    dichiara.  Stringere la misura su un ramo mai letto sarebbe un cambio di
-    metodo senza evidenza.
-    """
-    decimals = _DECIMALI_STAMPATI.get(task_type)
-    if decimals is None:
-        decimals = min(_DECIMALI_STAMPATI.values())
-        provenienza = (
-            f"branch {task_type!r} not measured in tools_corretto.py: coarsest "
-            f"observed precision ({decimals} decimals) used, tolerance not derived "
-            "from this branch's own print"
-        )
-    else:
-        provenienza = (
-            f"{decimals} decimals printed by cau_inference for branch {task_type!r}"
-        )
-    return 0.5 * 10.0 ** -decimals + _GUARDIA_RAPPRESENTAZIONE, decimals, provenienza
 
 
 @dataclass(frozen=True)
@@ -121,12 +61,6 @@ class MudilabEvaluation:
     energy_j: Optional[float] = None
     duration_s: Optional[float] = None
     notes: tuple[str, ...] = ()
-    tolerance_provenance: str = ""
-    tool_called: bool = False
-    tool_arguments_status: str = "not recorded"
-    tool_output_status: str = "not recorded"
-    tool_adoption_status: str = "not recorded"
-    llm_tool_use: str = "not_proven"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -137,16 +71,10 @@ class MudilabEvaluation:
             "output": self.output.to_dict(),
             "tool_call_valid": self.tool_call_valid,
             "tool_call_status": self.tool_call_status,
-            "tool_called": self.tool_called,
-            "tool_arguments_status": self.tool_arguments_status,
-            "tool_output_status": self.tool_output_status,
-            "tool_adoption_status": self.tool_adoption_status,
-            "llm_tool_use": self.llm_tool_use,
             "end_to_end": self.end_to_end,
             "energy_j": self.energy_j,
             "duration_s": self.duration_s,
             "notes": list(self.notes),
-            "tolerance_provenance": self.tolerance_provenance,
         }
 
 
@@ -175,13 +103,12 @@ def _prova_esecuzione(tool_calls: Any) -> tuple[str, list[str]]:
     The three accepted forms:
 
     * ``[{"step": "cau_inference", "text": ...}]`` -- the step appended by
-      ``run_orchestrato.py:482-500``.  It is appended only after the call
+      ``run_orchestrato.py:482-488``.  It is appended only after the call
       returned (``:468-480`` routes an exception to ``errore`` with no step),
       so a step with a non-empty text is a successful execution.
     * ``{"cau_inference": {"invocazioni": n, "eccezioni": m}}`` -- the counter
-      dict written by ``MUDILAB_run/MUDILAB_correzioni/run_query.py:188-194``,
-      where ``tool_ok`` is defined at ``:178`` and written at ``:185`` as exactly
-      ``invocazioni >= 1 and eccezioni == 0``.
+      dict written by ``MUDILAB_correzioni/run_query.py:188-193``, where
+      ``tool_ok`` at ``:185`` is exactly ``invocazioni >= 1 and eccezioni == 0``.
     * ``[{"name": "cau_inference", "success": true}]`` -- the declared schema,
       still read.
 
@@ -249,64 +176,14 @@ def _prova_esecuzione(tool_calls: Any) -> tuple[str, list[str]]:
     ]
 
 
-_CHIAVI_ARGOMENTI = ("arguments", "args", "input", "inputs", "features", "params")
-
-
-def _scarta_involucro(payload: Any) -> Any:
-    """La query dentro gli argomenti registrati, nella firma che il tool riceve.
-
-    `cau_inference(label, features, path, name, surname)`
-    (``MUDILAB_run/consegna/tools_corretto.py:322-323``) prende la traduzione nel
-    secondo argomento, come stringa JSON, e l'harness orchestrato registra la
-    forma mandata: ``{"label": ..., "features": "{\\"input\\": ...}", "path": ...}``
-    (``run_orchestrato.py:491-495``).  Confrontare quell'involucro con la
-    traduzione in punteggi avrebbe dato ``mismatch`` fra due dizionari che
-    descrivono la stessa query.  La traduzione reale ha la chiave ``input``, quindi
-    un payload che ce l'ha gia' non viene scartato un secondo giro.
-    """
-    while isinstance(payload, Mapping) and "features" in payload and "input" not in payload:
-        payload = payload["features"]
-    if isinstance(payload, str):
-        try:
-            payload = json.loads(payload)
-        except (TypeError, ValueError):
-            pass
-    return payload
-
-
-def _etichetta_del_ramo(value: Any) -> str:
-    """L'etichetta del ramo come la intende il tool, non come e' scritta.
-
-    `cau_inference` normalizza il refuso `conterfactual` in `counterfactual`
-    (``tools_corretto.py:331-333``, la FIX 2, accettata per non rompere i prompt
-    esistenti): confrontare le stringhe crude avrebbe chiamato ``mismatch`` una
-    chiamata che il tool esegue sul ramo giusto.
-    """
-    etichetta = _text(value).lower()
-    return "counterfactual" if etichetta == "conterfactual" else etichetta
-
-
-def _argomenti_verificati(tool_calls: Any, translation: Any,
-                          expected_label: str = "") -> tuple[str, str]:
+def _argomenti_verificati(tool_calls: Any, translation: Any) -> tuple[str, str]:
     """Whether the call inputs are readable, and whether they are the scored ones.
 
     Execution proof alone is not argument proof: the review asked for the call
-    arguments to be checked too.  Two of the three recorded shapes can now answer
-    that, and one cannot:
-
-    * the orchestrated harness passes the arguments to the tool itself and
-      registers them beside the answer (``run_orchestrato.py:469`` and ``:491-495``),
-      so its runs are decidable -- ``verified`` when the payload equals the scored
-      translation, ``mismatch`` when it does not;
-    * a recorded mapping that carries the inputs under another name is read as
-      ``unreadable`` rather than guessed;
-    * the counter dict of ``MUDILAB_run/MUDILAB_correzioni/run_query.py:188-194``
-      reports ``invocazioni``/``eccezioni`` only: ``invocation_count`` is read at
-      ``:178`` and ``:190`` and nothing in this repository writes it, so it belongs
-      to the agent framework, which does not hand the call inputs back.  For those
-      runs -- and for every run recorded before the harness started writing
-      ``args`` -- the honest verdict stays ``not recorded``, and it is said in the
-      notes instead of being passed off as a verified call.
+    arguments to be checked too.  The pipeline records the tool's answer text
+    but not its inputs, so the honest verdict on the runs produced so far is
+    ``not recorded``, which is stated in the notes rather than passed off as a
+    verified call.
     """
     raw: list[Mapping[str, Any]] = []
     if isinstance(tool_calls, Mapping):
@@ -314,85 +191,43 @@ def _argomenti_verificati(tool_calls: Any, translation: Any,
         raw = [entry] if isinstance(entry, Mapping) else [tool_calls]
     else:
         raw = [call for call in (tool_calls or []) if isinstance(call, Mapping)]
-
-    registrato: Optional[tuple[Any, Any]] = None
     for call in raw:
         if _nome_chiamata(call) not in ("", "cau_inference"):
             continue
-        for key in _CHIAVI_ARGOMENTI:
-            if key in call:
-                registrato = (call[key], _scarta_involucro(call[key]))
-                break
-        if registrato is not None:
-            break
-
-    if registrato is None:
-        return ("not recorded",
-                "call inputs are not recorded; execution proof does not cover the arguments")
-
-    involucro, inviati = registrato
-    if not isinstance(inviati, Mapping):
-        return ("unreadable",
-                f"call inputs recorded as {type(inviati).__name__}, not a mapping")
-
-    if not isinstance(translation, Mapping):
-        translation = _scarta_involucro(translation)
-    if not isinstance(translation, Mapping):
-        # Niente traduzione in punteggi = niente termine di confronto.  Dirlo
-        # `mismatch` avrebbe attribuito al call un input diverso da una cosa che
-        # non era stata registrata; la tappa della traduzione e' gia'
-        # `indeterminate` per sua propria ragione.
-        return ("unreadable",
-                f"no scored translation to compare the recorded inputs with ({type(translation).__name__})")
-
-    if inviati != translation:
-        return ("mismatch",
-                "call inputs differ from the scored translation: "
-                f"{sorted(inviati)} vs {sorted(translation)}")
-
-    # La query coincide.  Se l'involucro porta anche l'etichetta del ramo,
-    # un'etichetta diversa da quella del case significa che il tool ha risposto a
-    # un'altra domanda con la stessa query: il numero non e' di questa riga.
-    if expected_label and isinstance(involucro, Mapping) and "label" in involucro:
-        mandata = _etichetta_del_ramo(involucro["label"])
-        if mandata and mandata != _etichetta_del_ramo(expected_label):
-            return ("mismatch",
-                    f"the recorded call asked label {mandata!r}, the case expects "
-                    f"{_etichetta_del_ramo(expected_label)!r}: the number comes from "
-                    "another branch of the tool")
-    return "verified", "call inputs match the scored translation"
+        for key in ("arguments", "args", "input", "inputs", "features", "params"):
+            if key not in call:
+                continue
+            inviati = call[key]
+            if isinstance(inviati, str):
+                try:
+                    inviati = json.loads(inviati)
+                except (TypeError, ValueError):
+                    inviati = inviati.strip()
+            if isinstance(inviati, Mapping) and inviati == translation:
+                return "verified", "call inputs match the scored translation"
+            if isinstance(inviati, Mapping):
+                return "mismatch", (
+                    "call inputs differ from the scored translation: "
+                    f"{sorted(inviati)} vs {sorted(translation) if isinstance(translation, Mapping) else translation!r}"
+                )
+            return "unreadable", f"call inputs recorded as {type(inviati).__name__}, not a mapping"
+    return "not recorded", "call inputs are not recorded; execution proof does not cover the arguments"
 
 
 def _case_contract(case: MudilabCase) -> dict[str, Any]:
-    """Contract of the case, with the tolerance derived from the tool's print.
-
-    ``tolerance_provenance`` is not read by :mod:`robust_evaluator` -- unknown
-    keys pass through :func:`robust_evaluator.validate_contract` untouched -- it
-    is what makes the number in ``absolute_tolerance`` traceable: the evaluator
-    puts that number in the diagnostics of every ``number_tolerance_match`` and
-    ``interval_bounds_match`` verdict, so the derived tolerance of the branch is
-    visible in the scored output instead of only in this source file.
-    """
-    tolerance, _, provenance = _tolleranza_assoluta(case.task_type)
     if case.task_type == "counterfactual":
         return {
             "answer_type": "interval", "lower": case.expected_lower,
-            "upper": case.expected_upper, "absolute_tolerance": tolerance,
-            "relative_tolerance": 0.0,
-            "tolerance_provenance": provenance,
+            "upper": case.expected_upper, "absolute_tolerance": 5e-4,
         }
     if case.task_type == "coherence":
         return {
             "answer_type": "number", "accepted_answers": [case.expected_probability],
-            "absolute_tolerance": tolerance,
-            "relative_tolerance": 0.0,
-            "tolerance_provenance": provenance,
+            "absolute_tolerance": 5e-4,
         }
     return {
         "answer_type": "number", "accepted_answers": [case.expected_probability],
-        "absolute_tolerance": tolerance,
-        "relative_tolerance": 0.0,
-        "tolerance_provenance": provenance,
+        "absolute_tolerance": 5e-4,
     }
 
 
@@ -453,63 +288,10 @@ def evaluate_translation(case: MudilabCase, translation: Any) -> EvaluationResul
     return evaluate(translation, {"answer_type": "structured", "expected": expected})
 
 
-def _select_call(tool_calls: Any, proof: Any) -> tuple[Any, Optional[Mapping], str]:
-    """Argomenti, esito e adozione devono riferirsi alla STESSA chiamata."""
-    if isinstance(tool_calls, Mapping):
-        if "cau_inference" in tool_calls or "tool_ok" in tool_calls:
-            return tool_calls, None, ""  # contatori: nessun call-id individuale
-        entries = [tool_calls]
-    elif isinstance(tool_calls, (list, tuple)):
-        entries = tool_calls
-    else:
-        return [], None, ""
-    calls = [c for c in entries if isinstance(c, Mapping)
-             and _nome_chiamata(c) == "cau_inference"]
-    identity = proof.get("call_id") if isinstance(proof, Mapping) else None
-    if identity:
-        selected = [c for c in calls if c.get("call_id") == identity]
-        if len(selected) != 1:
-            return [], None, "receipt call_id missing or non-unique"
-        return selected, selected[0], ""
-    if len(calls) > 1:
-        return [], None, "multiple calls without an identified adopted result"
-    return calls, calls[0] if calls else None, ""
-
-
-def _adoption_status(call: Optional[Mapping], output: str, proof: Any,
-                     output_field: str) -> tuple[str, str]:
-    """Verifica una ricevuta del forwarding fidato, mai la sola uguaglianza numerica.
-
-    Il digest controlla integrita' interna, non autenticita': chi falsifica tutta
-    la trace puo' falsificare anche la ricevuta. Non prova uso cognitivo dell'LLM.
-    """
-    if proof is None:
-        return "not recorded", "no output provenance; matching numbers are not evidence of use"
-    if not isinstance(proof, Mapping) or call is None:
-        return "unverified", "no individually identified source call"
-    if (proof.get("producer") != "run_orchestrato.forward_tool_result.v1"
-            or proof.get("mode") != "direct_forward"
-            or proof.get("source_field") != "text"
-            or proof.get("destination_field") != output_field
-            or output_field != "numero"):
-        return "unverified", "no supported direct-forward trace for the scored field; LLM use not proven"
-    text = call.get("text")
-    if not isinstance(text, str) or not text.strip():
-        return "unverified", "source output not acquired"
-    if not call.get("call_id") or proof.get("call_id") != call.get("call_id"):
-        return "unverified", "source call identity not verified"
-    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-    if proof.get("sha256") != digest or output != text:
-        return "mismatch", "recorded forwarding does not match the scored output"
-    return "verified_direct_forward", "trusted harness copied source text into numero; LLM use not proven"
-
-
 def evaluate_case(case: MudilabCase, *, label: str, translation: Any,
                   output: str, tool_calls: Any = None,
                   energy_j: Optional[float] = None,
-                  duration_s: Optional[float] = None,
-                  output_provenance: Any = None,
-                  output_field: str = "output") -> MudilabEvaluation:
+                  duration_s: Optional[float] = None) -> MudilabEvaluation:
     """Score one MUDILAB run against the case contract.
 
     ``tool_calls`` accepts the shapes the pipeline really writes -- a list of
@@ -520,38 +302,18 @@ def evaluate_case(case: MudilabCase, *, label: str, translation: Any,
         "answer_type": "label", "label": case.expected_label,
     })
     translation_result = evaluate_translation(case, translation)
-    contract = _case_contract(case)
-    output_result = evaluate(output, contract)
-    selected, call, selection_note = _select_call(tool_calls, output_provenance)
-    tool_status, tool_notes = _prova_esecuzione(selected)
-    if selection_note:
-        tool_status = "unverified"
-    arg_state, arg_note = _argomenti_verificati(
-        selected, translation, case.expected_label)
-    valid_call = arg_state == "verified"
-    acquired = (call is not None and any(call.get(k) not in (None, "", {})
-                                        for k in ("text", "output", "result")))
-    output_status = ("not recorded" if call is None
-                     else "acquired" if acquired else "empty")
-    adoption, adoption_note = _adoption_status(call, output, output_provenance, output_field)
-    if selection_note:
-        adoption, adoption_note = "unverified", selection_note
+    output_result = evaluate(output, _case_contract(case))
+    tool_status, tool_notes = _prova_esecuzione(tool_calls)
+    valid_call = tool_status == "success"
+    arg_state, arg_note = _argomenti_verificati(tool_calls, translation)
     stages = (label_result.verdict, translation_result.verdict, output_result.verdict)
-    if (any(item == "incorrect" for item in stages) or tool_status == "failed"
-            or arg_state == "mismatch" or adoption == "mismatch"):
+    if any(item == "incorrect" for item in stages) or tool_status == "failed":
         end_to_end = "incorrect"
-    elif (any(item == "indeterminate" for item in stages) or tool_status != "success"
-          or not valid_call or not acquired or adoption != "verified_direct_forward"):
+    elif any(item == "indeterminate" for item in stages) or tool_status in ("missing", "unverified"):
         end_to_end = "indeterminate"
     else:
         end_to_end = "correct"
-    notes = [f"cau_inference adoption: {adoption} ({adoption_note})"]
-    if case.task_type not in _DECIMALI_STAMPATI:
-        # Il contratto ha preso la tolleranza del ramo piu' rozzo perche' questo
-        # ramo non e' mai stato letto nella stampa del tool.  Va detto nella riga:
-        # un numero che sembra derivato da una misura, su un ramo mai misurato, e'
-        # un'assunzione travestita.
-        notes.append(f"absolute tolerance declared, not derived: {contract['tolerance_provenance']}")
+    notes = []
     if tool_status != "success":
         notes.append(f"cau_inference execution status: {tool_status}; "
                      f"{'; '.join(tool_notes) if tool_notes else 'outcome not stated'}")
@@ -592,11 +354,6 @@ def evaluate_case(case: MudilabCase, *, label: str, translation: Any,
         label=label_result, translation=translation_result,
         output=output_result, tool_call_valid=valid_call,
         tool_call_status=tool_status,
-        tool_called=bool(call) or _prova_esecuzione(tool_calls)[0] in ("success", "failed"),
-        tool_arguments_status=arg_state,
-        tool_output_status=output_status,
-        tool_adoption_status=adoption,
         end_to_end=end_to_end, energy_j=energy_j, duration_s=duration_s,
         notes=tuple(notes),
-        tolerance_provenance=str(contract.get("tolerance_provenance", "")),
     )

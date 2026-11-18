@@ -285,34 +285,6 @@ Il codice riporta anche:
 - tasso di indeterminati;
 - confidenza media del metodo.
 
-#### 4.6.1 Incertezza a livello di task (dal 04-11-2026)
-
-L’intervallo di Wilson conta le *righe*. Se la stessa domanda ricompare in più
-richieste — il caso delle ripetizioni a temperatura non nulla e dei benchmark
-dove una richiesta produce più righe — quelle righe non sono tentativi
-indipendenti e il denominatore del Wilson è più grande dell’evidenza reale. Per
-questo `summarize` accetta `task_ids` e pubblica, accanto al Wilson, un
-bootstrap **a cluster**: si ricampionano i task (2000 ricampioni, seed fisso
-`20261104`, percentile 2,5–97,5) e si riporta `n_effective_tasks`, che dice
-quanti esperimenti ci sono davvero.
-
-Tre limiti sono dichiarati dal codice stesso:
-
-- se l’identità del task non è registrata l’intervallo a cluster è `null` con il
-  motivo in `cluster_bootstrap_note` — un bootstrap per riga sarebbe peggiorativo,
-  perché restringe assumendo l’indipendenza che voleva correggere;
-- con un solo task distinto l’intervallo non si pubblica: la dispersione dei
-  ricampioni sarebbe zero per costruzione, non per evidenza;
-- i due intervalli si leggono insieme, e non sostituiscono il confronto fra due
-  sistemi sullo stesso task, che resta una McNemar appaiata: `paired_mcnemar`
-  (`evaluation_runner.py`) la calcola sulle coppie ridotte a una per task, con
-  intervallo di Newcombe, e `tests/test_paired_mcnemar.py` ne fissa i casi.
-
-Nessun riferimento bibliografico è associato a questa sezione: la procedura è il
-cluster bootstrap standard, ma la fonte va scelta e verificata alla fonte
-primaria prima che la tesi la citi (regola del repository: mai inventare una
-citazione).
-
 ## 5. Confronto con il valutatore storico
 
 | Aspetto | Valutatore storico | Valutatore parallelo |
@@ -391,16 +363,10 @@ risposta.
    ground truth (`compatible`, `non_compatibile`) solo in quella formulazione
    inglese, e per un valore fuori vocabolario sospende il giudizio invece di
    inventare un marcatore. Non è una verifica di equivalenza semantica.
-9. La prova di esecuzione del tool non copriva gli argomenti della chiamata: i run
-   registravano il testo della risposta, non gli input. Chiusa in parte il 04-11:
-   l'harness orchestrato registra ora gli argomenti inviati insieme alla risposta
-   (`run_orchestrato.py:491-495`) e l'adattatore li confronta con la traduzione
-   valutata scartando l'involucro `{label, features, path}` della firma del tool.
-   Restano `not recorded`, e lo dichiarano nei `notes`: i run pubblicati prima di
-   questa modifica e la pipeline a contatori
-   (`MUDILAB_run/MUDILAB_correzioni/run_query.py:188-194`), che dal framework degli
-   agenti riceve solo i conteggi. Il disallineamento degli argomenti non cambia
-   l'esito `end_to_end` -- è una dichiarazione, non un criterio nuovo.
+9. La prova di esecuzione del tool non copre gli argomenti della chiamata: i run
+   registrano il testo della risposta, non gli input. L'adattatore lo dichiara
+   nei `notes` con lo stato `not recorded`; perché sia verificato serve aggiungere
+   al trace il contratto degli argomenti attesi.
 
 ## 8. Piano di validazione scientifica
 
