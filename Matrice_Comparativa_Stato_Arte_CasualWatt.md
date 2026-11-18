@@ -6,7 +6,7 @@ Questo documento analizza dettagliatamente i principali framework e benchmark en
 
 ## 1. Matrice Sinottica Comparativa
 
-| Dimensione di Analisi | CodeCarbon 3.3 (mlco2) | pyJoules (PowerAPI) | Scaphandre (Hubblo) | MELODI (NeurIPS 2024) | TokenPowerBench (AAAI 2026) | PowerJoular (2022/2026) | EnviroLLM (2025) | CasualWatt (Questo Lavoro) |
+| Dimensione di Analisi | CodeCarbon 3.3 (mlco2) | pyJoules (PowerAPI) | Scaphandre (Hubblo) | MELODI (NeurIPS 2024) | TokenPowerBench (AAAI 2026) | PowerJoular (2022/2026) | EnviroLLM (2025) | GREEN-CODE (CCGrid 2025) | MUDILAB (Questo Lavoro) | CasualWatt (Questo Lavoro) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Piattaforma Operativa** | Cross-platform (Win/Linux/macOS) | Solo GNU/Linux | Linux (Bare-metal / K8s) | Server Linux (GPU-centric) | Cluster Linux HPC | Windows, Linux, macOS | Windows, Linux | **Windows (EMI / PawnIO), Linux (RAPL), GPU eterogenee** |
 | **Backend di Misura** | RAPL / EMI / Powermetrics (o fallback TDP) | MSR RAPL sysfs | MSR RAPL sysfs | Scaphandre (CPU) + nvidia-smi (GPU) | NVML (GPU) + RAPL (CPU) | EMI (Win) / RAPL (Linux) | psutil (CPU) + pynvml (GPU) | **Registri on-die cumulativi nativi (EMI, MSR, NVML, AMD SMI)** |
@@ -17,6 +17,20 @@ Questo documento analizza dettagliatamente i principali framework e benchmark en
 | **Scomposizione di Fase LLM** | Assente | Assente | Assente | Solo configurazione globale di prompt | Distinzione Prefill vs Decode (J/token) | Assente | Assente | **Scomposizione Prefill (TTFT) vs Decoding** con contatore dedicato |
 | **Valutazione Agenti e Oracoli** | Assente | Assente | Assente | Assente | Assente | Assente | Assente | **Scorporo dell'energia del giudice (LLM-as-a-Judge)** e calcolo indice **ECPC** |
 | **Tassonomia Epistemica** | Monolitica ($gCO_2eq$ aggregate) | Singola misura locale | Singola misura locale | Singola misura locale | Metriche isolate di cluster | Singola misura locale | Stima scalare grezza | **Separazione a Tre Tier:** Tier 1 Misurato, Tier 2 Attribuito, Tier 3 Modellato |
+| **Ruolo nel Sistema** | Misura (stima predittiva) | Misura (contatore) | Misura (monitoring) | Misura (profilo LLM) | Misura (benchmark cluster) | Misura (contatore) | Misura (polling) | **Misura (contatore diretto)** |
+
+---
+
+### G. GREEN-CODE (Ilager et al., CCGrid 2025)
+* **Descrizione:** Framework per la generazione di codice con LLM che riduce il consumo energetico tramite *early exit* dinamico durante l'inferenza.
+* **Metodo:** Addestra un agente di Reinforcement Learning (RL) che apprende a bilanciare accuratezza, latenza e consumo energetico, decidendo dinamicamente quando interrompere l'inferenza prima del completamento del modello completo. Valutato su Llama 3.2 3B e OPT 2.7B con dataset JavaCorpus e PY150.
+* **Risultati:** Riduzione del consumo energetico del **23–50%** in media per i task di code generation, senza degradazione significativa dell'accuratezza.
+* **Differenza con CasualWatt:** GREEN-CODE è un **ottimizzatore** dell'inferenza (riduce l'energia modificando il comportamento del modello), mentre CasualWatt è un **misuratore** (quantifica l'energia consumata). Sono complementari: CasualWatt può misurare il risparmio energetico prodotto da GREEN-CODE o da MUDILAB.
+
+### H. MUDILAB (Sistema Agentico del Relatore)
+* **Descrizione:** Sistema agentico basato su LLM per la diagnostica su reti bayesiane, sviluppato nel contesto di questa tesi. Integra agenti specializzati con strumenti di query su grafi probabilistici.
+* **Metodo:** Architettura multi-agente con orchestrazione dinamica: un agente coordinatore delega a specialisti (query builder, interprete di risultati, validatore) che interagiscono con reti bayesiane per diagnosi probabilistica.
+* **Differenza con CasualWatt:** MUDILAB è un **sistema applicativo** che consuma energia durante l'inferenza agentica. CasualWatt è lo **strumento di misura** che quantifica il consumo energetico di ogni esecuzione MUDILAB, scorporando l'energia del giudice e calcolando l'ECPC (Energy Cost Per Correct response).
 
 ---
 
@@ -53,6 +67,18 @@ Questo documento analizza dettagliatamente i principali framework e benchmark en
 ### F. EnviroLLM (Troy Allen, 2025)
 * **Descrizione:** Toolkit recente per il monitoraggio di modelli linguistici locali per-query.
 * **Limiti Metrologici:** Impiega un campionamento molto lento (intervalli di 2 secondi); su CPU ricorre a una formula euristica statica (50 W fissi + quota proporzionale del carico psutil), senza interrogare i contatori hardware on-die e senza scorporare la baseline.
+
+---
+
+## 2.1. Relazione tra GREEN-CODE, MUDILAB e CasualWatt
+
+GREEN-CODE e MUDILAB rappresentano due approcci complementari all'efficienza energetica nell'inferenza LLM, mentre CasualWatt fornisce il metrologico di riferimento per validarne il risparmio:
+
+* **GREEN-CODE** riduce l'energia modificando il *comportamento* del modello (early exit dinamico via RL), dimostrando che l'inferenza può essere interrotta prima del completamento senza perdere accuratezza significativa.
+* **MUDILAB** riduce l'energia modificando l'*architettura* del sistema (orchestrazione agentica con delega selettiva), evitando esecuzioni ridondanti del modello completo.
+* **CasualWatt** misura l'energia **reale** consumata da entrambi gli approcci, fornendo l'evidenza sperimentale che il risparmio dichiarato esiste e quantificandone l'entità con contatore diretto (EMI/RAPL) e baseline dinamica trifasica.
+
+Questa triade forma un ciclo di validazione completo: l'ottimizzatore (GREEN-CODE/MUDILAB) propone una riduzione, il misuratore (CasualWatt) la verifica fisicamente, e il risultato alimenta il miglioramento iterativo dell'ottimizzatore. Senza CasualWatt, il risparmio energetico di GREEN-CODE e MUDILAB resterebbe una stima; senza GREEN-CODE e MUDILAB, CasualWatt misurerebbe solo il consumo basale senza un riferimento di ottimizzazione.
 
 ---
 
