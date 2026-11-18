@@ -1,0 +1,23 @@
+{
+  "model": "hf.co/sigmanih/Qwen-Qwen3-0.6B-GGUF-Q6_K:latest",
+  "prompts": [
+    {
+      "id": "c-001",
+      "text": "Say hello in three words."
+    },
+    {
+      "id": "c-002",
+      "text": "What is 2+2? Answer with one number."
+    },
+    {
+      "id": "c-003",
+      "text": "Name a color. One word."
+    }
+  ],
+  "repliche": 1,
+  "keep_alive": 300,
+  "settle_pre_s": 5,
+  "settle_post_s": 5,
+  "idle_window_s": 30,
+  "results_dir": "C:\\Users\\Massimo\\Documents\\CasualWatt\\CWProject\\experiment_results\\background_monitor_validation_20261116\\quick_fase_a"
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "batch_id": "0d638ae5cba0_r0",
+    "block_id": "hf.co-sigmanih-Qwen-Qwen3-0.6B-GGUF-Q6_K-latest__causal-001__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4412, 30872])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5992, 20380])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4412, 30872])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5992, 20380])"
+    ],
+    "overhead_s": 4.031912700011162
+  }
+]
