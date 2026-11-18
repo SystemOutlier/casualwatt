@@ -88,6 +88,15 @@ _FRASE_NEGATIVA = ("Evidences are NOT strongly compatible with a single Age of S
 _TRADUZIONE = {"input": {"DrivQuality": "Normal"}, "output": {"Age": "Senior"}}
 _CONTATORE_OK = {"read_graph": {"invocazioni": 0, "eccezioni": 0},
                  "cau_inference": {"invocazioni": 1, "eccezioni": 0}}
+_QUERY_JSON = '{"DrivQuality": "Normal"}'
+
+
+def _passo(args_label="backward_reasoning", args_features=_QUERY_JSON,
+           text="The probability is 0.212"):
+    return {"step": "cau_inference",
+            "args": {"label": args_label, "features": args_features,
+                     "path": "insurance_grafo.bif"},
+            "text": text}
 
 
 def test_vocabulary_non_compatibile_reads_the_english_negative():
