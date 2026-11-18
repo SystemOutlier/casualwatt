@@ -329,6 +329,6 @@
     "results_csv": "C:\\Users\\Massimo\\Documents\\CasualWatt\\CWProject\\cwEnergyModular\\results\\p44_gate_20261109\\casualwatt_v4_results_p44.csv",
     "block_summary_csv": "C:\\Users\\Massimo\\Documents\\CasualWatt\\CWProject\\cwEnergyModular\\results\\p44_gate_20261109\\casualwatt_v4_block_summary_p44.csv"
   },
-  "git_head": "001848b61c938179e6d66608e69cf0e1919e65ad",
-  "runner_sha256": "ab350b8b9a6e6ad289535b1b1de04b25066c720380c492b6701d3a6a98699195"
+  "git_head": "0fa2768f1f869aae61ee9f3921e5b65ada78801e",
+  "runner_sha256": "de4cba7b8eb401d0318fe44e71f7ca9c54369d7903e778c95a9b493412bd151d"
 }
