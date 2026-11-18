@@ -16365,5 +16365,2946 @@
       "processi presenti in sig2 ma non in sig1 (PID: [4, 27352, 32504])"
     ],
     "overhead_s": 4.036467300000368
+  },
+  {
+    "batch_id": "0a2195c9826d_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [31556])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [31556])"
+    ],
+    "overhead_s": 7.000277900000583
+  },
+  {
+    "batch_id": "0a2195c9826d_r0",
+    "block_id": "m__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 31556])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 31556])"
+    ],
+    "overhead_s": 5.715415900000153
+  },
+  {
+    "batch_id": "9b713a3ed2a5_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 6480, 23380, 23764])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 9820, 10440, 12012])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 6480, 23380, 23764])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 9820, 10440, 12012])"
+    ],
+    "overhead_s": 6.3629150000015215
+  },
+  {
+    "batch_id": "9b713a3ed2a5_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 9820, 16768, 19524])",
+      "processi presenti in sig2 ma non in sig1 (PID: [22424, 22820, 24888, 25272])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 6480, 23380, 23764])",
+      "processi presenti in sig2 ma non in sig1 (PID: [22424, 22820, 24888, 25272])"
+    ],
+    "overhead_s": 5.881429499999285
+  },
+  {
+    "batch_id": "b8507151e937_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [20248, 22820, 26292])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480, 9820, 31556])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [20248, 22820, 26292])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480, 9820, 31556])"
+    ],
+    "overhead_s": 7.1084360999993805
+  },
+  {
+    "batch_id": "22233eacef16_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 6.802950999999666
+  },
+  {
+    "batch_id": "22233eacef16_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [31556])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 31556])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 20248])"
+    ],
+    "overhead_s": 6.447115800001484
+  },
+  {
+    "batch_id": "7e7e615d7608_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [20156, 31556])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 30484])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [3644, 31556])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 30484])"
+    ],
+    "overhead_s": 8.269193400001313
+  },
+  {
+    "batch_id": "7e7e615d7608_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16912, 23616])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [3644, 9820, 31556])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16912, 23616, 30484])"
+    ],
+    "overhead_s": 8.772707800000717
+  },
+  {
+    "batch_id": "08aca465f7d0_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 7.732983300000342
+  },
+  {
+    "batch_id": "326e03810121_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [11652, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 24312])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [11652, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 24312])"
+    ],
+    "overhead_s": 9.075778600001286
+  },
+  {
+    "batch_id": "326e03810121_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [11652, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 24312])"
+    ],
+    "overhead_s": 8.01548080000066
+  },
+  {
+    "batch_id": "e1d8b86c7fea_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [24312])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [24312])"
+    ],
+    "overhead_s": 7.778869000001578
+  },
+  {
+    "batch_id": "e1d8b86c7fea_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 7.076264199999059
+  },
+  {
+    "batch_id": "e1d8b86c7fea_r0",
+    "block_id": "m__p1__b03",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [22980])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 9820, 23616])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 16768, 22980])"
+    ],
+    "overhead_s": 6.81405629999972
+  },
+  {
+    "batch_id": "90dec11b5224_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5880])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5880])"
+    ],
+    "overhead_s": 8.524467299999742
+  },
+  {
+    "batch_id": "90dec11b5224_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 7.547818000000916
+  },
+  {
+    "batch_id": "90dec11b5224_r0",
+    "block_id": "m__p1__b03",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4116, 22424])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4116, 22424])"
+    ],
+    "overhead_s": 5.8311166999992565
+  },
+  {
+    "batch_id": "ecff356d8ebd_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480])"
+    ],
+    "overhead_s": 5.516584300001341
+  },
+  {
+    "batch_id": "ecff356d8ebd_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 5.582405799999833
+  },
+  {
+    "batch_id": "ecff356d8ebd_r0",
+    "block_id": "m__p1__b03__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5724])",
+      "processi presenti in sig2 ma non in sig1 (PID: [3632, 5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 22980])",
+      "processi presenti in sig2 ma non in sig1 (PID: [3632, 24312])"
+    ],
+    "overhead_s": 5.679527299998881
+  },
+  {
+    "batch_id": "765ff1fd67ce_r0",
+    "block_id": "alfa__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772, 9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5880, 6480, 20876])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772, 9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5880, 6480, 20876])"
+    ],
+    "overhead_s": 6.601687200000015
+  },
+  {
+    "batch_id": "765ff1fd67ce_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [20876, 25244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5880, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 9820, 24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5880, 16768, 32172])"
+    ],
+    "overhead_s": 5.9015189000001556
+  },
+  {
+    "batch_id": "765ff1fd67ce_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 32172])"
+    ],
+    "overhead_s": 6.57479609999973
+  },
+  {
+    "batch_id": "765ff1fd67ce_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 22980])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4420, 4544])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772, 9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4420, 4544, 32172])"
+    ],
+    "overhead_s": 5.610777200001394
+  },
+  {
+    "batch_id": "765ff1fd67ce_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [22980, 32172])"
+    ],
+    "overhead_s": 6.088267600000108
+  },
+  {
+    "batch_id": "b230b100cafd_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 6.107980200000384
+  },
+  {
+    "batch_id": "765ff1fd67ce_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 9820, 24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 22980, 32172])"
+    ],
+    "overhead_s": 5.775631200000134
+  },
+  {
+    "batch_id": "b230b100cafd_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "CPU media cambiata: 13.43% → 7.3% (differenza 6.1%, tolleranza 5.0%)"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 16768])"
+    ],
+    "overhead_s": 5.950048500000776
+  },
+  {
+    "batch_id": "765ff1fd67ce_r0",
+    "block_id": "beta__p2__b01",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 9820, 24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 22980, 32172])"
+    ],
+    "overhead_s": 5.622362600000997
+  },
+  {
+    "batch_id": "b230b100cafd_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 5.793249599999399
+  },
+  {
+    "batch_id": "765ff1fd67ce_r0",
+    "block_id": "beta__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772, 24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 22980, 32172])"
+    ],
+    "overhead_s": 6.031571800000165
+  },
+  {
+    "batch_id": "b230b100cafd_r0",
+    "block_id": "m__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 32172])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 6480])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 24312, 32172])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 6480, 16768])"
+    ],
+    "overhead_s": 6.86698079999951
+  },
+  {
+    "batch_id": "be71dc2812c4_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 7.066376200000377
+  },
+  {
+    "batch_id": "1fc5a54f41ce_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [23380])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 23380])"
+    ],
+    "overhead_s": 7.294823500000348
+  },
+  {
+    "batch_id": "be71dc2812c4_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 7.277258500000244
+  },
+  {
+    "batch_id": "1fc5a54f41ce_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 9820])"
+    ],
+    "overhead_s": 6.903852800000095
+  },
+  {
+    "batch_id": "2db571527597_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 7.028033500000674
+  },
+  {
+    "batch_id": "1fc5a54f41ce_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 6.894762300000366
+  },
+  {
+    "batch_id": "fb7070e2ada5_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 6.872174800000721
+  },
+  {
+    "batch_id": "1fc5a54f41ce_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 7.204487200000585
+  },
+  {
+    "batch_id": "fb7070e2ada5_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 7.14635890000136
+  },
+  {
+    "batch_id": "1fc5a54f41ce_r0",
+    "block_id": "beta__p2__b01",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "overhead_s": 6.503156000000672
+  },
+  {
+    "batch_id": "1fc5a54f41ce_r0",
+    "block_id": "alfa__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "CPU media cambiata: 16.87% → 23.87% (differenza 7.0%, tolleranza 5.0%)"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 6.639920100000381
+  },
+  {
+    "batch_id": "c75e5b91af49_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 6.766829100000905
+  },
+  {
+    "batch_id": "1fc5a54f41ce_r0",
+    "block_id": "beta__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "CPU media cambiata: 13.9% → 21.37% (differenza 7.5%, tolleranza 5.0%)"
+    ],
+    "overhead_s": 6.6502373999992415
+  },
+  {
+    "batch_id": "c75e5b91af49_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 24312])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [24312])"
+    ],
+    "overhead_s": 6.748203600000124
+  },
+  {
+    "batch_id": "1700865a4d74_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 6.731217300000935
+  },
+  {
+    "batch_id": "0a5123c7db2d_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "CPU media cambiata: 17.9% → 23.53% (differenza 5.6%, tolleranza 5.0%)"
+    ],
+    "overhead_s": 6.7814400999996
+  },
+  {
+    "batch_id": "1700865a4d74_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.610014400001091
+  },
+  {
+    "batch_id": "26b817bf51c4_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 6.4573378000004595
+  },
+  {
+    "batch_id": "1700865a4d74_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 6.625182699999641
+  },
+  {
+    "batch_id": "26b817bf51c4_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.6164215999997396
+  },
+  {
+    "batch_id": "1700865a4d74_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 6.777149699999427
+  },
+  {
+    "batch_id": "1700865a4d74_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 22424])"
+    ],
+    "overhead_s": 7.1873842000004515
+  },
+  {
+    "batch_id": "457f0585fbd6_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 24312])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 15324, 22424])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5772, 16768])"
+    ],
+    "overhead_s": 6.679017599999497
+  },
+  {
+    "batch_id": "1700865a4d74_r0",
+    "block_id": "beta__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [22424])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [22424])"
+    ],
+    "overhead_s": 6.545842800000173
+  },
+  {
+    "batch_id": "457f0585fbd6_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 22424])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [15324])",
+      "processi presenti in sig2 ma non in sig1 (PID: [12012])"
+    ],
+    "overhead_s": 6.5318784000010055
+  },
+  {
+    "batch_id": "1700865a4d74_r0",
+    "block_id": "alfa__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 5880])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 22980])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 9820])"
+    ],
+    "overhead_s": 6.6491979000002175
+  },
+  {
+    "batch_id": "457f0585fbd6_r0",
+    "block_id": "m__p1__b03",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [15324, 22424])",
+      "processi presenti in sig2 ma non in sig1 (PID: [12012, 16768])"
+    ],
+    "overhead_s": 6.377291099999638
+  },
+  {
+    "batch_id": "1700865a4d74_r0",
+    "block_id": "beta__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [22980])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.520502500001385
+  },
+  {
+    "batch_id": "3ed11480f094_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 18216])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 21588])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 21588])"
+    ],
+    "overhead_s": 7.171344700000191
+  },
+  {
+    "batch_id": "50b248b5515c_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [22980, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 16768])"
+    ],
+    "overhead_s": 8.71923610000158
+  },
+  {
+    "batch_id": "3ed11480f094_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [12012, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [21588])"
+    ],
+    "overhead_s": 7.146783799998957
+  },
+  {
+    "batch_id": "50b248b5515c_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [21588, 22980, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5880, 16768])"
+    ],
+    "overhead_s": 7.2651167000003625
+  },
+  {
+    "batch_id": "3ed11480f094_r0",
+    "block_id": "m__p1__b03",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4116, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480, 9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 12012, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5880, 9820, 21588])"
+    ],
+    "overhead_s": 5.394524799999999
+  },
+  {
+    "batch_id": "50b248b5515c_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 22980, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5880, 9820, 16768])"
+    ],
+    "overhead_s": 5.694896699998935
+  },
+  {
+    "batch_id": "a8f68b856d04_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 5880])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 5880])"
+    ],
+    "overhead_s": 5.588465700000597
+  },
+  {
+    "batch_id": "50b248b5515c_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5724])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 21588, 22980, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5724, 5880, 16768])"
+    ],
+    "overhead_s": 5.484561799999938
+  },
+  {
+    "batch_id": "a8f68b856d04_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [21588])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5880])"
+    ],
+    "overhead_s": 5.463427199998478
+  },
+  {
+    "batch_id": "50b248b5515c_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9648, 16912, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5880, 9820, 22980])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [21588, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5880, 9820])"
+    ],
+    "overhead_s": 5.887888000001112
+  },
+  {
+    "batch_id": "50b248b5515c_r0",
+    "block_id": "beta__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 15324])"
+    ],
+    "overhead_s": 5.480805499999406
+  },
+  {
+    "batch_id": "a8f68b856d04_r0",
+    "block_id": "m__p1__b03__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [12012])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "overhead_s": 5.459311399999933
+  },
+  {
+    "batch_id": "50b248b5515c_r0",
+    "block_id": "alfa__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9648])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9648, 15324])"
+    ],
+    "overhead_s": 5.565475199999128
+  },
+  {
+    "batch_id": "50b248b5515c_r0",
+    "block_id": "beta__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 22980])",
+      "processi presenti in sig2 ma non in sig1 (PID: [8464, 9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 22980, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [8464, 9820, 16768])"
+    ],
+    "overhead_s": 5.831047699999544
+  },
+  {
+    "batch_id": "1616beff14a2_r0",
+    "block_id": "alfa__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 24092])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 24092])"
+    ],
+    "overhead_s": 5.7909008000006
+  },
+  {
+    "batch_id": "1616beff14a2_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [8464, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480, 24092])"
+    ],
+    "overhead_s": 5.680327599999146
+  },
+  {
+    "batch_id": "53bb87326d88_r0",
+    "block_id": "alfa__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 22980])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 21588])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "overhead_s": 5.477573800000755
+  },
+  {
+    "batch_id": "1616beff14a2_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [1896, 5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 8464, 16768, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [1896, 5772, 12012, 24092])"
+    ],
+    "overhead_s": 5.342626100000416
+  },
+  {
+    "batch_id": "53bb87326d88_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 22424])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [22424, 22980])"
+    ],
+    "overhead_s": 5.470635699999548
+  },
+  {
+    "batch_id": "1616beff14a2_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "CPU media cambiata: 11.97% → 22.5% (differenza 10.5%, tolleranza 5.0%)"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 8464])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 24092])"
+    ],
+    "overhead_s": 5.54685260000042
+  },
+  {
+    "batch_id": "53bb87326d88_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "overhead_s": 5.357383900000059
+  },
+  {
+    "batch_id": "1616beff14a2_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 8464, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 12012, 24092])"
+    ],
+    "overhead_s": 5.301835799999026
+  },
+  {
+    "batch_id": "53bb87326d88_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 22980])"
+    ],
+    "overhead_s": 5.3419264999993175
+  },
+  {
+    "batch_id": "53bb87326d88_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 22980])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480, 9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 6480])"
+    ],
+    "overhead_s": 5.7624830000004295
+  },
+  {
+    "batch_id": "53bb87326d88_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480, 32352])"
+    ],
+    "overhead_s": 5.840100999999777
+  },
+  {
+    "batch_id": "53bb87326d88_r0",
+    "block_id": "beta__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 24092])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 6480])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 21588, 24092])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 6480, 32352])"
+    ],
+    "overhead_s": 7.545217599999887
+  },
+  {
+    "batch_id": "53bb87326d88_r0",
+    "block_id": "beta__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 21588, 24092])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 6480, 32352])"
+    ],
+    "overhead_s": 7.310727799998858
+  },
+  {
+    "batch_id": "638dd1138db4_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9648, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 23380])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 23380])"
+    ],
+    "overhead_s": 7.467535899999348
+  },
+  {
+    "batch_id": "638dd1138db4_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 20156])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [20156])"
+    ],
+    "overhead_s": 8.220315300000948
+  },
+  {
+    "batch_id": "e0209020af7f_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "overhead_s": 6.833000399999946
+  },
+  {
+    "batch_id": "e0209020af7f_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324])"
+    ],
+    "overhead_s": 7.282077100000606
+  },
+  {
+    "batch_id": "f04d51f0191e_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 9820, 22424])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5880, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5880])"
+    ],
+    "overhead_s": 6.555595400001039
+  },
+  {
+    "batch_id": "f04d51f0191e_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.955860099998972
+  },
+  {
+    "batch_id": "cbe89539c57a_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 13368, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5772, 32352])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820, 13368, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5772, 32352])"
+    ],
+    "overhead_s": 6.480258999999933
+  },
+  {
+    "batch_id": "cbe89539c57a_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 21588])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [13368, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [21588, 32352])"
+    ],
+    "overhead_s": 7.213317499999903
+  },
+  {
+    "batch_id": "5bb70182aca8_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.893004100000326
+  },
+  {
+    "batch_id": "8e5ac89e022b_r0",
+    "block_id": "m1__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.9981828999989375
+  },
+  {
+    "batch_id": "5bb70182aca8_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 7.093050699999367
+  },
+  {
+    "batch_id": "8e5ac89e022b_r0",
+    "block_id": "m1__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 7.076843099999678
+  },
+  {
+    "batch_id": "8e5ac89e022b_r0",
+    "block_id": "m2__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 16768])"
+    ],
+    "overhead_s": 7.118503499999861
+  },
+  {
+    "batch_id": "5bb70182aca8_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 9820])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 16768])"
+    ],
+    "overhead_s": 7.1602153000003455
+  },
+  {
+    "batch_id": "8e5ac89e022b_r0",
+    "block_id": "m2__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 7.088920799998959
+  },
+  {
+    "batch_id": "5bb70182aca8_r0",
+    "block_id": "m__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 7.194808799999009
+  },
+  {
+    "batch_id": "857ebc2517aa_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 7.266897100000278
+  },
+  {
+    "batch_id": "738f519b5ae1_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 7.379754100000355
+  },
+  {
+    "batch_id": "4cc135232ae8_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 7.462310400000206
+  },
+  {
+    "batch_id": "738f519b5ae1_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 7.578249800000776
+  },
+  {
+    "batch_id": "078aac900c88_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 7.212024799999199
+  },
+  {
+    "batch_id": "8800bafc113f_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 7.446102800000517
+  },
+  {
+    "batch_id": "a9f24c0dd717_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [3996, 6480, 11652])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5772, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [3996, 6480, 11652])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5772, 16768])"
+    ],
+    "overhead_s": 5.478130600000441
+  },
+  {
+    "batch_id": "732ae9d3cdb0_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [2288])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [2288])"
+    ],
+    "overhead_s": 5.412455800000316
+  },
+  {
+    "batch_id": "a9f24c0dd717_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4420, 12012])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [3996, 11652])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4420, 16768])"
+    ],
+    "overhead_s": 5.558598199999324
+  },
+  {
+    "batch_id": "e8ac0a511e3d_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5000, 6480])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 27600])"
+    ],
+    "overhead_s": 5.606404699999985
+  },
+  {
+    "batch_id": "e8ac0a511e3d_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [21588])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5000, 6480])",
+      "processi presenti in sig2 ma non in sig1 (PID: [21588, 27600])"
+    ],
+    "overhead_s": 5.536957300000722
+  },
+  {
+    "batch_id": "f144c9ad00da_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 6480, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 7244, 25952])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 6480, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 7244, 25952])"
+    ],
+    "overhead_s": 5.8098487999996
+  },
+  {
+    "batch_id": "80a951cc223d_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [21588])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [21588])"
+    ],
+    "overhead_s": 5.6937139999990904
+  },
+  {
+    "batch_id": "80a951cc223d_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480])"
+    ],
+    "overhead_s": 5.98626140000124
+  },
+  {
+    "batch_id": "9a763c1e9411_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 25848])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 27600])"
+    ],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 5.352996700001313
+  },
+  {
+    "batch_id": "9a763c1e9411_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [27600])"
+    ],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 5.3597200000003795
+  },
+  {
+    "batch_id": "9a763c1e9411_r0",
+    "block_id": "m__p1__b03",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 28756])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 27600])"
+    ],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 5.492999100000816
+  },
+  {
+    "batch_id": "d6bf0b96ce91_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [27600])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "overhead_s": 6.5465602000003855
+  },
+  {
+    "batch_id": "d6bf0b96ce91_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4420, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9820, 27600])"
+    ],
+    "overhead_s": 6.934605800001009
+  },
+  {
+    "batch_id": "d6bf0b96ce91_r0",
+    "block_id": "m__p1__b03",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [27600])"
+    ],
+    "overhead_s": 7.206217199998719
+  },
+  {
+    "batch_id": "e385f4a69dc3_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 7.162104700000782
+  },
+  {
+    "batch_id": "763a27833af6_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 7.066305400001511
+  },
+  {
+    "batch_id": "e385f4a69dc3_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.998101600000155
+  },
+  {
+    "batch_id": "763a27833af6_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.831363200000851
+  },
+  {
+    "batch_id": "e385f4a69dc3_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.877962799999295
+  },
+  {
+    "batch_id": "e385f4a69dc3_r0",
+    "block_id": "m__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [7244])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [7244])"
+    ],
+    "overhead_s": 6.930954899999051
+  },
+  {
+    "batch_id": "763a27833af6_r0",
+    "block_id": "m__p1__b03__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 7.087821999999505
+  },
+  {
+    "batch_id": "6809dd44bc0e_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "overhead_s": 6.983669199998985
+  },
+  {
+    "batch_id": "6809dd44bc0e_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "overhead_s": 6.785168200000044
+  },
+  {
+    "batch_id": "b4b954f07c65_r0",
+    "block_id": "alfa__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 6.974483300000429
+  },
+  {
+    "batch_id": "a12397651168_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9668])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9668])"
+    ],
+    "overhead_s": 6.739052599999923
+  },
+  {
+    "batch_id": "b4b954f07c65_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 6.79017980000026
+  },
+  {
+    "batch_id": "ca9f90e26d43_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6156, 21588])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6156, 21588])"
+    ],
+    "overhead_s": 6.810096999999587
+  },
+  {
+    "batch_id": "b4b954f07c65_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6156, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 6.647994299999482
+  },
+  {
+    "batch_id": "ca9f90e26d43_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [28756])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 6.960539899999276
+  },
+  {
+    "batch_id": "b4b954f07c65_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "CPU media cambiata: 14.87% → 23.47% (differenza 8.6%, tolleranza 5.0%)"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 7.007488799999919
+  },
+  {
+    "batch_id": "b4b954f07c65_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [22424])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4320])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4320, 16768])"
+    ],
+    "overhead_s": 6.7725375999998505
+  },
+  {
+    "batch_id": "ae9b45c88f04_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4320])",
+      "processi presenti in sig2 ma non in sig1 (PID: [1740])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 22424])",
+      "processi presenti in sig2 ma non in sig1 (PID: [1740, 16768])"
+    ],
+    "overhead_s": 6.778927499999554
+  },
+  {
+    "batch_id": "b4b954f07c65_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [7244])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [7244])"
+    ],
+    "overhead_s": 6.964242500000182
+  },
+  {
+    "batch_id": "ae9b45c88f04_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [22424])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 6.980013300000792
+  },
+  {
+    "batch_id": "b4b954f07c65_r0",
+    "block_id": "beta__p2__b01",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 6.881148200000098
+  },
+  {
+    "batch_id": "b4b954f07c65_r0",
+    "block_id": "beta__p2__b02",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 6.726474999999482
+  },
+  {
+    "batch_id": "d669085ab49a_r0",
+    "block_id": "m__p2__b01",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 6.810233199999857
+  },
+  {
+    "batch_id": "aac2d66408aa_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "CPU media cambiata: 21.47% → 16.3% (differenza 5.2%, tolleranza 5.0%)"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 7.049817000000985
+  },
+  {
+    "batch_id": "00698c8d82b7_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "CPU media cambiata: 21.5% → 16.13% (differenza 5.4%, tolleranza 5.0%)"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "CPU media cambiata: 21.5% → 16.13% (differenza 5.4%, tolleranza 5.0%)"
+    ],
+    "overhead_s": 7.017116300001362
+  },
+  {
+    "batch_id": "00698c8d82b7_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "CPU media cambiata: 14.2% → 25.03% (differenza 10.8%, tolleranza 5.0%)"
+    ],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 6.758560600001147
+  },
+  {
+    "batch_id": "aac2d66408aa_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "CPU media cambiata: 14.43% → 24.53% (differenza 10.1%, tolleranza 5.0%)"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.723869100000229
+  },
+  {
+    "batch_id": "aac2d66408aa_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "CPU media cambiata: 13.3% → 26.33% (differenza 13.0%, tolleranza 5.0%)"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [20156])"
+    ],
+    "overhead_s": 6.9461107999995875
+  },
+  {
+    "batch_id": "aac2d66408aa_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 4116])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 4116])"
+    ],
+    "overhead_s": 5.519706600000063
+  },
+  {
+    "batch_id": "43de3fb7ead1_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4116])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 20156])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 4116])"
+    ],
+    "overhead_s": 5.433681200000137
+  },
+  {
+    "batch_id": "aac2d66408aa_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 19064])",
+      "processi presenti in sig2 ma non in sig1 (PID: [28756, 30484])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 7244, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 28756, 30484])"
+    ],
+    "overhead_s": 5.540984299999764
+  },
+  {
+    "batch_id": "43de3fb7ead1_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 19064])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 30484])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 16768, 20156])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5772, 30484])"
+    ],
+    "overhead_s": 5.585353100001157
+  },
+  {
+    "batch_id": "aac2d66408aa_r0",
+    "block_id": "beta__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [15320])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 5.571263800000452
+  },
+  {
+    "batch_id": "aac2d66408aa_r0",
+    "block_id": "alfa__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [28756])",
+      "processi presenti in sig2 ma non in sig1 (PID: [20248])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 7244])",
+      "processi presenti in sig2 ma non in sig1 (PID: [20248, 30484])"
+    ],
+    "overhead_s": 5.4689923000005365
+  },
+  {
+    "batch_id": "fa47e1b6a779_r0",
+    "block_id": "m__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [20248])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [28756])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480])"
+    ],
+    "overhead_s": 5.545054700000037
+  },
+  {
+    "batch_id": "aac2d66408aa_r0",
+    "block_id": "beta__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 16768, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5880, 21588])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [6480, 7244, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5880, 21588])"
+    ],
+    "overhead_s": 6.063364899999215
+  },
+  {
+    "batch_id": "fa47e1b6a779_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5880, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [2288, 5772, 6480])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 28756, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [2288, 5772, 6480])"
+    ],
+    "overhead_s": 5.890878800000792
+  },
+  {
+    "batch_id": "fa47e1b6a779_r0",
+    "block_id": "m__p1__b03",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5880, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480, 16768, 32588])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [28756, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480, 32588])"
+    ],
+    "overhead_s": 6.11316590000024
+  },
+  {
+    "batch_id": "87a328c75dbf_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5880, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480, 16768, 32588])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 15324])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 32588])"
+    ],
+    "overhead_s": 6.339542899999287
+  },
+  {
+    "batch_id": "2e08462c7049_r0",
+    "block_id": "m__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [32588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [32588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772])"
+    ],
+    "overhead_s": 5.6596657000009145
+  },
+  {
+    "batch_id": "2e08462c7049_r0",
+    "block_id": "m__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 20156])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 32588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 20156])"
+    ],
+    "overhead_s": 5.326277300000584
+  },
+  {
+    "batch_id": "2e08462c7049_r0",
+    "block_id": "m__p1__b03__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 20156])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [32588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 5.596203799999785
+  },
+  {
+    "batch_id": "f1b2a8410fbc_r0",
+    "block_id": "alfa__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324, 22424])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324, 22424])"
+    ],
+    "overhead_s": 5.682266800000434
+  },
+  {
+    "batch_id": "f1b2a8410fbc_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [21276, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [21588, 22424])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [21588, 22424])"
+    ],
+    "overhead_s": 5.2835332000013295
+  },
+  {
+    "batch_id": "f1b2a8410fbc_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [8892, 19064, 22424])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 6480, 9668])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 8892, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 6480, 9668])"
+    ],
+    "overhead_s": 6.236513500000001
+  },
+  {
+    "batch_id": "f1b2a8410fbc_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 8892, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 6480, 22424])"
+    ],
+    "overhead_s": 6.151056900000185
+  },
+  {
+    "batch_id": "f1b2a8410fbc_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [8892])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 6480])"
+    ],
+    "overhead_s": 6.151161699999648
+  },
+  {
+    "batch_id": "f1b2a8410fbc_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [24312, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 33476])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 8892, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 6480, 33476])"
+    ],
+    "overhead_s": 6.310695500000293
+  },
+  {
+    "batch_id": "f1b2a8410fbc_r0",
+    "block_id": "beta__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9668])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 8892])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 6480])"
+    ],
+    "overhead_s": 6.286941899999874
+  },
+  {
+    "batch_id": "f1b2a8410fbc_r0",
+    "block_id": "beta__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9668])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [6480, 9668])"
+    ],
+    "overhead_s": 6.02936310000041
+  },
+  {
+    "batch_id": "95df159e6d1b_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [8892])",
+      "processi presenti in sig2 ma non in sig1 (PID: [9668])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [8892, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 9668])"
+    ],
+    "overhead_s": 6.1487672999992355
+  },
+  {
+    "batch_id": "95df159e6d1b_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "stable",
+    "local_diff": [],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [8892])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.302925199999663
+  },
+  {
+    "batch_id": "95df159e6d1b_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 22424])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 15324])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [8892, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 15324])"
+    ],
+    "overhead_s": 6.220828700001221
+  },
+  {
+    "batch_id": "95df159e6d1b_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 15324])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [8892, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 16768])"
+    ],
+    "overhead_s": 6.15546760000143
+  },
+  {
+    "batch_id": "95df159e6d1b_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [9668, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 30484])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [8892])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "overhead_s": 6.001090199999453
+  },
+  {
+    "batch_id": "95df159e6d1b_r0",
+    "block_id": "beta__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [1740])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [8892, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [1740, 16768])"
+    ],
+    "overhead_s": 5.953500100000383
+  },
+  {
+    "batch_id": "95df159e6d1b_r0",
+    "block_id": "alfa__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4])",
+      "processi presenti in sig2 ma non in sig1 (PID: [20156])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [8892, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 20156])"
+    ],
+    "overhead_s": 6.3025285999992775
+  },
+  {
+    "batch_id": "95df159e6d1b_r0",
+    "block_id": "beta__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "CPU media cambiata: 16.43% → 22.27% (differenza 5.8%, tolleranza 5.0%)"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [8892, 30484])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 16768])"
+    ],
+    "overhead_s": 6.086220200000753
+  },
+  {
+    "batch_id": "11777747e178_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [3644, 22424])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 4140, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [3644, 16768, 22424])"
+    ],
+    "overhead_s": 7.247237900000982
+  },
+  {
+    "batch_id": "11777747e178_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5880, 19064])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 5772])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4140])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 7.2504824999996345
+  },
+  {
+    "batch_id": "11777747e178_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 22424])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324, 19064])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4140, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324, 19064])"
+    ],
+    "overhead_s": 6.500786300000982
+  },
+  {
+    "batch_id": "11777747e178_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [19064])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4140])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324])"
+    ],
+    "overhead_s": 6.273291999999856
+  },
+  {
+    "batch_id": "11777747e178_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 15324])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 20156])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 4140])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768, 20156])"
+    ],
+    "overhead_s": 6.637119199998779
+  },
+  {
+    "batch_id": "11777747e178_r0",
+    "block_id": "beta__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [20156])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4140])",
+      "processi presenti in sig2 ma non in sig1 (PID: [20156])"
+    ],
+    "overhead_s": 6.771753000000899
+  },
+  {
+    "batch_id": "11777747e178_r0",
+    "block_id": "alfa__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [20156])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4140])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "overhead_s": 6.880475800000568
+  },
+  {
+    "batch_id": "11777747e178_r0",
+    "block_id": "beta__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4116, 5772, 19064])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5060, 6480, 16768])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4140, 5772])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5060, 16768])"
+    ],
+    "overhead_s": 5.356203400000595
+  },
+  {
+    "batch_id": "1c7cbf893bda_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 15324, 22424])",
+      "processi presenti in sig2 ma non in sig1 (PID: [2288, 16768, 28968])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 15324])",
+      "processi presenti in sig2 ma non in sig1 (PID: [2288, 28968])"
+    ],
+    "overhead_s": 5.4738661000010325
+  },
+  {
+    "batch_id": "1c7cbf893bda_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [2288, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 19064])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [19064])"
+    ],
+    "overhead_s": 5.430495299999166
+  },
+  {
+    "batch_id": "1c7cbf893bda_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [2288])",
+      "processi presenti in sig2 ma non in sig1 (PID: [16768])"
+    ],
+    "global_verdict": "stable",
+    "global_diff": [],
+    "overhead_s": 5.411182899999403
+  },
+  {
+    "batch_id": "1c7cbf893bda_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768, 21588])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 19064])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [19064])"
+    ],
+    "overhead_s": 5.408760299998903
+  },
+  {
+    "batch_id": "1c7cbf893bda_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 6480, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [3996, 19064, 21728])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 5772, 15324, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [3996, 19064, 21728, 26832])"
+    ],
+    "overhead_s": 5.5173923000002105
+  },
+  {
+    "batch_id": "1c7cbf893bda_r0",
+    "block_id": "beta__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 6480])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324, 21588])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [21588, 26832])"
+    ],
+    "overhead_s": 5.504715000000942
+  },
+  {
+    "batch_id": "1c7cbf893bda_r0",
+    "block_id": "alfa__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [2288, 19064])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 15324, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [2288, 19064, 26832])"
+    ],
+    "overhead_s": 5.478681399999914
+  },
+  {
+    "batch_id": "1c7cbf893bda_r0",
+    "block_id": "beta__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324, 19064])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [19064, 26832])"
+    ],
+    "overhead_s": 5.346057599999767
+  },
+  {
+    "batch_id": "cf8bf13c4394_r0",
+    "block_id": "alfa__p1__b01__s2",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [15324, 19064])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 28756])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 19064])"
+    ],
+    "overhead_s": 5.688847100000203
+  },
+  {
+    "batch_id": "cf8bf13c4394_r0",
+    "block_id": "alfa__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [4, 16768, 19064])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 11652, 15324])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [28756])",
+      "processi presenti in sig2 ma non in sig1 (PID: [11652])"
+    ],
+    "overhead_s": 5.526587899999868
+  },
+  {
+    "batch_id": "cf8bf13c4394_r0",
+    "block_id": "alfa__p2__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [3996, 11652, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [5772, 15324, 19064])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [28756])",
+      "processi presenti in sig2 ma non in sig1 (PID: [19064])"
+    ],
+    "overhead_s": 5.486553900000217
+  },
+  {
+    "batch_id": "cf8bf13c4394_r0",
+    "block_id": "alfa__p2__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "CPU media cambiata: 11.93% → 22.0% (differenza 10.1%, tolleranza 5.0%)"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [15324, 26832, 28756])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 6480, 19064])"
+    ],
+    "overhead_s": 6.815808999999717
+  },
+  {
+    "batch_id": "cf8bf13c4394_r0",
+    "block_id": "beta__p1__b01",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [28756])",
+      "processi presenti in sig2 ma non in sig1 (PID: [26832])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [15324, 28756])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 6480])"
+    ],
+    "overhead_s": 6.48949999999968
+  },
+  {
+    "batch_id": "cf8bf13c4394_r0",
+    "block_id": "beta__p1__b02",
+    "local_verdict": "unstable",
+    "local_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 16768])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 15324])"
+    ],
+    "global_verdict": "unstable",
+    "global_diff": [
+      "processi presenti in sig1 ma non in sig2 (PID: [5772, 26832, 28756])",
+      "processi presenti in sig2 ma non in sig1 (PID: [4, 6480, 19064])"
+    ],
+    "overhead_s": 6.731671300000016
   }
 ]
