@@ -897,14 +897,14 @@ class TestIntegrationEndToEnd:
         from background_monitor_json import write_background_monitor_json
         import tempfile
         import os
-        verdicts = [{"block_id": "p1__b01", "local_verdict": "stable"}]
+        verdicts = [{"batch_id": "b1", "block_id": "p1__b01", "local_verdict": "stable"}]
         # Directory non scrivibile: simula errore
         with patch("os.replace", side_effect=OSError("disco pieno")):
             with tempfile.TemporaryDirectory() as tmpdir:
                 path = os.path.join(tmpdir, "bg.json")
                 with pytest.raises(OSError, match="disco pieno"):
                     write_background_monitor_json(verdicts, path)
-            # Le righe CSV restano valide nonostante l'errore JSON
+        # Le righe CSV restano valide nonostante l'errore JSON
 
     def test_validation_chain_receives_verdicts(self):
         """INT09: Catena di validazione alimentata dai verdetti effettivi.
