@@ -335,6 +335,31 @@ ancora eseguita e nessuna riga è `validated`.
 
 ---
 
+**Diciannovesima emenda — adozione formale del budget di soglia del gate P4.4 (2026-11-19)**
+
+**Oggetto:** adozione formale della Quindicesima emenda (bozza 2026-11-09, `experiment_results/quindicesima_emenda_20261109.md`) che congela le scelte metrologiche del gate P4.4 già implementate nel codice di produzione.
+
+**Stato:** **adottata 2026-11-19**. Le cinque scelte sono già operative nel codice; questa emenda le congela come documenti di governance, senza modificare il comportamento.
+
+**Articolo 1 — Criterio primario e soglia a scala Tc.** Il criterio primario del gate P4.4 è `|bias_w| <= budget_base_w` a scala Tc, con `Tc = dt_nominal_s` congelato dal pilota P2.9 (requisito 5 del protocollo). Il budget `budget_base_w` è misurato PRIMA dei blocchi (pre-registrato) sulla stessa scala temporale della finestra di controllo. Il verdetto F.12 storico (mediana dei budget per blocco derivati da finestre da 30 s) resta calcolato e riportato accanto ma NON decide.
+**Ancoraggio:** `cwEnergyModular/tools/run_gate_p44.py:1318` (`CRITERIO_PRIMARIO = "bias_vs_budget_tc"`), `:1558-1571` (`_verdetto_primario`).
+
+**Articolo 2 — Regola di combinazione dell'incertezza e divieto di doppio conteggio.** `u_c` è la somma in quadratura (RSS) delle sole componenti con `inclusa = True`; se nessuna è inclusa, `u_c = None` (non zero). Le componenti `u_rumore` (`half_range_pre_w`) e `u_termico` (`half_drift_w`) sono già contenute in `budget_base_w = hypot(half_range_pre_w, half_drift_w)` per costruzione; vanno dichiarate `inclusa = False` con motivo esplicito. La forma `S = budget + k * u_c` è rimossa e non può essere reintrodotta senza un'analisi di doppio conteggio documentata.
+**Ancoraggio:** `cwEnergyModular/tools/gate_uncertainty.py:37` (`valida_componente`), `:63` (`combina_incluse`); `cwEnergyModular/tools/run_gate_p44.py:969-993` (`inclusa = False` con motivo).
+
+**Articolo 3 — Natura provvisoria della quadratura di budget_base_w.** `budget_base_w = sqrt(half_range_pre_w^2 + half_drift_w^2)` è un proxy di incertezza standard, non una deviazione standard né un limite massimo garantito. `half_range_pre_w` e `half_drift_w` sono semi-range conservativi; a `n = 3` non si stima una varianza (P4.12). La quadratura è appropriata solo sotto l'ipotesi che i due termini non siano perfettamente correlati positivamente; l'indipendenza non è assunta implicitamente e va dichiarata per ogni componente inclusa in `u_c`.
+**Ancoraggio:** `experiment_results/protocollo_v4_20261024.md` (Emenda 8, P2.9/P1.7).
+
+**Articolo 4 — Disegno 12 coppie e quorum.** Il disegno della campagna è 12 coppie (24 blocchi: 12 load + 12 control), con quorum di F.12 pari a `ceil(2/3 * 12) = 8` controlli utilizzabili. Il piano `plan.json` deve dichiarare `budget_mode`, `budget_n_terne`, `budget_matched_target_s`, `budget_floor_finestra_s` e `criterio_primario` prima di qualsiasi misura; `_verifica_piano` rifiuta l'esecuzione se questi parametri mancano o sono discordanti.
+**Ancoraggio:** `cwEnergyModular/tools/run_gate_p44.py:1210` (`_verifica_piano`).
+
+**Articolo 5 — Provenienza e congelamento di dt_nominal_s.** `dt_nominal_s` è fissato PRIMA della campagna principale come `3 * mediana(duration_s delle righe valide del pilota P2.9)`. Il valore congelato è `dt_nominal_s = 2,930748 s` (mediana `0,976916 s` su 10 righe), con SHA-256 del CSV di fonte e run ID dichiarati in `dt_nominal_frozen.json`. Qualsiasi riuso del valore richiede nuova verifica indipendente del SHA-256 e della mediana contro il CSV originale.
+**Ancoraggio:** `experiment_results/p29_pilot_20261107/dt_nominal_frozen.json` (SHA-256 `e8fbfabed8a5a2289481a950b7bc88b636738574cb34aca4a59076cb9013204e`).
+
+**Nessuna modifica a codice di produzione.** Le cinque scelte sono già implementate e testate; questa emenda le congela come documenti di governance. Il gate P4.4 è stato eseguito tre volte (07-11, 08-11, 14-11) con esito fail o not-executable per instabilità termica della macchina, non per difetti di codice. I 18 test di `control_gate.py` passano.
+
+---
+
 **Nove difetti dichiarati nel testo congelato, tutti chiusi.** Quattro registrati
 il 2026-10-24, un quinto emerso il 2026-10-25 verificando gli ancoraggi del
 secondo turno, quattro registrati e chiusi il 2026-10-25 nel terzo turno. Trovati

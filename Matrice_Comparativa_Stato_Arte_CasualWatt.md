@@ -42,6 +42,7 @@ Questo documento analizza dettagliatamente i principali framework e benchmark en
   * Supporta due modalità: `machine` (default) e `process`.
   * Nel percorso con contatore hardware (RAPL su Linux, EMI su Windows via `hardware.py:381-412`), CodeCarbon accumula direttamente la somma dei delta energetici di sistema. **La modalità per-processo non viene applicata quando si usano i contatori reali**, ma funziona solo quando si ripiega sul modello analitico TDP (`hardware.py:344-346`).
   * **Assenza Totale di Baseline:** Le parole chiave `idle` e `baseline` hanno *zero* occorrenze nel codice sorgente. CodeCarbon calcola l'energia lorda della macchina.
+* **Evidenza empirica degli errori:** **Fischer (2025)** ha confrontato CodeCarbon con misure esterne tramite wattmetro fisico, trovando errori sistematici fino al **40%** — confermando sperimentalmente i limiti del polling a 15 s e delle stime TDP rispetto ai contatori diretti.
 * **Differenza con CasualWatt:** CasualWatt risponde al consumo netto incrementale associato all'inferenza rispetto alla linea base a riposo, integrando il controllo di stabilità termica e la correzione delle fluttuazioni di clock.
 
 ### B. pyJoules (PowerAPI Team)
@@ -126,3 +127,31 @@ Ciascuna decisione architetturale e metodologica di CasualWatt è ancorata a fon
 ## 4. Conclusioni per la Tesi
 
 La differenziazione di CasualWatt non poggia su affermazioni generiche, ma su un rigoroso quadro comparativo ancorato al codice sorgente dei concorrenti e su solide basi metrologiche certificate dalla letteratura peer-reviewed.
+
+---
+
+## 5. Riferimenti Aggiuntivi dallo Stato dell'Arte (awesome-green-ai)
+
+I seguenti paper, identificati dal repository curato di Samuel Rincé (autore di EcoLogits), integrano il contesto bibliografico della tesi senza modificare la matrice comparativa principale, poiché trattano aspetti complementari (LCA completa, paradosso di Jevons, metriche per token, benchmark energetici) piuttosto che strumenti di misura diretti.
+
+### 5.1. Validazione degli Strumenti di Stima
+* **Fischer (2025)** — *Ground-Truthing AI Energy Consumption: Validating CodeCarbon Against External Measurements*. arXiv:2509.22092. Confronto empirico con wattmetro fisico: errori di CodeCarbon fino al 40%. **Integrato nella scheda A (CodeCarbon)** come evidenza sperimentale a favore del contatore diretto.
+
+### 5.2. Geometria del Workload e Ottimizzazioni
+* **Fernandez et al. (2025)** — *Energy Considerations of Large Language Model Inference and Efficiency Optimizations*. ACL 2025. Analisi di decoding strategy, batch size, MoE, speculative decoding: MoE può consumare più energia di modelli dense, ottimizzazioni riducono l'energia fino al 73%. **Rilevante per Cap. 4 (geometria del workload, P3)**.
+
+### 5.3. Metriche per Token
+* **Wilhelm et al. (2025)** — *Beyond Test-Time Compute Strategies: Advocating Energy-per-Token in LLM Inference*. EuroMLSys '25. Propone Energy-per-Token come metrica complementare ai benchmark di accuratezza. Curve operative non lineari, routing energy-aware. **Rilevante per Cap. 4 (metriche derivate, colonne per token di CasualWatt)**.
+
+### 5.4. Sfide dei Benchmark Energetici
+* **Sikand et al. (2025)** — *Breaking the ICE: Exploring promises and challenges of benchmarks for Inference Carbon & Energy estimation for LLMs*. IEEE/ACM GREENS 2025. Propone R-ICE, framework basato su benchmark per stimare emissioni a livello di prompt. **Rilevante per Cap. 2 (stato dell'arte, sfide della misurazione)**.
+
+### 5.5. Functional Unit e Tassonomia
+* **Wu et al. (2025)** — *Unveiling Environmental Impacts of Large Language Model Serving: A Functional Unit View*. ACL 2025. Framework FUEL basato su Functional Unit, ispirato ai principi LCA. Case study su dimensione modello, quantizzazione, hardware. **Rilevante per Cap. 4 (tassonomia epistemica, Tier 1/2/3)**.
+
+### 5.6. LCA Completa e Contesto Ambientale
+* **Falk et al. (2025)** — *More than Carbon: Cradle-to-Grave environmental impacts of GenAI training on the Nvidia A100 GPU*. arXiv:2509.00093. LCA multi-criterio su 16 categorie: fase uso domina 10/16 categorie (96% climate change), manifattura domina 6 categorie (94% human toxicity). **Rilevante per Cap. 1 e Cap. 6 (contesto LCA, limiti dello scope di CasualWatt)**.
+* **Berthelot et al. (2025)** — *Understanding the Environmental Impact of Generative AI Services*. CACM 68(7). LCA di servizi GenAI: terminali + rete + datacenter. Terminali e rete dominano alcune categorie di impatto (>85% ADP, >30% energia). **Rilevante per Cap. 1 (contesto, ruolo di CasualWatt come misura del nodo locale)**.
+
+### 5.7. Paradosso di Jevons
+* **Luccioni et al. (2025)** — *From Efficiency Gains to Rebound Effects: The Problem of Jevons' Paradox in AI's Polarized Environmental Debate*. FAccT '25. I guadagni di efficienza possono aumentare il consumo totale: efficienza → compute più economico → più IA → più domanda di compute. **Rilevante per Cap. 6 (conclusioni, sviluppi futuri, limiti dell'ottimizzazione energetica isolata)**.
