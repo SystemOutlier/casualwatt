@@ -1,5 +1,115 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "cwproject"
-version = "0.1.0"
-requires-python = ">=3.14"
-dependencies = []
+name = "casualwatt"
+version = "1.0.0"
+description = "Framework ibrido multilivello per il tracciamento energetico e la tracciabilita' metrologica di LLM locali e cloud."
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.11"
+authors = [
+    {name = "CasualWatt", email = "systemoutlier.mind@gmail.com"},
+]
+keywords = [
+    "energy-benchmark",
+    "llm",
+    "green-ai",
+    "rapl",
+    "emi",
+    "carbon-footprint",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: Other/Proprietary License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Interface Engine/Protocol Translator",
+]
+
+# --- Dipendenze obbligatorie (da cwEnergyModular/requirements.txt) ---
+dependencies = [
+    "requests>=2.31",
+    "aiohttp>=3.9",
+    "psutil>=5.9",
+    "pandas>=2.0",
+    "rich>=13.0",
+    "python-dotenv>=1.0",
+    "sentence-transformers>=3.0",
+    "ecologits>=0.4",
+]
+
+[project.optional-dependencies]
+# GPU NVIDIA: misurazione energia tramite NVML (opzionale, degrada senza crash)
+gpu = [
+    "nvidia-ml-py>=12.538",
+]
+# Strumenti di sviluppo e test
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.1",
+]
+
+[project.scripts]
+casualwatt = "cwEnergyModular.main:main"
+
+[project.urls]
+Homepage = "https://github.com/SystemOutlier/casualwatt"
+Repository = "https://github.com/SystemOutlier/casualwatt"
+
+[tool.setuptools.packages.find]
+include = ["cwEnergyModular*"]
+
+[tool.pytest.ini_options]
+testpaths = ["cwEnergyModular"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+exclude = [
+    ".git",
+    "__pycache__",
+    "build",
+    "dist",
+    "cpuepower",
+    "cpuepower2",
+    "Tesi-latex",
+    "experiment_results",
+    "MUDILAB",
+    "MUDILAB_run",
+    "MUDILabV",
+    "MUDIq",
+    "MUDIq2",
+    "workspace",
+    "workspace2",
+    "prototypes",
+    "handoff",
+    "rev",
+    "accuratezza",
+    "matrice",
+    "per",
+    "docs",
+    "reports",
+    "results",
+    "test_results",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "W",    # pycodestyle warnings
+]
+ignore = [
+    "E501",  # line-too-long (gestito da ruff con line-length = 120)
+]
