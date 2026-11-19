@@ -10,11 +10,11 @@
 
 <!-- SEZIONE BADGES -->
 <p align="center">
-  <img src="https://shields.io" alt="Python version">
-  <img src="https://shields.io" alt="casualwatt">
-  <img src="https://shields.io" alt="OS Support">
-  <img src="https://shields.io" alt="Cloud Estimation Architecture">
-  <img src="https://shields.io" alt="License">
+  <a href="https://www.python.org/downloads/" target="_blank"><img src="https://img.shields.io/badge/Python-3.11%2B-blue.svg" alt="Python version"></a>
+  <a href="#"><img src="https://img.shields.io/badge/Project-CasualWatt-green.svg" alt="casualwatt"></a>
+  <a href="#"><img src="https://img.shields.io/badge/OS-Windows%20%7C%20%20Linux-lightgrey.svg" alt="OS Support"></a>
+  <a href="#"><img src="https://img.shields.io/badge/Architecture-Cloud%20Estimation-orange.svg" alt="Cloud Estimation Architecture"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Custom-yellow.svg" alt="License"></a>
 </p>
 
 <!-- LINK DI NAVIGAZIONE RAPIDA -->
@@ -29,11 +29,11 @@
 
 ```bash
 # Clona il repository nella cartella del tuo progetto
-git clone https://github.com
-cd CasualWatt/CWProject
+git clone https://github.com/SystemOutlier/casualwatt.git
+cd casualwatt
 
-# Installa le dipendenze richieste per l'ambiente Windows/Linux
-pip install pypiwin32 psutil pandas codecarbon
+# Installa le dipendenze richieste (vedi sezione Installazione dettagliata)
+# py -m pip install -r cwEnergyModular/requirements.txt
 ```
 
 ## ✨ Funzionalità
@@ -62,8 +62,6 @@ CW_ENERGY_FILE (override esplicito)
 La GPU viene selezionata per vendor, senza eseguire due catene in parallelo: NVIDIA usa NVML (`nvml-energy` oppure `nvml-power-integral`), AMD usa AMD SMI (`amdsmi-energy` oppure `amdsmi-power-integral`). L'energia attribuita a Ollama è una stima ottenuta dalla misura della scheda, dalla baseline idle e dalla quota temporale del processo; non è una lettura diretta dell'energia del singolo processo.
 
 Target principale: **Windows 11**, Python **3.11+** (testato su Python 3.14 x64). L'applicazione funziona normalmente senza elevazione quando EMI è disponibile; il solo fallback PawnIO richiede elevazione.
-
-**Qual è il documento che serve.** Il metodo vigente, con le decisioni congelate P1-P4 e il formulario F.0-F.17, è in `experiment_results/protocollo_v4_20261024.md`; le regole vincolanti per chi lavora nel repository sono in `AGENTS.md`. `RELAZIONE.md` **non** è la relazione di questo framework: è la verifica del 15/10/2026 del tool monofile legacy `consumi_ollama.py`, che stima la potenza dal TDP e sta fuori dal percorso di misura (`AGENTS.md:135-136`, `AGENTS.md:318-320`).
 
 **Qual è il documento che serve.** Il metodo vigente, con le decisioni congelate P1-P4 e il formulario F.0-F.17, è in `experiment_results/protocollo_v4_20261024.md`; le regole vincolanti per chi lavora nel repository sono in `AGENTS.md`. `RELAZIONE.md` **non** è la relazione di questo framework: è la verifica del 15/10/2026 del tool monofile legacy `consumi_ollama.py`, che stima la potenza dal TDP e sta fuori dal percorso di misura (`AGENTS.md:135-136`, `AGENTS.md:318-320`).
 
