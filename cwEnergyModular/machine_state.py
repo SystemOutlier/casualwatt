@@ -226,6 +226,116 @@ def warmup(model: str, *, api_url: str, num_ctx: int,
     return out
 
 
+def warmup_convergent(model: str, *, api_url: str, num_ctx: int,
+                      min_repeats: int = WARMUP_REPEATS,
+                      max_repeats: int = 10,
+                      n_in: int = WARMUP_N_IN, n_out: int = WARMUP_N_OUT,
+                      temperature: float = 0.0,
+                      timeout_s: float = WARMUP_TIMEOUT_S,
+                      cv_threshold: float = 0.05) -> List[Dict]:
+    """Warm-up a criterio misurato: continua finché la varianza converge.
+
+    Invece di fermarsi dopo ``min_repeats`` ripetizioni fisse, continua finché
+    il coefficiente di variazione (CV) delle ultime due ripetizioni scende sotto
+    ``cv_threshold``. Il warm-up fisso di P1.4 resta come minimo: anche se la
+    convergenza è immediata, si eseguono almeno ``min_repeats`` ripetizioni.
+
+    ``scartato`` ha lo stesso significato di :func:`warmup`: nessuna riga, nessun
+    campione, nessuna energia attribuita. Restituisce i conteggi del motore
+    per dichiarare cosa è stato scartato.
+
+    Parametri:
+    - ``min_repeats``: ripetizioni minime (P1.4: 2).
+    - ``max_repeats``: tetto per evitare loop infiniti.
+    - ``cv_threshold``: soglia CV per la convergenza (default 5%).
+
+    Restituisce la lista dei conteggi del motore, con un campo ``converged``
+    che dice se il criterio è stato soddisfatto.
+    """
+    text = warmup_prompt(n_in)
+    out: List[Dict] = []
+    durations: List[float] = []
+    converged = False
+
+    for k in range(int(max_repeats)):
+        data = _post_json(
+            f"{api_url}/api/generate",
+            {"model": model, "prompt": text, "stream": False,
+             "keep_alive": int(KEEP_ALIVE_RESIDENT),
+             "options": {"num_ctx": int(num_ctx),
+                         "num_predict": int(n_out),
+                         "temperature": float(temperature)}},
+            timeout_s)
+        duration_ns = data.get("total_duration")
+        record = {
+            "repeat": k + 1,
+            "done": data.get("done"),
+            "prompt_eval_count": data.get("prompt_eval_count"),
+            "eval_count": data.get("eval_count"),
+            "total_duration_ns": duration_ns,
+        }
+        out.append(record)
+
+        # Controllo convergenza solo dopo min_repeats
+        if duration_ns is not None:
+            durations.append(float(duration_ns))
+
+        if k + 1 >= min_repeats and len(durations) >= 2:
+            # CV delle ultime due durate
+            mean_d = sum(durations[-2:]) / 2
+            if mean_d > 0:
+                cv = abs(durations[-1] - durations[-2]) / (2 * mean_d)
+                if cv <= cv_threshold:
+                    converged = True
+                    record["converged"] = True
+                    record["cv"] = round(cv, 6)
+                    break
+            else:
+                record["converged"] = False
+                record["cv_note"] = "mean_duration_zero"
+
+    # Se non ha convergito, marca l'ultimo record
+    if not converged and out:
+        out[-1]["converged"] = False
+        if len(durations) >= 2:
+            mean_d = sum(durations[-2:]) / 2
+            if mean_d > 0:
+                out[-1]["cv"] = round(abs(durations[-1] - durations[-2]) / (2 * mean_d), 6)
+            out[-1]["cv_note"] = "max_repeats_reached" if k + 1 >= max_repeats else "no_convergence"
+
+    return out
+
+
+def warmup_cv(warmups: List[Dict]) -> Optional[float]:
+    """Calcola il coefficiente di variazione delle durate del warm-up.
+
+    Dato l'output di :func:`warmup` (o :func:`warmup_convergent`), estrae
+    le durate ``total_duration_ns`` non nulle e restituisce il CV
+    (deviazione standard / media) come numero adimensionale tra 0 e 1.
+
+    Il CV dichiara la rumorosità della macchina durante il warm-up: un valore
+    alto indica che il modello non era in regime stabile o che c'era carico
+    concorrente. Non cambia il protocollo P1.4 (due warm-up scartati), ma
+    rende la variabilità sempre visibile nel run metadata.
+
+    Restituisce ``None`` se meno di due durate valide sono disponibili,
+    perche' con una sola osservazione la varianza non e' definibile.
+    """
+    durations = [
+        float(w["total_duration_ns"])
+        for w in warmups
+        if isinstance(w.get("total_duration_ns"), (int, float))
+    ]
+    if len(durations) < 2:
+        return None
+    mean_d = sum(durations) / len(durations)
+    if mean_d <= 0:
+        return None
+    variance = sum((d - mean_d) ** 2 for d in durations) / (len(durations) - 1)
+    std_d = math.sqrt(variance)
+    return std_d / mean_d
+
+
 def _get_process_tree() -> Dict[int, Dict]:
     """Ricostruisce l'albero dei processi: PID → info (ppid, nome, create_time).
 
