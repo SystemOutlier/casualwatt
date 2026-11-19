@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 evaluator.py — Valutazione UNIVERSALE delle risposte (refactoring accademico).
 

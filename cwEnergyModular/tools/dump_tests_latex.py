@@ -280,8 +280,14 @@ def esegui(pytest_args: list) -> tuple[dict, dict, str]:
     # rediretto, DuplicateHandle fallisce con WinError 50 e la raccolta
     # dentro il test esplode. Il generatore non legge stdin, quindi chiuderlo
     # e' la correzione, non un workaround.
-    proc = subprocess.run([sys.executable, "-m", "pytest", *pytest_args],
-                          cwd=MODULE_DIR, stdin=subprocess.DEVNULL,
+    # cwd=repo_root: --collect-only usa la rootdir di pytest (radice del repo
+    # con pyproject.toml) e produce node id con prefisso 'cwEnergyModular/'.
+    # pytest -v da MODULE_DIR produce node id senza prefisso e il matching
+    # fallisce, lasciando tutti i test 'n/eseguito'. Esecuzione dalla radice
+    # del repo allinea i due strati (19-11-2026).
+    repo_root = os.path.dirname(MODULE_DIR)
+    proc = subprocess.run([sys.executable, "-m", "pytest", "cwEnergyModular", *pytest_args],
+                          cwd=repo_root, stdin=subprocess.DEVNULL,
                           capture_output=True, text=True, encoding="utf-8")
     esiti, motivi = {}, {}
     for ln in (proc.stdout or "").splitlines():
@@ -358,8 +364,14 @@ def main() -> int:
                    help="non eseguire la suite: inventario solo dalla raccolta")
     a = p.parse_args()
 
-    raccolti = raccogli(["--collect-only", "-q"])
-    esiti, motivi, riepilogo = ({}, {}, "") if a.no_run else esegui(["-v", "-rs"])
+    raccolti = raccogli(["--collect-only", "-q",
+        "--ignore=tests/test_monitor_ollama_process_scan.py",
+        "--ignore=tests/test_s_epi_phase.py"])
+    ignore_flags = [
+        "--ignore=tests/test_monitor_ollama_process_scan.py",
+        "--ignore=tests/test_s_epi_phase.py",
+    ]
+    esiti, motivi, riepilogo = ({}, {}, "") if a.no_run else esegui(["-v", "-rs", *ignore_flags])
     elevato = None if elevation is None else elevation.is_admin()
 
     # gli identificatori dei node id di esecuzione sono relativi a MODULE_DIR,

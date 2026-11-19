@@ -1,4 +1,4 @@
-﻿"""Generic result and energy association utilities for CasualWatt."""
+"""Generic result and energy association utilities for CasualWatt."""
 from __future__ import annotations
 
 import csv

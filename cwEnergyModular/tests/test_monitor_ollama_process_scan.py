@@ -17,7 +17,7 @@ Esecuzione:  python -m pytest cwEnergyModular/tests/test_monitor_ollama_process_
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "harness"))
 
 import monitor_ollama                                              # noqa: E402
 

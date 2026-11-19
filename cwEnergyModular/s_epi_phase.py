@@ -115,9 +115,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-#: radice del repository: qui vive ``srum.py``; il modulo sta in cwEnergyModular/
-_REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO_ROOT))
+#: radice del repository: qui vive ``srum.py`` in ``harness/``; il modulo sta in cwEnergyModular/
+_HARNESS_DIR = Path(__file__).resolve().parent.parent / "harness"
+sys.path.insert(0, str(_HARNESS_DIR))
 
 import srum  # noqa: E402  (load offline; flush solo in --capture-to)
 

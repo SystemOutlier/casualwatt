@@ -72,6 +72,19 @@ testpaths = ["cwEnergyModular"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+addopts = ["-n", "auto"]
+markers = [
+    "energy: test del canale energetico (EMI, PawnIO, GPU)",
+    "cpu: test di attribuzione CPU",
+    "csv: test dello schema CSV e export",
+    "evaluation: test del valutatore",
+    "gui: test dell'interfaccia grafica",
+    "benchmark: test del runner v4",
+    "analysis: test dei moduli di analisi (surface_fit, geometry, s_epi_phase)",
+    "gate: test del gate P4.4",
+    "slow: test lenti (> 10s)",
+    "fast: test rapidi (< 1s)",
+]
 
 [tool.ruff]
 target-version = "py311"
