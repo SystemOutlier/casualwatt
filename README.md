@@ -119,17 +119,54 @@ py main.py --selftest    # test logici senza hardware
 | `CW_IDLE_WINDOW_S` | finestra calibrazione idle |
 | `CW_JUDGE_MODEL` | modello Ollama per LLM Judge |
 
-## Struttura
+## Struttura del repository
 
 ```
-cwEnergyModular/
-├── main.py                 # entry point GUI / CLI
-├── benchmark_unified.py    # orchestrazione benchmark
-├── evaluator.py            # valutazione (GT semantica, triple causali, judge)
-├── cloud_estimator.py      # fetch modelli + stima EcoLogits
-├── casualwatt_csv_export.py # export CSV
-├── gui/                    # pannelli Tkinter
-└── energy/                 # sessioni energetiche CPU/GPU/rete/carbonio
+casualwatt/
+├── cwEnergyModular/            # nucleo dell'applicazione
+│   ├── main.py                 # entry point GUI / CLI
+│   ├── benchmark_unified.py    # orchestrazione benchmark
+│   ├── evaluator.py            # valutazione (GT semantica, triple causali, judge)
+│   ├── cloud_estimator.py      # fetch modelli + stima EcoLogits
+│   ├── casualwatt_csv_export.py # export CSV
+│   ├── gui/                    # pannelli Tkinter
+│   ├── energy/                 # sessioni energetiche CPU/GPU/rete/carbonio
+│   ├── tools/                  # script di analisi e generazione (18 file)
+│   └── tests/                  # suite di test (pytest)
+├── experiment_results/         # dati sperimentali e analisi tracciati
+├── pyproject.toml              # configurazione pacchetto Python
+├── *.py                        # harness sperimentali tracciati (vedi sotto)
+└── *.ps1                       # script PowerShell di supporto
+```
+
+**Perché gli script `.py` restano nella root.**
+I file `.py` e `.ps1` nella directory principale non sono residui: sono **harness sperimentali** il cui output è citato dalla tesi di laurea o dal protocollo congelato (`experiment_results/protocollo_v4_20261024.md`). La convenzione del repository — documentata in `AGENTS.md` — stabilisce che *"un harness il cui output è citato dalla tesi o dal protocollo va tracciato, perché un'analisi non tracciata è un numero che nessuno può rigenerare"*. Spostarli romperebbe i riferimenti incrociati tra codice, dati in `experiment_results/` e la tesi.
+
+## Installazione come pacchetto
+
+Dalla root del repository:
+
+```powershell
+pip install -e .               # installazione in modalità editable
+```
+
+Comando disponibile dopo l'installazione:
+
+```powershell
+casualwatt                     # avvia la GUI
+casualwatt --selftest          # verifica import e formule (senza hardware)
+```
+
+Per lo sviluppo con gli strumenti di test e linting:
+
+```powershell
+pip install -e ".[dev]"        # include pytest e ruff
+```
+
+Per il supporto GPU NVIDIA:
+
+```powershell
+pip install -e ".[gpu]"        # include nvidia-ml-py (NVML)
 ```
 
 ## Metodologia energetica
