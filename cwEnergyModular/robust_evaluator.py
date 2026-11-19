@@ -34,16 +34,13 @@ import math
 import re
 import unicodedata
 from dataclasses import asdict, dataclass, field
+from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN
 from typing import Any, Iterable, Mapping, Optional, Sequence
+
+from numeric_answers import extract_numeric_answer, parse_numeric_literal
 
 
 VERDICTS = ("correct", "incorrect", "indeterminate")
-_NUMBER_RE = re.compile(r"[-+]?(?:\d+(?:[.,]\d+)?|\d+[.,]\d+e[-+]?\d+)", re.I)
-_ANSWER_MARKER_RE = re.compile(
-    r"(?:final answer|answer|risposta|risultato|result)\s*[:=]\s*"
-    r"([-+]?(?:\d+(?:[.,]\d+)?|\d+[.,]\d+e[-+]?\d+))",
-    re.I,
-)
 _INTERVAL_RE = re.compile(
     r"(?:between|from)\s+(-?(?:\d+(?:[.,]\d+)?))\s+"
     r"(?:and|to)\s+(-?(?:\d+(?:[.,]\d+)?))",
@@ -116,7 +113,7 @@ def validate_contract(reference: Any) -> list[str]:
         if isinstance(values, (str, int, float)):
             values = [values]
         kind = ("number" if isinstance(values, (list, tuple)) and values
-                and all(_to_float(v) is not None for v in values)
+                and all(parse_numeric_literal(v) is not None for v in values)
                 else "free_text")
     if kind not in _SUPPORTED_TYPES:
         return [f"unsupported answer_type: {kind or '<empty>'}"]
@@ -129,14 +126,14 @@ def validate_contract(reference: Any) -> list[str]:
             values = [values]
         if not isinstance(values, (list, tuple)) or not values:
             errors.append("accepted_answers must be a non-empty list")
-        elif kind == "number" and any(_to_float(v) is None for v in values):
+        elif kind == "number" and any(parse_numeric_literal(v) is None for v in values):
             errors.append("all numeric accepted_answers must be finite numbers")
         elif kind == "short_text" and any(not _text(v) for v in values):
             errors.append("all short_text accepted_answers must be non-empty")
     if kind == "number" or kind == "interval":
         for key in ("absolute_tolerance", "relative_tolerance"):
             if key in contract:
-                value = _to_float(contract[key])
+                value = _to_decimal(contract[key])
                 if value is None or value < 0:
                     errors.append(f"{key} must be a finite non-negative number")
     if kind == "interval":
@@ -180,7 +177,14 @@ def _locally_negated(text: str, fact: str) -> bool:
     return False
 
 def _numbers(text: str) -> list[str]:
-    return _NUMBER_RE.findall(text or "")
+    """DEPRECATED: questa funzione non ha più chiamanti interni.
+
+    È mantenuta solo per compatibilità con codice esterno che potrebbe
+    importarla. Non usa più _NUMBER_RE (rimosso) e restituisce sempre
+    una lista vuota. Da rimuovere nella prossima emenda se nessun
+    consumatore esterno la usa.
+    """
+    return []
 
 
 def _to_float(value: Any) -> Optional[float]:
@@ -191,10 +195,52 @@ def _to_float(value: Any) -> Optional[float]:
     return number if math.isfinite(number) else None
 
 
+def _to_decimal(value: Any) -> Optional[Decimal]:
+    """Convert a configuration value to Decimal without losing precision.
+
+    Gli interi e le stringhe sono esatti. I float sono già approssimati
+    dal chiamante: la conversione li rappresenta esattamente come float,
+    non come se fossero Decimal originali.
+    """
+    if isinstance(value, Decimal):
+        return value
+    if isinstance(value, int) and not isinstance(value, bool):
+        return Decimal(value)
+    if isinstance(value, str):
+        try:
+            return Decimal(value.strip().replace(",", "."))
+        except InvalidOperation:
+            return None
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return None
+        # Il float è già approssimato: conversione esatta del valore float
+        return Decimal(str(value))
+    return None
+
+
 def _numeric_match(actual: float, expected: float, absolute: float,
                    relative: float) -> bool:
+    """Public API: confronto float con tolleranze.
+
+    Preserva la politica di tolleranza esistente: la distanza deve essere
+    dentro il massimo tra la tolleranza assoluta e quella relativa scalata.
+    Usato da _evaluate_interval e da codice esterno.
+    """
     distance = abs(actual - expected)
     scale = max(abs(expected), 1.0)
+    return distance <= max(absolute, relative * scale)
+
+
+def _numeric_match_decimal(actual: Decimal, expected: Decimal,
+                           absolute: Decimal, relative: Decimal) -> bool:
+    """Confronto Decimal senza conversione a float.
+
+    Due valori distinti e accettati dal parser non devono diventare uguali
+    per effetto della conversione a float, soprattutto con tolleranze nulle.
+    """
+    distance = abs(actual - expected)
+    scale = max(abs(expected), Decimal("1"))
     return distance <= max(absolute, relative * scale)
 
 
@@ -219,54 +265,75 @@ def _evaluate_number(answer: str, contract: Mapping[str, Any]) -> EvaluationResu
         accepted = [contract.get("answer", contract.get("value"))]
     if isinstance(accepted, (str, int, float)):
         accepted = [accepted]
-    expected = [_to_float(item) for item in accepted]
+
+    # Usa il parser B1 condiviso per le risposte attese: unita' SI, percentuali
+    # e conversioni esatte (Decimal) invece di _to_float che non gestisce unita'.
+    expected = [parse_numeric_literal(item) for item in accepted]
     expected = [item for item in expected if item is not None]
     if not expected:
         return _result("indeterminate", None, 0.0, "number_contract_missing",
                        "number", diagnostics={"reason": "no numeric reference"})
 
-    marked = _ANSWER_MARKER_RE.findall(answer or "")
-    candidates = marked or _numbers(answer)
-    if not candidates:
-        if not _text(answer):
-            # An empty answer is not a wrong number: it is a run that produced
-            # no answer to score (the MUDILAB gate stops the run before the
-            # causal step).  Scoring it ``incorrect`` at 0.99 would merge
-            # acquisition failures into model errors and shrink the denominator
-            # of the energy-per-correct metric for the wrong reason.
-            return _result("indeterminate", None, 0.0, "number_answer_absent",
-                           "number", diagnostics={"reason": "empty answer, nothing to score"})
-        return _result("incorrect", 0.0, 0.99, "number_no_answer",
-                       "number", diagnostics={"reason": "no numeric answer"})
-    parsed = [_to_float(item) for item in candidates]
-    parsed = [item for item in parsed if item is not None]
-    if not parsed:
-        return _result("incorrect", 0.0, 0.99, "number_parse_failed", "number")
+    # Risposta vuota: non e' un numero sbagliato, e' un run senza risposta.
+    if not _text(answer):
+        return _result("indeterminate", None, 0.0, "number_answer_absent",
+                       "number", diagnostics={"reason": "empty answer, nothing to score"})
 
-    # A marked answer is authoritative.  Without a marker, only an unambiguous
-    # final numeric candidate is accepted; this avoids rewarding an intermediate
-    # number merely because it happened to be the last token.
-    actual = parsed[-1]
-    if not marked and len(parsed) > 1:
-        unique = {round(item, 12) for item in parsed}
-        if len(unique) > 1:
+    # Estrazione con il parser B1 condiviso: marker finali, ripetizioni concordi,
+    # ambiguita' e unita' sconosciute gestite come in evaluator.py.
+    extraction = extract_numeric_answer(answer)
+    if extraction.status != "ok":
+        if extraction.status == "ambiguous":
             return _result(
                 "indeterminate", None, 0.45, "number_ambiguous",
-                "number", extracted_answer=str(candidates[-1]),
-                diagnostics={"candidates": candidates},
+                "number", diagnostics={"reason": extraction.reason},
             )
+        elif extraction.status == "no_number":
+            # Testo presente senza numeri e' un errore, non un'assenza di risposta.
+            # La risposta vuota e' gia' gestita sopra come indeterminate.
+            return _result("incorrect", 0.0, 0.99, "number_no_answer",
+                           "number", diagnostics={"reason": extraction.reason})
+        else:
+            return _result("indeterminate", None, 0.0, "number_parse_failed",
+                           "number", diagnostics={"reason": extraction.reason})
 
-    absolute = float(contract.get("absolute_tolerance", 1e-9))
-    relative = float(contract.get("relative_tolerance", 1e-6))
-    matched = tuple(str(item) for item in expected
-                    if _numeric_match(actual, item, absolute, relative))
+    actual = extraction.quantity
+
+    # Tolleranze come Decimal per non perdere precisione.
+    # Gli interi e le stringhe sono esatti; i float sono già approssimati
+    # dal chiamante e vengono convertiti esattamente come float.
+    abs_tol_raw = contract.get("absolute_tolerance", 1e-9)
+    rel_tol_raw = contract.get("relative_tolerance", 1e-6)
+    abs_tol = _to_decimal(abs_tol_raw)
+    rel_tol = _to_decimal(rel_tol_raw)
+
+    # Validazione tolleranze: negative o non numeriche rendono il contratto invalido.
+    if abs_tol is None or abs_tol < 0:
+        return _result("indeterminate", None, 0.0, "invalid_reference_contract",
+                       "number", diagnostics={"validation_errors":
+                           ["absolute_tolerance must be a finite non-negative number"]})
+    if rel_tol is None or rel_tol < 0:
+        return _result("indeterminate", None, 0.0, "invalid_reference_contract",
+                       "number", diagnostics={"validation_errors":
+                           ["relative_tolerance must be a finite non-negative number"]})
+
+    # Confronto Decimal senza conversione a float: due valori distinti e accettati
+    # dal parser non devono diventare uguali per effetto della conversione.
+    # Controllo dimensione fisica: "3 W" != "3 J" anche se lo stesso valore.
+    matched = []
+    for exp in expected:
+        if actual.dimension != exp.dimension:
+            continue
+        if _numeric_match_decimal(actual.value, exp.value, abs_tol, rel_tol):
+            matched.append(exp.text)
+
     ok = bool(matched)
     return _result(
         "correct" if ok else "incorrect", 1.0 if ok else 0.0, 0.99,
-        "number_tolerance_match", "number", extracted_answer=str(actual),
-        matched_answers=matched,
-        diagnostics={"absolute_tolerance": absolute,
-                      "relative_tolerance": relative},
+        "number_tolerance_match", "number", extracted_answer=actual.text,
+        matched_answers=tuple(matched),
+        diagnostics={"absolute_tolerance": str(abs_tol),
+                      "relative_tolerance": str(rel_tol)},
     )
 
 
@@ -429,7 +496,7 @@ def evaluate(answer: str, reference: Any, *, answer_type: str = "auto") -> Evalu
                        diagnostics={"validation_errors": validation_errors})
     if detected == "auto":
         detected = "number" if _accepted_texts(contract) and all(
-            _to_float(item) is not None for item in _accepted_texts(contract)
+            parse_numeric_literal(item) is not None for item in _accepted_texts(contract)
         ) else "free_text"
     if detected == "number":
         return _evaluate_number(_text(answer), contract)
