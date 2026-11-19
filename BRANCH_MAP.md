@@ -256,3 +256,46 @@ Le modifiche ai 6 file di produzione sono **concluse e coerenti** con il lavoro 
 - **Nessuna implementazione persa:** tutti i commit sono tracciati e accounted for.
 - **Audit completato il 18-11-2026:** verifica read-only del repository, senza modifiche distruttive.
 - **Validazione sperimentale pendente:** campagna Windows 11 completa e campagna Linux non ancora eseguite.
+
+---
+
+## 8. Dichiarazione post-factum sul commit `708fb31da` (19-11-2026)
+
+**Oggetto:** `cwEnergyModular/benchmark_v4.py` sul branch `emenda-8`.
+
+Il commit `708fb31da851c1e424e5ab36c886abb40e2b3253` — la cui intestazione dichiara
+solo il collegamento di `--warmup-convergent` — porta in realtà **due** feature
+opzionali, come verificato sul diff (+74/−8, dieci hunks, quattro misti):
+
+1. **Wiring del warm-up a criterio misurato** (`--warmup-convergent`): parametro
+   in `prepare_model_state`, ramo `if warmup_convergent:` che chiama
+   `machine_state.warmup_convergent`, dichiarazione `converged`/`cv` nelle
+   `notes` del run metadata, flag CLI e propagazione in `main()`. Le otto righe
+   cancellate appartengono tutte a questo punto.
+2. **Inter-run spacing opt-in** (`--inter-run-spacing`): parametro
+   `inter_run_spacing_s` in `run_block` e `run_v4_benchmark`, ritardo
+   `time.sleep` fra le richieste consecutive dello stesso blocco (mai dopo
+   l'ultima), dichiarazione `inter_run_spacing_s=<valore>` nelle `notes` e flag
+   CLI.
+
+**Regolarità metrologica allo stato corrente:** il default `0.0` mantiene le
+richieste back-to-back di P1.5/P3.7
+(`experiment_results/protocollo_v4_20261024.md:1365-1366`) e il default `False`
+del warm-up mantiene P1.4 congelato; con i flag spenti il comportamento del
+runner è invariato.
+
+**Vincolo dichiarato (direzione "Option A", 19-11-2026):** nessun artefatto di
+campagna usa lo spacing — zero occorrenze di `inter_run_spacing` negli JSON
+tracciati e `prep_plan_frozen.json` non lo imposta. Un valore > 0 cambia la
+geometria del carico intra-blocco, da cui dipendono la baseline e il budget
+predittivo (F.4/F.11): **richiede un'emendenza esplicita al protocollo, analoga
+a quella adottata per la banda di P6.6 (Option C, 2026-11-06), prima che
+qualsiasi campagna ne usi un valore > 0.** Fino a quell'emendamento il flag è
+ammissibile solo come harness di prova non di campagna.
+
+**Perché questa nota invece di uno split:** la regola "un commit per punto" è
+stata soddisfatta concettualmente ma non dichiarata nell'intestazione del
+commit; la storia non viene riscritta, perché il rewriting sposterebbe gli
+ancoraggi `git_head`/`runner_sha256` verificati dal preflight di P4.4 e
+invaliderebbe le verifiche già condotte. Questa sezione è la dichiarazione
+post-factum richiesta.
