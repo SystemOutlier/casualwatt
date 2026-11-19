@@ -86,7 +86,7 @@ import requests
 # NB: l'app viene eseguita con cwEnergyModular/ come radice (config.py,
 # energy/ sono moduli top-level). Dobbiamo replicare QUELLO sys.path, altrimenti
 # energy_session non importa config e il probe LHM fallisce (ModuleNotFoundError).
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "cwEnergyModular"))
 from energy.energy_session import SESSION  # noqa: E402
 

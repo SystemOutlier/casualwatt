@@ -39,7 +39,7 @@ import statistics
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "experiment_results"
 DOMAINS = ("EMI_RAPL_Package0_PKG", "EMI_RAPL_Package0_PP0", "EMI_RAPL_Package0_PP1")
 #: un bucket "da minuto" ha TimeInMSec ~ 60 000; fuori da questa finestra i rollup

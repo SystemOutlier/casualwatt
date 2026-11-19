@@ -29,7 +29,7 @@ import statistics
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "experiment_results"
 PWH_TO_J = 3.6e-9
 TOL_J = 0.01          # 10 mJ: arrotondamenti del JSON (3 decimali) + float

@@ -45,7 +45,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parents[1]
 RESULTS = BASE / "experiment_results"
 PWH_TO_J = 3.6e-9
 MJ_TO_J = 1e-3
