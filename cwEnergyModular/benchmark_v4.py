@@ -1810,6 +1810,7 @@ def run_block(model: str, prompt: Dict, *, run_id: str, session_id: str,
               cooldown: Optional[Dict[str, object]] = None,
               block_attempt: int = 1, replaced_block_id: str = "",
               control: bool = False, use_nonce: bool = True,
+              inter_run_spacing_s: float = 0.0,
               on_log: Optional[Callable[[str], None]] = None
               ) -> Tuple[List[Dict], Dict[str, object]]:
     """Esegue un blocco P1.5 e ritorna (righe, riepilogo di blocco).
@@ -2108,6 +2109,13 @@ def run_block(model: str, prompt: Dict, *, run_id: str, session_id: str,
             f"E_ollama={local.ollama_active_energy_j:.2f} J "
             f"valid={local.cpu_time_share_valid} "
             f"source={local.cpu_share_source}")
+        # Inter-run spacing: delay tra le richieste consecutive, non dopo
+        # l'ultima. Ispirato a Sequential Isolation (Olympio et al.,
+        # arXiv:2610.09778). Il default 0.0 mantiene il protocollo P1.5.
+        if inter_run_spacing_s > 0.0 and i < m - 1:
+            log(f"[SPACING {block_id}] {inter_run_spacing_s:.1f}s fra "
+                f"richiesta {i + 1} e {i + 2}")
+            time.sleep(inter_run_spacing_s)
 
     settle_post = SESSION.settle_idle()
     settle_post_gpu = getattr(SESSION, "last_settle_gpu_status", None)
@@ -2400,6 +2408,7 @@ def prepare_machine_state(
 
 def prepare_model_state(
         model: str, *, num_ctx: int = NUM_CTX,
+        warmup_convergent: bool = False,
         on_log: Optional[Callable[[str], None]] = None) -> Dict[str, object]:
     """P1.4, stato del modello PRIMA dei suoi blocchi: residenza verificata
     su ``/api/ps`` con ``keep_alive=-1`` e due warm-up a ``(512,128)``
@@ -2409,17 +2418,33 @@ def prepare_model_state(
     e' ordinato per modello: il caricamento di un secondo modello puo'
     scacciare il primo, e uno stato "residente" misurato un'ora prima non
     direbbe nulla sui blocchi che seguono.
+
+    ``warmup_convergent`` (default ``False``) attiva il warm-up a criterio
+    misurato: invece di 2 ripetizioni fisse, continua finché il CV delle
+    ultime due durate scende sotto soglia (5%), con un tetto di 10 ripetizioni.
+    Ispirato a Sequential Isolation (Olympio et al., arXiv:2610.09778).
+    Il default ``False`` mantiene il protocollo P1.4 congelato.
     """
     log = on_log or (lambda _m: None)
     residency = ms.ensure_resident(
         model, api_url=config.OLLAMA_API_URL, num_ctx=num_ctx)
-    warmups = ms.warmup(model, api_url=config.OLLAMA_API_URL,
-                        num_ctx=num_ctx)
-    log(f"[P1.4] {model}: {residency['action']} "
-        f"(expires_at={residency['expires_at'] or '-'}), "
-        f"{len(warmups)} warm-up scartati "
-        f"(prompt_eval={[w['prompt_eval_count'] for w in warmups]}, "
-        f"eval={[w['eval_count'] for w in warmups]})")
+    if warmup_convergent:
+        warmups = ms.warmup_convergent(
+            model, api_url=config.OLLAMA_API_URL, num_ctx=num_ctx)
+        converged = warmups[-1].get("converged", False) if warmups else False
+        cv_val = warmups[-1].get("cv") if warmups else None
+        log(f"[P1.4] {model}: {residency['action']} "
+            f"(expires_at={residency['expires_at'] or '-'}) "
+            f"{len(warmups)} warm-up adattivi "
+            f"(converged={converged}, cv={cv_val})")
+    else:
+        warmups = ms.warmup(model, api_url=config.OLLAMA_API_URL,
+                            num_ctx=num_ctx)
+        log(f"[P1.4] {model}: {residency['action']} "
+            f"(expires_at={residency['expires_at'] or '-'}) "
+            f"{len(warmups)} warm-up scartati "
+            f"(prompt_eval={[w['prompt_eval_count'] for w in warmups]}, "
+            f"eval={[w['eval_count'] for w in warmups]})")
     return {"residency": residency, "warmups": warmups}
 
 
@@ -2471,6 +2496,8 @@ def run_v4_benchmark(
     initial_last_pre_w: Optional[float] = None,
     n_repeats: int = 1,
     repeat_seed: Optional[str] = None,
+    inter_run_spacing_s: float = 0.0,
+    warmup_convergent: bool = False,
 ) -> Dict:
     """Esegue la campagna v4 (blocchi P1.5) e scrive righe + riepiloghi.
 
@@ -2700,7 +2727,8 @@ def run_v4_benchmark(
                     runtime[model] = (version, digest)
                     runtime_done.add(model)
                     model_states[model] = prepare_model_state(
-                        model, num_ctx=num_ctx, on_log=log)
+                        model, num_ctx=num_ctx, warmup_convergent=warmup_convergent,
+                        on_log=log)
                 point_id = str(entry["point_id"])
                 k = int(entry["k"])
                 attempt = int(entry["attempt"])
@@ -2743,6 +2771,7 @@ def run_v4_benchmark(
                         replaced_block_id=str(entry["replaced"]),
                         use_nonce=use_nonce,
                         control=(block_kind == "control"),
+                        inter_run_spacing_s=inter_run_spacing_s,
                     )
                 except V4CounterFault as fault:
                     # Emenda 8 (P1.6): prima occorrenza -> invalidazione senza
@@ -3042,6 +3071,23 @@ def run_v4_benchmark(
     else:
         notes.append("cooldown: nessun confine fra punti con riferimento "
                      "disponibile (nessun cooldown eseguito)")
+    # Inter-run spacing dichiarato nel metadata: quando > 0, la geometria
+    # del carico non e' back-to-back e il metodo va riconfigurato.
+    if inter_run_spacing_s > 0.0:
+        notes.append(f"inter_run_spacing_s={inter_run_spacing_s:.1f}")
+    # Warm-up adattivo dichiarato nel metadata: quando attivo, il numero di
+    # ripetizioni e lo stato di convergenza sono visibili chi legge i dati.
+    if warmup_convergent:
+        for model, state in model_states.items():
+            warmups = state.get("warmups") or []
+            if warmups:
+                converged = warmups[-1].get("converged", False)
+                cv_val = warmups[-1].get("cv")
+                cv_str = f"{cv_val:.4f}" if cv_val is not None else "N/A"
+                notes.append(
+                    f"warmup_convergent {model}: "
+                    f"{len(warmups)} ripetizioni, "
+                    f"converged={converged}, cv={cv_str}")
     # Monitor del background: stato serializzato per il campo notes.
     # Lo schema P5 e' congelato: il verdetto per blocco sta nel riepilogo,
     # lo stato complessivo del monitor sta qui.
@@ -3201,6 +3247,24 @@ def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     p.add_argument("--iso-manifest", action="store_true", default=False,
                    help="ISO: genera il manifesto metrologico ISO dopo la "
                         "campagna (scritto come JSON nella directory dei risultati)")
+    # Inter-run spacing (opzionale, ispirato a Sequential Isolation).
+    # Il default 0.0 mantiene il protocollo P1.5 (richieste back-to-back).
+    # Un valore > 0 cambia la geometria del carico: la baseline e il budget
+    # predittivo dipendono dalla durata della finestra, quindi chi usa spacing
+    # > 0 deve dichiararlo e riconfigurare il metodo.
+    p.add_argument("--inter-run-spacing", type=float, default=0.0,
+                   help="Inter-run spacing in secondi tra le richieste dello "
+                        "stesso blocco (default 0.0 = back-to-back, P1.5). "
+                        "Ispirato a Sequential Isolation (Olympio et al., "
+                        "arXiv:2610.09778).")
+    # Warm-up adattivo (opzionale, ispirato a Sequential Isolation).
+    # Il default False mantiene il protocollo P1.4 (2 ripetizioni fisse).
+    p.add_argument("--warmup-convergent", action="store_true", default=False,
+                   help="Attiva il warm-up a criterio misurato: invece di 2 "
+                        "ripetizioni fisse (P1.4), continua finché il CV delle "
+                        "ultime due durate scende sotto soglia (5%%), con un "
+                        "tetto di 10 ripetizioni. Ispirato a Sequential Isolation "
+                        "(Olympio et al., arXiv:2610.09778).")
     return p.parse_args(argv)
 
 
@@ -3229,6 +3293,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             substitution_seed=args.substitution_seed,
             n_repeats=args.n_repeats,
             repeat_seed=args.repeat_seed,
+            inter_run_spacing_s=args.inter_run_spacing,
+            warmup_convergent=args.warmup_convergent,
             on_log=print,
         )
     except Exception as exc:
