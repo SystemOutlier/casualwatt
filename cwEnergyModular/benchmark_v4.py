@@ -2110,8 +2110,7 @@ def run_block(model: str, prompt: Dict, *, run_id: str, session_id: str,
             f"valid={local.cpu_time_share_valid} "
             f"source={local.cpu_share_source}")
         # Inter-run spacing: delay tra le richieste consecutive, non dopo
-        # l'ultima. Ispirato a Sequential Isolation (Olympio et al.,
-        # arXiv:2610.09778). Il default 0.0 mantiene il protocollo P1.5.
+        # l'ultima. Il default 0.0 mantiene il protocollo P1.5.
         if inter_run_spacing_s > 0.0 and i < m - 1:
             log(f"[SPACING {block_id}] {inter_run_spacing_s:.1f}s fra "
                 f"richiesta {i + 1} e {i + 2}")
@@ -2422,7 +2421,7 @@ def prepare_model_state(
     ``warmup_convergent`` (default ``False``) attiva il warm-up a criterio
     misurato: invece di 2 ripetizioni fisse, continua finché il CV delle
     ultime due durate scende sotto soglia (5%), con un tetto di 10 ripetizioni.
-    Ispirato a Sequential Isolation (Olympio et al., arXiv:2610.09778).
+    Il criterio di convergenza è lo stesso di ``machine_state.warmup_convergent``.
     Il default ``False`` mantiene il protocollo P1.4 congelato.
     """
     log = on_log or (lambda _m: None)
@@ -3247,24 +3246,21 @@ def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     p.add_argument("--iso-manifest", action="store_true", default=False,
                    help="ISO: genera il manifesto metrologico ISO dopo la "
                         "campagna (scritto come JSON nella directory dei risultati)")
-    # Inter-run spacing (opzionale, ispirato a Sequential Isolation).
+    # Inter-run spacing (opzionale, delay tra richieste consecutive).
     # Il default 0.0 mantiene il protocollo P1.5 (richieste back-to-back).
     # Un valore > 0 cambia la geometria del carico: la baseline e il budget
     # predittivo dipendono dalla durata della finestra, quindi chi usa spacing
     # > 0 deve dichiararlo e riconfigurare il metodo.
     p.add_argument("--inter-run-spacing", type=float, default=0.0,
                    help="Inter-run spacing in secondi tra le richieste dello "
-                        "stesso blocco (default 0.0 = back-to-back, P1.5). "
-                        "Ispirato a Sequential Isolation (Olympio et al., "
-                        "arXiv:2610.09778).")
-    # Warm-up adattivo (opzionale, ispirato a Sequential Isolation).
+                        "stesso blocco (default 0.0 = back-to-back, P1.5).")
+    # Warm-up a criterio misurato (opzionale, convergenza sul CV delle durate).
     # Il default False mantiene il protocollo P1.4 (2 ripetizioni fisse).
     p.add_argument("--warmup-convergent", action="store_true", default=False,
                    help="Attiva il warm-up a criterio misurato: invece di 2 "
                         "ripetizioni fisse (P1.4), continua finché il CV delle "
                         "ultime due durate scende sotto soglia (5%%), con un "
-                        "tetto di 10 ripetizioni. Ispirato a Sequential Isolation "
-                        "(Olympio et al., arXiv:2610.09778).")
+                        "tetto di 10 ripetizioni.")
     return p.parse_args(argv)
 
 
