@@ -59,8 +59,8 @@ in `tests/test_rapl.py` (`test_rapl_basic`, `test_rapl_readings`,
 `test_rapl_diagnostics`, passa anche qui). Correzione di un ancoraggio stantio,
 rilevata rigenerando l'Appendice D, non cambio di comportamento.
 Gli altri due conteggi di quella riga sono riverificati dopo `244d1c2f` (23:05 dello
-stesso 04-11, la sonda Monte Carlo di P6.4): gli script `.py` tracciati alla radice
-sono **36** (erano 35, e il nuovo e' `montecarlo_protocollo_p64_probe.py`), e i file
+stesso 04-11, la sonda Monte Carlo di P6.4): gli script `.py` tracciati in `harness/`
+sono **43** (più 3 `.ps1`, totale **46**), e i file
 tracciati sotto `experiment_results/` sono **220** ($219$ in radice, $1$ in
 `codecarbon_four_way/`), perche' lo stesso commit porta la sua analisi accanto alla
 sonda. La suite resta a **608**: quel commit non aggiunge test.
@@ -260,7 +260,7 @@ Il conteggio dei file tracciati e' riverificato lo stesso giorno:
 `codecarbon_probe.py` con `425d44980`, `compare_codecarbon_gate.py` con
 `6e0d9dab5` e `gate_uncertainty.py` con `270167db8`), `experiment_results/` a
 **271** ($251$ in radice, $20$ nelle cinque cartelle di campagna), e gli script
-`.py` alla radice restano **36**.
+in `harness/` sono **46** (43 `.py` + 3 `.ps1`).
 Se un ancoraggio non torna, il file e' stantio: va corretto, non ignorato.
 
 **Riverifica del 13-11-2026**: l'albero è avanzato a `5a8cc07cd` (commit docs `VALUTAZIONE_CORRETTEZZA.md` dell'altra sessione). Suite: **1457 raccolti = 1453 passati + 5 saltati + 0 falliti** (3 RAPL, 1 `ecologits` assente, 1 guardia git non eseguibile). L'unico fallito precedente (`test_preflight_reale_piano_terza_campagna`) è ora verde: il commit `5a8cc07cd` ha reso il percorso di misura invariato rispetto al `git_head` del piano P4.4 (`e070a16db`), e la guardia `_git_percorso_misura_mutato` passa. `CSV_COLUMNS` su HEAD resta **174** nomi (le 8 colonne TTFT sono nel working tree non committato, portano lo schema a 182). `experiment_results/` tracciato: **275** file (radice 0 + sottocartelle incluse 4 campagne P4.4 + additivity + P2.9 + codecarbon). Script `.py` tracciati alla radice: **36**. `cwEnergyModular/tools/`: **18** file. Appendice D rigenerata: 1457 node id, copertura docstring 1445/1457.
@@ -1149,18 +1149,15 @@ controllo segue un run.
   di `budget_pred`
   di P4.6 senza hardware né dati: sono i test da eseguire quando qualcuno propone
   di cambiare i vertici dell'inviluppo o la formula del budget.
-- **Alla radice del repo stanno 36 script `.py` tracciati** (35 fino a `244d1c2f`,
-  che ha portato `montecarlo_protocollo_p64_probe.py`; `s_epi_phase.py` li aveva
-  portati a 37 il 06-11 e il 07-11 e' uscito con `git mv` verso
-  `cwEnergyModular/s_epi_phase.py`, quindi 36 e' di nuovo il conteggio e l'ultimo
-  ingresso alla radice resta `montecarlo_protocollo_p64_probe.py`): sono gli harness
-  degli esperimenti (`emi_50ms_probe.py`, `emi_resolution_check.py`,
+- **In `harness/` stanno 46 script tracciati** (43 `.py` e 3 `.ps1`): sono gli
+  harness degli esperimenti (`emi_50ms_probe.py`, `emi_resolution_check.py`,
   `four_way_test.py`, `srum.py`, `srum_emi_cross.py`, `observer_cost_probe.py`,
   `idle_floor_sensitivity.py`, `four_way_pi_audit.py`, ...). Questa e' la
   convenzione reale: **un harness il cui output e' citato dalla tesi o dal
   protocollo va tracciato**, perche' un'analisi non tracciata e' un numero che
   nessuno puo' rigenerare. Le sonde usa-e-getta non citate da nulla sono in
-  `.gitignore`.
+  `.gitignore`. Gli script sono stati spostati dalla root a `harness/` il 19-11-2026
+  per pulire la directory principale, preservando la storia Git con `git mv`.
 - `cwEnergyModular/tools/` — **18** file tracciati (conteggio `git ls-files`,
   non un elenco a vista; la riga diceva 11 e ne mancavano tre:
   `audit_idle_p63.py`, `run_gate_p44.py`, `run_pilot_p29.py`; il quindicesimo era
@@ -1203,7 +1200,7 @@ controllo segue un run.
   produzione, non si importano e i loro numeri non sono confrontabili con una
   riga `emi-counter`: misurano una potenza gia' derivata dallo stesso registro
   0x611. La dichiarazione sta nel loro `README.md`, non qui. Resta in questo repo
-  solo `consumi_ollama.py` alla radice, strumento legacy a stima TDP/WMI, anch'esso
+  solo `harness/consumi_ollama.py`, strumento legacy a stima TDP/WMI, anch'esso
   fuori dal percorso di misura.
 - `Tesi-latex/` — **fuori da git**, ora anche in `.gitignore`. Compilazione
   locale, mai push. `\include` per i capitoli, `\input` per le appendici; nei
