@@ -348,6 +348,18 @@ def _stub_run(monkeypatch, *, after_raises=False):
     monkeypatch.setattr(v4, "prepare_machine_state", fake_before)
     monkeypatch.setattr(v4, "prepare_model_state", fake_model)
     monkeypatch.setattr(v4, "probe_machine_state_after", fake_after)
+    # Il monitor del background (background_monitor.py:83,106) paga ~3 s di
+    # CPU totale e ~1 s di top-processi PER campione (machine_state.py:387,
+    # :362): senza questi due fake ogni blocco simulato dorme ~8 s reali.
+    # Stesso pattern di test_gate_p44_end_to_end.py::_installa: si falsa
+    # l'acquisizione, l'orchestratore BackgroundMonitor resta reale. Il fake
+    # sta qui, non a livello di modulo: le prove unitarie del campionatore
+    # (test_cpu_totale_campionata_a_intervalli,
+    # test_top_processi_ordinati_e_troncati) devono continuare a leggere
+    # le funzioni vere.
+    monkeypatch.setattr(v4.ms, "total_cpu_samples",
+                        lambda *a, **k: [1.0, 1.0, 1.0])
+    monkeypatch.setattr(v4.ms, "sample_top_processes", lambda *a, **k: [])
     monkeypatch.setattr(v4, "run_block", fake_run_block)
     # Il cooldown e' della sequenza P1.5, non dello stato macchina: qui non
     # corre, altrimenti il secondo punto aspetterebbe fino al tetto di 120 s.
