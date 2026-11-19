@@ -88,7 +88,12 @@ _FRASE_NEGATIVA = ("Evidences are NOT strongly compatible with a single Age of S
 _TRADUZIONE = {"input": {"DrivQuality": "Normal"}, "output": {"Age": "Senior"}}
 _CONTATORE_OK = {"read_graph": {"invocazioni": 0, "eccezioni": 0},
                  "cau_inference": {"invocazioni": 1, "eccezioni": 0}}
-_QUERY_JSON = '{"DrivQuality": "Normal"}'
+# Gli argomenti registrati devono essere la traduzione messa in punteggi, non la
+# sola query: l'harness orchestrato manda `features = json.dumps(traduzione)`
+# (MUDILAB_run/run_orchestrato.py:495) e `_argomenti_verificati` la confronta con
+# la traduzione in punteggi (mudilab_adapter.py:348). La forma bare-query
+# '{"DrivQuality": "Normal"}' dava `mismatch` contro `_TRADUZIONE`.
+_QUERY_JSON = '{"input": {"DrivQuality": "Normal"}, "output": {"Age": "Senior"}}'
 
 
 def _passo(args_label="backward_reasoning", args_features=_QUERY_JSON,
