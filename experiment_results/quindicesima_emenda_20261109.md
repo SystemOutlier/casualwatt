@@ -2,7 +2,7 @@
 
 **Data:** 2026-11-09  
 **Oggetto:** bozza della Quindicesima emenda al protocollo v4 (P1–P4 congelati, F.0–F.17) per la terza campagna del gate P4.4 (load-versus-control).  
-**Stato:** bozza di emenda da adottare PRIMA della terza campagna. Non è ancora adottata.  
+**Stato:** **adottata come Diciannovesima emenda il 2026-11-19**. Le cinque scelte sono congelate nel protocollo v4 (`experiment_results/protocollo_v4_20261024.md:338-361`) come documenti di governance, senza modificare il comportamento del codice.  
 **Vincoli osservati:** nessuna modifica a codice di produzione, nessuna modifica a dati/risultati, nessun commit, nessuna terza campagna avviata. Tutti i claim sono ancorati a `file:riga` o ad artefatti tracciati in `experiment_results/`.
 
 ---

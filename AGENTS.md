@@ -216,7 +216,8 @@ gli stessi **0** e **0**; i due `main.toc` non sono stati confrontati, quindi la
 pagina in piu' non e' localizzata e resta una misurazione, non un diff.
 La **suite, l'Appendice D e gli ancoraggi del percorso di misura** sono
 riverificati al **09-11-2026**, sull'albero che porta il gate P4.4 eseguito, la
-Quindicesima emenda sul budget di soglia (`270167db8`), il probe CodeCarbon
+bozza della Quindicesima emenda sul budget di soglia (`270167db8`, **adottata
+come Diciannovesima emenda il 19-11-2026**), il probe CodeCarbon
 (`425d44980`) e il warm-up a criterio misurato (`c51c0ff9a`). L'Appendice D
 rigenerata con `tools/dump_tests_latex.py` raccoglie **1142** node id con
 **1139 passati e 4 saltati** e **0 falliti** (eseguita 1143 perche' lo skip di
