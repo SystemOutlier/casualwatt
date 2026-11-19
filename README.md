@@ -133,14 +133,14 @@ casualwatt/
 │   ├── energy/                 # sessioni energetiche CPU/GPU/rete/carbonio
 │   ├── tools/                  # script di analisi e generazione (18 file)
 │   └── tests/                  # suite di test (pytest)
+├── harness/                    # harness sperimentali tracciati (46 script)
 ├── experiment_results/         # dati sperimentali e analisi tracciati
 ├── pyproject.toml              # configurazione pacchetto Python
-├── *.py                        # harness sperimentali tracciati (vedi sotto)
-└── *.ps1                       # script PowerShell di supporto
+└── AGENTS.md                   # regole vincolanti per chi lavora nel repository
 ```
 
-**Perché gli script `.py` restano nella root.**
-I file `.py` e `.ps1` nella directory principale non sono residui: sono **harness sperimentali** il cui output è citato dalla tesi di laurea o dal protocollo congelato (`experiment_results/protocollo_v4_20261024.md`). La convenzione del repository — documentata in `AGENTS.md` — stabilisce che *"un harness il cui output è citato dalla tesi o dal protocollo va tracciato, perché un'analisi non tracciata è un numero che nessuno può rigenerare"*. Spostarli romperebbe i riferimenti incrociati tra codice, dati in `experiment_results/` e la tesi.
+**Perché gli script `.py` sono in `harness/`.**
+I file `.py` e `.ps1` in `harness/` non sono residui: sono **harness sperimentali** il cui output è citato dalla tesi di laurea o dal protocollo congelato (`experiment_results/protocollo_v4_20261024.md`). La convenzione del repository — documentata in `AGENTS.md` — stabilisce che *"un harness il cui output è citato dalla tesi o dal protocollo va tracciato, perché un'analisi non tracciata è un numero che nessuno può rigenerare"*. Sono stati spostati dalla root a `harness/` il 19-11-2026 per pulire la directory principale, preservando la storia Git con `git mv`.
 
 ## Installazione come pacchetto
 
