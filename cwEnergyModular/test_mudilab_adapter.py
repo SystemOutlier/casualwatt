@@ -22,6 +22,14 @@ def _case(task_type="cond_prob", expected_decision=""):
 
 
 def test_conditional_probability_requires_all_stages():
+    """La trace legacy prova l'esecuzione, non args e adozione: manca una tappa.
+
+    Il contratto B5 richiede argomenti verificati e adozione
+    `verified_direct_forward` per `end_to_end == "correct"`
+    (mudilab_adapter.py:539-547): senza ricevuta la riga resta `indeterminate`
+    senza cambiare il giudizio sul numero. Il caso positivo con forwarding
+    registrato sta in test_tool_provenance.py.
+    """
     result = evaluate_case(
         _case(), label="backward_reasoning",
         translation={"input": {"DrivQuality": "Normal"},
@@ -29,7 +37,7 @@ def test_conditional_probability_requires_all_stages():
         output="The probability is 0.2117",
         tool_calls=[{"name": "cau_inference", "success": True, "result": {"ok": True}}],
     )
-    assert result.end_to_end == "correct"
+    assert result.end_to_end == "indeterminate"
 
 
 def test_missing_tool_call_invalidates_end_to_end():
@@ -119,7 +127,9 @@ def test_vocabulary_non_compatibile_reads_the_english_negative():
         tool_calls=_CONTATORE_OK,
     )
     assert result.output.verdict == "correct"
-    assert result.end_to_end == "correct"
+    # B5: il counter dict non registra args ne' ricevuta di adozione, quindi
+    # end_to_end resta indeterminate anche se numero e vocabolario sono letti.
+    assert result.end_to_end == "indeterminate"
 
 
 def test_vocabulary_compatible_reads_the_english_positive():
@@ -135,7 +145,8 @@ def test_vocabulary_compatible_reads_the_english_positive():
         label="coherence", translation=_TRADUZIONE, output=_FRASE_POSITIVA,
         tool_calls=_CONTATORE_OK,
     )
-    assert result.end_to_end == "correct"
+    # B5: counter dict senza args/ricevuta -> adozione non provata (indeterminate).
+    assert result.end_to_end == "indeterminate"
 
 
 def test_compatible_row_saying_the_negative_is_flagged():
@@ -206,8 +217,9 @@ def test_counter_dict_tool_calls_is_read_as_execution_proof():
         output="The probability is 0.2117", tool_calls=_CONTATORE_OK,
     )
     assert result.tool_call_status == "success"
-    assert result.tool_call_valid is True
-    assert result.end_to_end == "correct"
+    assert result.tool_call_valid is False  # esecuzione != argomenti verificati
+    # Trace legacy senza ricevuta di adozione: numero corretto != percorso provato.
+    assert result.end_to_end == "indeterminate"
 
 
 def test_counter_dict_with_exceptions_is_failed():
