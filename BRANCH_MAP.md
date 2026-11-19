@@ -299,3 +299,43 @@ commit; la storia non viene riscritta, perché il rewriting sposterebbe gli
 ancoraggi `git_head`/`runner_sha256` verificati dal preflight di P4.4 e
 invaliderebbe le verifiche già condotte. Questa sezione è la dichiarazione
 post-factum richiesta.
+
+---
+
+## 9. Gate P4.4 NON ESEGUIBILE — ancoraggio del piano stantio (19-11-2026)
+
+**Oggetto:** `experiment_results/p44_gate_20261109/plan.json` e la guardia
+reale `cwEnergyModular/tests/test_preflight_gate_p44.py::test_preflight_reale_piano_terza_campagna`.
+
+**Fatto ancorato.** Il piano congelato del 09-11 registra
+`runner_sha256 = de4cba7b…`, cioè i byte del runner su disco la sera della
+scrittura (includeva le colonne TTFT allora non committate), e
+`git_head = 0fa2768f1`. Da allora il percorso di misura è cambiato nei commit
+`708fb31da` (wiring warm-up + spacing) e `a5e63e9b5` (rimozione citazione non
+verificata): il file su disco ha oggi SHA-256 `1a1095a3…` e
+`_git_percorso_misura_mutato(0fa2768f1)` restituisce VERO (diff non vuoto su
+`benchmark_v4.py` e `energy/`). Le due guardie sono indipendenti per progetto
+(docstring del test, scelta dell'utente 2026-11-08): nessuna ri-pinnatura del
+solo SHA può riaprire il gate.
+
+**Stato dichiarato:** il gate P4.4 è NON ESEGUIBILE su questo albero. La
+guardia reale resta ROSSA di proposito — è l'unica caduta della suite ed è
+dichiarata, non una regressione. `test_preflight_reale_piano_terza_campagna`
+fallisce all'asserzione sullo SHA del runner (:338) prima ancora delle guardie
+git.
+
+**Rimedio richiesto (non eseguito oggi):** ritiro formale di
+`p44_gate_20261109/plan.json` e ri-autorizzazione con `cmd_plan` sull'albero
+corrente, che però è BLOCCATO dai prerequisiti ancora aperti: `dt_nominal_s`
+ancorato al pilota P2.9 (requisito 5 di P4.4 — le durate del pilota furono
+sovrascritte) e pinning di `idle_characterization.json`. Fino a quel ritiro e
+ri-emissione, il divieto di rigenerare il piano congelato per riallineare gli
+ancoraggi dopo ogni commit (motivazione della forma antenato+percorso, test
+:11-21) resta valido: ri-pinnare sarebbe falsificare la pre-registrazione.
+
+**Nota di igiene del tree:** una mezza ri-pinnatura di un'altra sessione
+(`de4cba7b → 4b04452b` in plan.json :334 e nel letterale del test :336, valore
+che corrisponde ai byte del runner a `708fb31da`, stato già superato da
+`a5e63e9b5`) è stata scartata il 19-11-2026 con checkout dei due file a HEAD,
+su decisione dell'utente; copie di backup dei file sporchi sono conservate in
+`%TEMP%\plan_json_dirty_backup.json` e `%TEMP%\test_preflight_dirty_backup.py`.
