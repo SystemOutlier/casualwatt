@@ -3173,6 +3173,34 @@ def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
                    help="numero di ripetizioni della campagna (default 1 = storico)")
     p.add_argument("--repeat-seed", default=None,
                    help="seme per lo shuffle dell'ordine tra ripetizioni")
+    # P6.7: Human Calibration Gate (opzionale, post-campagna).
+    # Il gate e' uno step di analisi che non tocca la misura energetica:
+    # legge due file JSONL (calibrazione e validazione) e un file JSON
+    # con i criteri preregistrati, poi esegue run_scoring_validation_gate().
+    # Se attivo, il risultato e' scritto come JSON nella directory dei
+    # risultati e integrato nel riepilogo del run.
+    p.add_argument("--human-calibration-gate", action="store_true", default=False,
+                   help="P6.7: esegue il gate di calibrazione umana dopo la "
+                        "campagna (richiede --calibration-file, --validation-file "
+                        "e --criteria-file)")
+    p.add_argument("--calibration-file", default=None,
+                   help="P6.7: file JSONL del campione di calibrazione "
+                        "(annotazioni umane cieche, con adjudication)")
+    p.add_argument("--validation-file", default=None,
+                   help="P6.7: file JSONL del campione di validazione "
+                        "indipendente (giudizio del giudice su item diversi "
+                        "da quelli di calibrazione)")
+    p.add_argument("--criteria-file", default=None,
+                   help="P6.7: file JSON con i criteri di accettazione "
+                        "preregistrati (min_precision_correct, min_recall_correct, "
+                        "max_fp_rate, min_accuracy, min_coverage)")
+    # ISO: manifesto metrologico opzionale (post-campagna).
+    # Il manifesto dichiara esplicitamente cosa CasualWatt misura,
+    # attribuisce e stima, e cosa NON rivendica. Non tocca la misura
+    # energetica e non modifica lo schema CSV P5.
+    p.add_argument("--iso-manifest", action="store_true", default=False,
+                   help="ISO: genera il manifesto metrologico ISO dopo la "
+                        "campagna (scritto come JSON nella directory dei risultati)")
     return p.parse_args(argv)
 
 
@@ -3208,7 +3236,235 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 3
     print(f"Righe: {out['records']} | blocchi: {out['blocks']} | "
           f"errori: {out['errors']}")
+
+    # P6.7: Human Calibration Gate (opzionale, post-campagna).
+    # Eseguito dopo la campagna energetica: non tocca la misura, non modifica
+    # lo schema CSV P5, non cambia il comportamento del runner se non attivo.
+    # Il gate legge due file JSONL (calibrazione e validazione) e un file JSON
+    # con i criteri preregistrati, poi esegue run_scoring_validation_gate().
+    if args.human_calibration_gate:
+        if not args.calibration_file or not args.validation_file:
+            print("[P6.7] --human-calibration-gate richiede --calibration-file "
+                  "e --validation-file", file=sys.stderr)
+            return 1
+        if not args.criteria_file:
+            print("[P6.7] --human-calibration-gate richiede --criteria-file",
+                  file=sys.stderr)
+            return 1
+        try:
+            _run_human_calibration_gate(
+                args.calibration_file,
+                args.validation_file,
+                args.criteria_file,
+                out,
+            )
+        except Exception as exc:
+            # Il gate e' analisi post-campagna: un errore non invalida la
+            # misura energetica gia' scritta. Il run e' completato, il gate
+            # e' fallito: il codice di uscita 4 distingue i due esiti.
+            print(f"[P6.7] Gate di calibrazione umana fallito: "
+                  f"{type(exc).__name__}: {exc}", file=sys.stderr)
+            return 4
+
+    # ISO: manifesto metrologico opzionale (post-campagna).
+    # Generato dopo la campagna energetica: non tocca la misura, non modifica
+    # lo schema CSV P5, non cambia il comportamento del runner se non attivo.
+    if args.iso_manifest:
+        _write_iso_manifest(out)
+
     return 0
+
+
+def _run_human_calibration_gate(
+        calibration_file: str,
+        validation_file: str,
+        criteria_file: str,
+        benchmark_summary: Dict,
+) -> None:
+    """Esegue il gate P6.7 dopo la campagna e scrive il risultato JSON.
+
+    Legge i criteri preregistrati da un file JSON, esegue
+    ``run_scoring_validation_gate()`` e scrive il risultato nella directory
+    dei risultati accanto al CSV della campagna. Non tocca lo schema P5:
+    il risultato e' un file JSON separato che il chiamante puo' leggere
+    per decidere se promuovere il giudice.
+
+    I criteri sono caricati da un file JSON con cinque chiavi opzionali:
+    ``min_precision_correct``, ``min_recall_correct``, ``max_fp_rate``,
+    ``min_accuracy``, ``min_coverage``. Se una chiave e' assente, il
+    criterio resta ``None`` e il gate e' ``fail-closed`` (senza criteri
+    preregistrati non promuove).
+
+    Il risultato JSON contiene ``scoring_status`` (validated/partially_validated/
+    not_validated), gli stati per ramo, le metriche di Verifica A e B, e
+    l'integrazione con la catena energetica (Gate 3).
+    """
+    from human_calibration_gate import (
+        JudgeAcceptanceCriteria,
+        integrate_experiment_status,
+        judge_gated_flags,
+        run_scoring_validation_gate,
+    )
+
+    # Caricamento dei criteri preregistrati. Il file JSON porta le cinque
+    # chiavi di JudgeAcceptanceCriteria; una chiave assente resta None
+    # e il gate e' fail-closed se non tutte sono registrate.
+    with open(criteria_file, "r", encoding="utf-8") as f:
+        criteria_dict = json.load(f)
+    criteria = JudgeAcceptanceCriteria(
+        min_precision_correct=criteria_dict.get("min_precision_correct"),
+        min_recall_correct=criteria_dict.get("min_recall_correct"),
+        max_fp_rate=criteria_dict.get("max_fp_rate"),
+        min_accuracy=criteria_dict.get("min_accuracy"),
+        min_coverage=criteria_dict.get("min_coverage"),
+    )
+
+    if not criteria.registered():
+        print("[P6.7] Criteri di accettazione non completamente registrati: "
+              "il gate sara' fail-closed (nessun ramo promosso)")
+
+    # Esecuzione del gate. Il campione di validazione deve essere indipendente
+    # da quello di calibrazione: ``run_scoring_validation_gate`` verifica
+    # l'assenza di sovrapposizione di task_id e solleva ValueError se presente.
+    result = run_scoring_validation_gate(
+        calibration_file=calibration_file,
+        validation_file=validation_file,
+        criteria=criteria,
+    )
+
+    # Integrazione con la catena energetica (Gate 3).
+    # La catena energetica non e' gestita dal gate P6.7: il runner v4 non
+    # produce un ``energy_chain_status`` strutturato, quindi si usa il valore
+    # derivato dal run metadata o un placeholder dichiarato.
+    energy_chain_status = benchmark_summary.get("energy_chain_status", "unknown")
+    integrated_status = integrate_experiment_status(
+        energy_chain_status, result.scoring_status
+    )
+
+    # Flag per evaluator.py: quali rami hanno il giudice bloccato.
+    gated_flags = judge_gated_flags(result)
+
+    # Costruzione del risultato serializzabile. I dataclass frozen non sono
+    # JSON-native: si costruisce un dizionario piatto con le chiavi necessarie
+    # al chiamante e agli artefatti tracciati.
+    def _serialize_agreement(a) -> dict:
+        return {
+            "stratum": a.stratum,
+            "n_items": a.n_items,
+            "n_pairable": a.n_pairable,
+            "alpha_nominal": a.alpha_nominal,
+            "alpha_ci_95": list(a.alpha_ci_95) if a.alpha_ci_95 else None,
+            "kappa_nominal": a.kappa_nominal,
+            "kappa_reason": a.kappa_reason,
+            "percent_agreement": a.percent_agreement,
+            "disagreements": a.disagreements,
+            "class_distribution": dict(a.class_distribution),
+            "passed": a.passed,
+            "threshold": a.threshold,
+            "reason": a.reason,
+            "diagnostics": a.diagnostics,
+        }
+
+    def _serialize_validity(v) -> dict:
+        return {
+            "stratum": v.stratum,
+            "n_items": v.n_items,
+            "n_records_in_stratum": v.n_records_in_stratum,
+            "n_reference": v.n_reference,
+            "n_decided": v.n_decided,
+            "n_abstained": v.n_abstained,
+            "confusion": v.confusion,
+            "accuracy": v.accuracy,
+            "precision_correct": v.precision_correct,
+            "recall_correct": v.recall_correct,
+            "precision_incorrect": v.precision_incorrect,
+            "recall_incorrect": v.recall_incorrect,
+            "f1_correct": v.f1_correct,
+            "f1_incorrect": v.f1_incorrect,
+            "f1_reason": v.f1_reason,
+            "fp_rate": v.fp_rate,
+            "abstention_rate": v.abstention_rate,
+            "coverage": v.coverage,
+            "accuracy_ci_95": v.accuracy_ci_95,
+            "precision_correct_ci_95": v.precision_correct_ci_95,
+            "recall_correct_ci_95": v.recall_correct_ci_95,
+            "fp_rate_ci_95": v.fp_rate_ci_95,
+            "passed": v.passed,
+            "failed_criteria": list(v.failed_criteria),
+            "diagnostics": v.diagnostics,
+        }
+
+    output = {
+        "gate": "P6.7 Human Calibration Gate",
+        "scoring_status": result.scoring_status,
+        "scoring_status_per_stratum": result.scoring_status_per_stratum,
+        "integrated_experiment_status": integrated_status,
+        "energy_chain_status": energy_chain_status,
+        "judge_gated_flags": gated_flags,
+        "n_calibration_items": result.n_calibration_items,
+        "n_validation_items": result.n_validation_items,
+        "reference_stats": result.reference_stats,
+        "diagnostics": result.diagnostics,
+        "admissible_fractions": {
+            k: (list(v) if isinstance(v, tuple) else v)
+            for k, v in result.admissible_fractions.items()
+        },
+        "notes": result.notes,
+        "verifica_a": [
+            _serialize_agreement(a) for a in result.agreement
+        ],
+        "verifica_b": [
+            _serialize_validity(v) for v in result.validity
+        ],
+    }
+
+    # Scrittura del risultato JSON nella directory dei risultati.
+    # Il file e' accanto al CSV della campagna, non nel CSV: lo schema P5
+    # resta a 174 nomi congelati.
+    results_dir = Path(config.RESULTS_DIR)
+    results_dir.mkdir(parents=True, exist_ok=True)
+    output_path = results_dir / "human_calibration_gate_result.json"
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(output, f, indent=2, ensure_ascii=False, default=str)
+
+    print(f"[P6.7] Gate di calibrazione umana: scoring_status={result.scoring_status}")
+    print(f"[P6.7]   integrato: {integrated_status}")
+    print(f"[P6.7]   risultato scritto in {output_path}")
+    if not criteria.registered():
+        print("[P6.7]   (criteri non registrati: gate fail-closed)")
+    for stratum, status in result.scoring_status_per_stratum.items():
+        print(f"[P6.7]   {stratum}: {status}")
+
+
+def _write_iso_manifest(benchmark_summary: Dict) -> None:
+    """Genera il manifesto ISO e lo scrive come JSON nella directory dei risultati.
+
+    Usa ``IsoAlignment.manifest()`` per generare il manifesto metrologico che
+    dichiara esplicitamente cosa CasualWatt misura, attribuisce e stima, e cosa
+    NON rivendica. Non tocca la misura energetica e non modifica lo schema CSV P5.
+
+    Il manifesto e' un file JSON separato che il chiamante puo' leggere per
+    verificare l'allineamento metodologico del run. I parametri EnB sono vuoti
+    perche' la superficie EnB non e' ancora calibrata nel runner v4.
+    """
+    from iso_alignment import IsoAlignment
+
+    iso = IsoAlignment()
+
+    # Il run_id deriva dal benchmark summary se disponibile, altrimenti
+    # e' generato dalla data/ora del run.
+    run_id = benchmark_summary.get("run_id", "unknown")
+
+    manifest = iso.manifest(run_id=run_id)
+
+    # Scrittura del manifesto JSON nella directory dei risultati.
+    results_dir = Path(config.RESULTS_DIR)
+    results_dir.mkdir(parents=True, exist_ok=True)
+    output_path = results_dir / "iso_manifest.json"
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2, ensure_ascii=False, default=str)
+
+    print(f"[ISO] Manifesto scritto in {output_path}")
 
 
 if __name__ == "__main__":
