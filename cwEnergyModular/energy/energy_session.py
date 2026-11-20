@@ -21,6 +21,10 @@ energetici. Un thread daemon campiona a intervallo fisso:
 Ogni campione e' un ``SystemSample`` ordinato nel tempo: le funzioni di
 profilo in ``local_energy.py`` interpolano linearmente tra i campioni ai bordi
 di una finestra di richiesta.
+
+Dependency Injection (Fase 1): EnergySession accetta ora i provider via
+costruttore per testabilita' e modularita'. Il singleton ``SESSION`` usa
+i default di produzione (catena EMI -> PawnIO -> RAPL).
 """
 from __future__ import annotations
 
@@ -63,6 +67,25 @@ try:
     BaselineStatistics = _bs.BaselineStatistics
 except Exception:
     BaselineStatistics = None  # type: ignore
+
+# Dependency Injection: protocolli core
+try:
+    from core.contracts.energy_counter import EnergyCounterProtocol
+    from core.contracts.gpu_monitor import GpuMonitorProtocol
+    from core.contracts.process_tree import ProcessTreeProtocol
+    from core.contracts.sampler import SamplerProtocol, SamplerConfig
+    from core.contracts.background_monitor import BackgroundMonitorProtocol
+    from core.models.energy import EnergyReading, Baseline
+except Exception:
+    # Fallback per contesti senza core contracts (es. test standalone)
+    EnergyCounterProtocol = None  # type: ignore
+    GpuMonitorProtocol = None  # type: ignore
+    ProcessTreeProtocol = None  # type: ignore
+    SamplerProtocol = None  # type: ignore
+    SamplerConfig = None  # type: ignore
+    BackgroundMonitorProtocol = None  # type: ignore
+    EnergyReading = None  # type: ignore
+    Baseline = None  # type: ignore
 
 
 #: Metodi che possono esprimere un NUMERO di energia in una riga. Sono i
@@ -755,12 +778,25 @@ def _free_subintervals(seg: tuple, excl: List[tuple]) -> List[tuple]:
 
 @dataclass
 class EnergySession:
-    """Singleton di sessione: thread di campionamento + storico campioni."""
+    """Singleton di sessione: thread di campionamento + storico campioni.
+
+    Dependency Injection (Fase 1): i provider possono essere iniettati via
+    costruttore per testabilita' e modularita'. Se non forniti, vengono
+    creati i default di produzione (catena EMI -> PawnIO -> RAPL per il
+    contatore CPU, NVML -> AMD SMI per la GPU). Il singleton ``SESSION``
+    usa i default: nessun comportamento di produzione cambia.
+    """
 
     interval_s: float = MONITOR_INTERVAL_S
     # callback opzionale di avanzamento (usato dalla GUI durante la
     # calibrazione idle per mostrare le ripetizioni in corso)
     on_progress: Optional[object] = None
+    # Provider iniettabili (None = default di produzione)
+    cpu_counter: Optional[object] = None
+    gpu_monitor: Optional[object] = None
+    process_tree: Optional[object] = None
+    sampler: Optional[object] = None
+    background_monitor: Optional[object] = None
 
     def __post_init__(self) -> None:
         self._lock = threading.RLock()
@@ -768,11 +804,14 @@ class EnergySession:
         self._thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
         self._running = False
-        self._source = _CPUJouleSource()
+        # Dependency Injection: usa il provider iniettato o il default
+        self._source = (self.cpu_counter if self.cpu_counter is not None
+                        else _CPUJouleSource())
         self._proc = psutil.Process()
         self._t0_wall = time.time()
         self._cpu_t0 = self._system_busy_seconds()
-        self._gpu = _open_gpu_monitor()
+        self._gpu = (self.gpu_monitor if self.gpu_monitor is not None
+                     else _open_gpu_monitor())
         self.idle_power_w: Optional[float] = None
         # provenienza della calibrazione: "calibrated" (utente/GUI),
         # "session" (ripristinata da sessione precedente), "auto_micro"
