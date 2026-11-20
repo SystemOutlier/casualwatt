@@ -94,7 +94,7 @@ Unità: millijoule (mJ), convertiti in joule.
 | `samples-fallback` | Differenza dei campioni interpolati (>= 0, con note) |
 | `unavailable` | Nessun campione → **non** `0.0` valido (DP-A) |
 
-- **Codice:** `local_energy.py:179–225`; `energy/energy_session.py:1237`
+- **Codice:** `local_energy.py:179–225`; `energy/energy_session.py:1302`
 - **Riferimenti scientifici:**
   - `hahnel2012rapl` (misura RAPL su piattaforme Intel)
   - `khan2018rapl` (esperienze d'uso dei contatori RAPL)
@@ -234,7 +234,7 @@ Lettura del contatore di energia cumulativo della GPU NVIDIA tramite `nvmlDevice
 - **Delta non negativo e senza sottofinestre escluse:** un delta negativo indica reset o avvolgimento del contatore, mai clampato a zero.
 - **Ramo per processo:** N/A nella quasi totalità dei casi (i campioni di `nvmlDeviceGetProcessUtilization` non espongono un intervallo per processo).
 
-- **Codice:** `energy/energy_session.py:1976` (`nvmlDeviceGetHandleByIndex`); `:2102` (`process_energy_j`); `:2139–2178` (ragioni dell'N/A)
+- **Codice:** `energy/energy_session.py:2041` (`nvmlDeviceGetHandleByIndex`); `:2167` (`process_energy_j`); `:2139–2178` (ragioni dell'N/A)
 - **Riferimenti scientifici:** `niu2025tokenpowerbench` (TokenPowerBench usa NVML/DCGM + RAPL + IPMI per nodo GPU)
 
 ### F.16 — Energia GPU (AMD SMI)
@@ -244,7 +244,7 @@ Lettura del contatore di energia della GPU AMD tramite `amdsmi_get_energy_count`
 - Il timestamp del device (1 ns) serve come controllo di avanzamento: timestamp fermo = lettura non valida; timestamp che avanza con contatore immobile = zero legittimo.
 - Se la risoluzione manca o è zero, il contatore non si usa: non si assume un valore.
 
-- **Codice:** `energy/energy_session.py:2263` (`amdsmi_get_processor_handles`); `:2237–2241` (nota AMD)
+- **Codice:** `energy/energy_session.py:2328` (`amdsmi_get_processor_handles`); `:2237–2241` (nota AMD)
 - **Riferimenti scientifici:** Documentazione AMD ROCm / AMD SMI
 
 ---
@@ -390,7 +390,7 @@ $$
 u_{\text{edge,b}} = \text{lettura sincrona del contatore ai bordi di finestra con } \Delta t_W \text{ dalla stessa coppia di letture}
 $$
 
-- **Codice:** `benchmark_v4.py` (cooldown, bordo sincrono `read_counter_edge`); `energy/energy_session.py:828–839`
+- **Codice:** `benchmark_v4.py` (cooldown, bordo sincrono `read_counter_edge`); `energy/energy_session.py:885–839`
 - **Riferimenti scientifici:** `jcgm100` (GUM — incertezza di misura ai bordi)
 
 ### F.28 — Bootstrap a livello di task

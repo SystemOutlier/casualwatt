@@ -522,9 +522,9 @@ produzione — tre finestre idle consecutive da 30 s, `P_rep = ΔE/Δt`,
 ### P1.2 Perché non un estimatore nuovo
 
 `calibrate_idle` implementa già tre ripetizioni da almeno 30 s e la mediana
-(`energy_session.py:2363-2396`), con floor a 30 s (`:2252-2257`) e rifiuto dei
-delta negativi (`:2383-2387`). La lettura di una finestra è
-`read_idle_window_j(30.0)` (`:1576-1645`); con EMI restituisce
+(`energy_session.py:2428-2461`), con floor a 30 s (`:2317-2322`) e rifiuto dei
+delta negativi (`:2448-2452`). La lettura di una finestra è
+`read_idle_window_j(30.0)` (`:1641-1710`); con EMI restituisce
 `(delta_j, dt_reale, "emi-counter")`.
 
 La v4 non cambia la formula: cambia il momento e il numero di applicazioni (per
@@ -840,9 +840,9 @@ Testo per la tesi (bozza, da adattare):
 
 ### P1.12 Ancoraggi
 
-- estimatore: `energy_session.py:2229-2409`, in particolare `:2363-2396`; floor
-  `:2252-2257`; delta negativo `:2383-2387`;
-- lettura finestra: `energy_session.py:1576-1645`, con `emi-counter` per EMI;
+- estimatore: `energy_session.py:2294-2474`, in particolare `:2428-2461`; floor
+  `:2317-2322`; delta negativo `:2448-2452`;
+- lettura finestra: `energy_session.py:1641-1710`, con `emi-counter` per EMI;
 - formula applicata: `local_energy.py:308-310`;
 - sensibilità: `experiment_results/idle_floor_sensitivity_20261023_analisi.md`
   §1–4;
@@ -899,7 +899,7 @@ alla media perché con n = 3 una finestra contaminata sposta la media ma non la
 mediana; il pre è applicato perché interpolare su un `dP` non stazionario non è
 arbitrario (P1.10); il post resta diagnostico per non tarare retroattivamente la
 sottrazione. L'estimatore resta quello di produzione
-(`energy_session.py:2363-2396`), così la catena di misura non cambia insieme al
+(`energy_session.py:2428-2461`), così la catena di misura non cambia insieme al
 protocollo.
 
 **Motivazione causale dell'applicazione al solo pre** (aggiunta il 24-10-2026;
@@ -1745,7 +1745,7 @@ nessuno dei due è l'incertezza di un numero pubblicato. Mancano tre pezzi.
 
 1. **Il bordo della finestra.** I bordi cadono quasi sempre fra due campioni e
    il contatore cumulativo è interpolato linearmente
-   (`energy_session.py:1103-1124`). Su finestre di pochi secondi, con una cadenza
+   (`energy_session.py:1168-1189`). Su finestre di pochi secondi, con una cadenza
    reale di 0,28–0,34 s, questo termine non è trascurabile e finora non era
    scritto da nessuna parte.
 2. **La copertura.** I 10 punti di disegno (P3.5) non riempiono nessun rettangolo:
@@ -2071,7 +2071,7 @@ Il termine di bordo. `δt_edge,b` è metà dell'intervallo **misurato** del buff
 nel blocco, non dell'intervallo dichiarato da `POWER_SAMPLE_INTERVAL_S = 0.05`
 (`energy_session.py:80`): sul percorso di produzione `Δt_tick` è 0,28–0,34 s. Ogni
 bordo della finestra cade quasi sempre fra due campioni e il contatore cumulativo è
-letto per interpolazione lineare (`_emi_cum_at`, `energy_session.py:1103-1124`);
+letto per interpolazione lineare (`_emi_cum_at`, `energy_session.py:1168-1189`);
 l'errore di un bordo è al più `P_peak · δt_edge` e i bordi sono due — ma **per
 disallineamento, non per interpolazione**: vedi la rettifica qui sotto. `P_peak,b` è
 la potenza **totale** di picco del blocco, non quella netta: ciò che viene letto
@@ -2114,7 +2114,7 @@ copre.
    che copre.
 3. **Errore di copertura (non nominato prima).** `_emi_cum_at` non estrapola:
    fuori copertura ma entro 1 s restituisce il valore estremo
-   (`energy_session.py:1111-1116`), cioè attribuisce energia **zero** a quel
+   (`energy_session.py:1176-1181`), cioè attribuisce energia **zero** a quel
    tratto. È un terzo modo di sbagliare il bordo, fino a `P_peak · 1 s`, più
    grande degli altri due. Non è coperto dal valore congelato.
 
@@ -2157,7 +2157,7 @@ riferirsi allo stesso intervallo, altrimenti `E_base = P_pre · Δt_W` sottrae
 l'energia di un tratto diverso da quello misurato. Oggi non è così: `duration_s` è
 `t_end − t_start` sull'orologio di Python, meno le sottofinestre escluse
 (`local_energy.py:156`, `:171`), mentre l'energia è la differenza dei valori di
-contatore **interpolati** a quegli stessi istanti (`energy_session.py:1245-1250`,
+contatore **interpolati** a quegli stessi istanti (`energy_session.py:1310-1315`,
 `_emi_cum_at` sui bordi della finestra).
 Il runner apre la prima lettura prima di inviare la richiesta e chiude la seconda
 dopo la terminazione.
@@ -2520,9 +2520,9 @@ debole, che su questa macchina è l'assenza del wattometro.
 
 Un A–B–A fra due letture dello stesso registro **nasconde** un canale sbagliato
 invece di correggerlo: è successo. Prima di `1422d1b` la selezione per nome del
-sensore (allora `energy_session.py:819`) integrava i gradi Celsius di un sensore
+sensore (allora `energy_session.py:876`) integrava i gradi Celsius di un sensore
 Temperature omonimo, e lo stesso confronto dava rapporti 2,47–4,42 con offset
-+53,52 W. Oggi il guard sul tipo sta a `energy_session.py:951-955`. L'unico
++53,52 W. Oggi il guard sul tipo sta a `energy_session.py:1016-1020`. L'unico
 controllo che ha salvato il metodo è stato leggere il tipo di sensore, non
 confrontare due misure.
 
@@ -2599,19 +2599,19 @@ fascia di copertura (P4.7) in cui cade ciascuna richiesta di produzione.
 
 ### P4.13 Ancoraggi
 
-- interpolazione ai bordi: `energy_session.py:1103-1124` (`_emi_cum_at`),
-  `:1126-1148` (`_emi_field_at`), `:2188-2205` (`_interpolate` sui campioni di
+- interpolazione ai bordi: `energy_session.py:1168-1189` (`_emi_cum_at`),
+  `:1191-1213` (`_emi_field_at`), `:2253-2270` (`_interpolate` sui campioni di
   sistema);
 - cadenza dichiarata: `energy_session.py:80` (`POWER_SAMPLE_INTERVAL_S = 0.05`);
   cadenza misurata 0,28–0,34 s: cap. 5, §risoluzione;
-- finestre di energia: `energy_session.py:1194` (`emi_window_energy_j`), `:1261`
-  (`pi_window_energy_j`); lettura finestra idle: `:1576`;
+- finestre di energia: `energy_session.py:1259` (`emi_window_energy_j`), `:1326`
+  (`pi_window_energy_j`); lettura finestra idle: `:1641`;
 - durata di finestra oggi sull'orologio di Python: `local_energy.py:156`
   (`dt = t_end − t_start`), `:171` (meno le sottofinestre escluse), `:175`
   (`duration_s`); bordi interpolati agli stessi istanti:
-  `energy_session.py:1245-1250`;
-- bug del sensore omonimo e fix: guard sul tipo a `energy_session.py:951-955`,
-  selezione del sensore package a `:855-915`, commit `1422d1b`;
+  `energy_session.py:1310-1315`;
+- bug del sensore omonimo e fix: guard sul tipo a `energy_session.py:1016-1020`,
+  selezione del sensore package a `:912-980`, commit `1422d1b`;
 - inviluppo di progetto `hull_design`: calcolato sui 10 punti di disegno di P3.5;
   vertici `(8,4)`, `(512,32)`, `(512,256)`, `(32,256)`; margini di progetto
   verificati numericamente il 24-10-2026 — `(12,32)` → 1,33 token, `(256,192)` →
@@ -2814,7 +2814,7 @@ resta all'analisi.
   deciso il 2026-10-24 in P4.6.** Oggi i bordi passano da
   `_emi_cum_at`, che interpola su un buffer campionato a 0,28–0,34 s misurati, e
   fuori copertura ma entro 1 s restituisce il valore estremo
-  (`energy_session.py:1103-1124`). Leggere il contatore direttamente all'istante di
+  (`energy_session.py:1168-1189`). Leggere il contatore direttamente all'istante di
   bordo, col suo timestamp, elimina i termini di disallineamento e di copertura di
   P4.6 e riduce `u_edge` di circa un fattore 6 — fattore che resta da misurare nella
   configurazione di campagna e non si pubblica come acquisito. L'evidenza che la rende possibile
@@ -2826,7 +2826,7 @@ resta all'analisi.
   e non opzionale: la finestra è delimitata dalle due letture sincrone e `Δt_W` è la
   differenza dei loro timestamp. Oggi `duration_s` è `t_end − t_start` sull'orologio
   di Python (`local_energy.py:156`, `:171`) mentre l'energia è interpolata a quegli
-  istanti (`energy_session.py:1245-1250`): due intervalli che coincidono solo se
+  istanti (`energy_session.py:1310-1315`): due intervalli che coincidono solo se
   l'interpolazione è esatta. Energia e durata devono riferirsi allo stesso tratto,
   altrimenti `E_base = P_pre · Δt_W` sottrae l'energia di un tratto diverso da
   quello misurato e `E_act,i` di F.2 perde significato.
@@ -3192,8 +3192,8 @@ non è un punto del modello e non contiene `E0`.
 *Giustificazione.* Mediana e non media: con `n = 3` una finestra contaminata
 sposta la media ma non la mediana (P1.14, "Cosa è nostro"). L'estimatore è
 identico a quello di produzione (`calibrate_idle` già fa tre ripetizioni da
-almeno 30 s e la mediana, `energy_session.py:2363-2396`, con floor a 30 s
-`:2252-2257` e rifiuto dei delta negativi `:2383-2387`): la v4 non cambia la
+almeno 30 s e la mediana, `energy_session.py:2428-2461`, con floor a 30 s
+`:2317-2322` e rifiuto dei delta negativi `:2448-2452`): la v4 non cambia la
 formula, cambia il momento e il numero di applicazioni, perché cambiare
 stimatore e protocollo insieme confonderebbe l'esperimento (P1.2). Il
 denominatore è `Δt_reale` restituito dalla lettura, non i 30 s nominali.
@@ -3467,7 +3467,7 @@ blocco (F.7), **non** il totale di blocco: è la ragione per cui la durata è
 
 *Giustificazione.* Ogni bordo della finestra cade quasi sempre fra due campioni e
 il contatore cumulativo è letto per interpolazione lineare (`_emi_cum_at`,
-`energy_session.py:1103-1124`). L'errore di un bordo è al più `P_peak · δt_edge`,
+`energy_session.py:1168-1189`). L'errore di un bordo è al più `P_peak · δt_edge`,
 e i bordi sono due, **per disallineamento**: se l'istante di bordo usato da Python
 e il timestamp del campione EMI non coincidono, un'energia `P · δt` finisce dal
 lato sbagliato del bordo. Non è invece un limite dell'**interpolazione**, che a
@@ -3865,7 +3865,7 @@ Testo che cessava di valere, registrato per provenienza:
   blocco": il retry **di singola finestra** non esiste in nessuna
   implementazione e non viene introdotto. `calibrate_idle` continua a
   sollevare sulla **prima** finestra anomala
-  (`energy/energy_session.py:2548` → `raise` a `:2553` quando la
+  (`energy/energy_session.py:2613` → `raise` a `:2618` quando la
   finestra non è leggibile — contatore non disponibile, che **non** è
   un guasto sostituibile: senza contatore ripetere non serve — e
   `:2561` → `raise` a `:2562-2563` per delta negativo o contatore
@@ -3933,7 +3933,7 @@ pilota, campagna e gate):
 | campo | tipo | valore |
 |---|---|---|
 | `block_attempt` | intero | `1` il blocco di piano, `2` il suo sostituto |
-| `invalid_reason` | stringa | vuota se il blocco è valido; token del guasto tecnico sulla riga del blocco invalidato: `delta_negativo` (il reset si manifesta come delta decrescente, `energy/energy_session.py:1079-1083`), `lettura_non_finita` (la terna si riduce sotto tre per valori non finiti), `replica_non_positiva` (finestra a zero o sotto: contatore fermo o ripartito) |
+| `invalid_reason` | stringa | vuota se il blocco è valido; token del guasto tecnico sulla riga del blocco invalidato: `delta_negativo` (il reset si manifesta come delta decrescente, `energy/energy_session.py:1144-1148`), `lettura_non_finita` (la terna si riduce sotto tre per valori non finiti), `replica_non_positiva` (finestra a zero o sotto: contatore fermo o ripartito) |
 | `replaced_block_id` | stringa | il `block_id` del blocco invalidato che il sostituto rimpiazza; vuota altrove |
 
 Distinzione dichiarata: `invalid_reason` (nuovo, **di blocco**, P1.6 come

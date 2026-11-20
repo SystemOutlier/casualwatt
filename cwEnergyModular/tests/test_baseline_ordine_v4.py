@@ -140,7 +140,7 @@ def _prepara_blocco(monkeypatch, durate):
                            1_000_000 + int((a + dt_bordo) * 10_000_000)))
         # v4-TTFT: terzo bordo, consumato da read_ttft_edge (benchmark_v4:1798).
         # La sua struct e' quella di una `read_measurement_edge` in piu', come
-        # nella produzione (``energy/energy_session.py:1009``); il campo
+        # nella produzione (``energy/energy_session.py:1074``); il campo
         # ``t_ttft_mono`` lo aggiunge ``read_ttft_edge`` dall'argomento, non
         # dalla lista. Collocato a meta' fra e0 e e1 perche' il primo token
         # arriva dentro la finestra della richiesta.
@@ -194,7 +194,7 @@ def _prepara_blocco(monkeypatch, durate):
             # read_measurement_edge (benchmark_v4.py:1598,1604), quindi
             # consuma il terzo bordo della terna. Il campo ``t_ttft_mono``
             # viene dall'argomento, come nella produzione
-            # (``energy/energy_session.py:999-1001``), senza toccare
+            # (``energy/energy_session.py:1064-1066``), senza toccare
             # ``_last_edge``: chi lo legge deve vedere il bordo dell'ultima
             # ``read_measurement_edge``, non un bordo sintetico.
             ordine.append("bordo")

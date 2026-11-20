@@ -24,7 +24,7 @@ Avvio l'audit. È un lavoro ampio: delego quattro letture indipendenti in parall
 
 ## 4. Campionamento e finestra
 
-- Cadenza sampler **0,05 s** (`energy_session.py:103-107`), thread `cw-emi-sampler` avviato in `start()` e non all'import (`:343-350`, `:1056-1063`).
+- Cadenza sampler **0,05 s** (`energy_session.py:103-107`), thread `cw-emi-sampler` avviato in `start()` e non all'import (`:343-350`, `:1121-1128`).
 - **Una IOCTL per tick** alimenta PKG e PP1 dallo stesso record (`:268-303`; test `test_igpu_pp1_emi.py:163-174`).
 - **Nessuna integrazione**: il contatore è già energia; i bordi si **interpolano linearmente** sul cumulativo, con arretrato massimo 1 s e nessuna estrapolazione oltre (`:361-382`; grezzi `:384-407`).
 - Prima/ultima lettura: sotto i 2 campioni → `None` (`:494-500`); bordo fuori copertura → `None` (`:512-519`). Sottofinestre (giudice) sottratte ai bordi (`:507-521`).
@@ -34,7 +34,7 @@ Avvio l'audit. È un lavoro ampio: delego quattro letture indipendenti in parall
 ## 5. Errori, sentinelle, provenienza
 
 - Sentinella unica: `None`, mai 0 J inventato (`:563-575`, test `test_emi_backend.py:78-83`, `:141-152`); `read_idle_window_j` richiede `e_end >= e_start` (`:684`).
-- Campi per riga: `energy_calculation_method` = `emi-counter` (`local_energy.py:151`, `:401`); `package_window_source ∈ {exact-counter, samples-fallback, counter-invalid, unavailable}` (`:140-141`, `:443`, `:498`, `:527`, `:548`); `idle_provenance` (`:142`); `raw_start/raw_end/raw_unit/domain/sampling_interval_observed_s/backend_version` (`energy_session.py:1129-1185`).
+- Campi per riga: `energy_calculation_method` = `emi-counter` (`local_energy.py:151`, `:401`); `package_window_source ∈ {exact-counter, samples-fallback, counter-invalid, unavailable}` (`:140-141`, `:443`, `:498`, `:527`, `:548`); `idle_provenance` (`:142`); `raw_start/raw_end/raw_unit/domain/sampling_interval_observed_s/backend_version` (`energy_session.py:1194-1250`).
 - **Privilegi**: EMI **non** richiede elevazione — CreateFileW+IOCTL riusciti da processo non Admin il 23/10 (`emi_backend.py:14-16`, nota `:463-473`); PawnIO invece sì, `0x80070005` → `access_denied` (`pawnio_backend.py:37-39`, `:486-491`).
 
 ## 6. Limiti
@@ -122,7 +122,7 @@ Conteggio con `grep -c "^def test_\|^    def test_"`: **403 funzioni in `cwEnerg
 Branch verificato: `emenda-8`, HEAD `9f937366`. Nessun file toccato.
 
 ## 1. Baseline
-- **Calibrazione**: `calibrate_idle()` fa 3 ripetizioni passive (sleep) di ≥30 s, ognuna `P_rep = ΔE_contatore/Δt_reale`, poi **mediana di 3** (`energy/energy_session.py:1415,1421,1440,1448`; floor 30 s `:1386-1389`). Contatore decrescente → `RuntimeError`, non clamp (`:1435-1439`). Scrive `idle_power_w`/`idle_provenance="calibrated"` (`:1456-1458`).
+- **Calibrazione**: `calibrate_idle()` fa 3 ripetizioni passive (sleep) di ≥30 s, ognuna `P_rep = ΔE_contatore/Δt_reale`, poi **mediana di 3** (`energy/energy_session.py:1480,1421,1440,1448`; floor 30 s `:1451-1454`). Contatore decrescente → `RuntimeError`, non clamp (`:1435-1439`). Scrive `idle_power_w`/`idle_provenance="calibrated"` (`:1456-1458`).
 - **Blocco**: `baseline_pre_w = mediana(P_replica,1..3)`, `pre_range`, `dP = mediana(post) − pre`, `budget_base_w = hypot(half_range_pre, half_drift)` (`benchmark_v4.py:686-759`, mediana `:733`). Sequenza: settle → calibrazione **pre** → m richieste → settle → **post** diagnostica (`:1413-1415`, `:1601-1603`).
 - **Applicazione: solo pre**. `baseline_pre_w` sostituisce lo stato di sessione (`local_energy.py:370-379`); `P_post` non è mai sottratto (`benchmark_v4.py:1384-1385`, `:1633-1639`).
 - **Non calibrata**: `P_idle=0`, `baseline_energy_j=0`, `idle_provenance="uncalibrated"`, nota esplicita (`local_energy.py:380-390`); `active_valid=False` (`:582-591`). Nessuna micro-calibrazione a metà run.
@@ -134,17 +134,17 @@ Branch verificato: `emenda-8`, HEAD `9f937366`. Nessun file toccato.
 - `E_attiva = E_package − P_idle·dt_W` (`:573-574,578`). Baseline e integrale sulla **stessa** finestra (`dt_W_s`, da timestamp 100 ns del contatore, `:1107-1130`).
 - **Segno conservato**: `package_energy_j = package_energy_raw_j = e_package` (`:561-562`), `active = active_raw`, nessun clamp (`:578-581`); nota se negativo (`:592-597`). Delta negativo ai bordi → `counter-invalid`, **nessun fallback** (`:440-449`). `active_valid` falso se raw<0, idle mancante, contatore invalido o canale assente (`:586-591`). A livello blocco: `negative_increment` (`benchmark_v4.py:1656-1661,1694`).
 - `package_energy_j` = dominio PKG sulla finestra; `active_energy_j` = quota sopra idle. Nessuna delle due è energia "del processo".
-- **Residui di clamp non dichiarati (energia)**: `energy_session.py:1223` e `:1231` (`max(…,0.0)` nel ramo a campioni, che è il percorso di produzione **RAPL** e `energy-file`), `:623,654` (energy-file); `judge_energy_j` clampato a 0 con grezzo in nota (`benchmark_v4.py:1229,1234,1562-1566`). Contraddicono localmente la regola "nessun troncamento": su RAPL un contatore decrescente diventa 0 in silenzio.
+- **Residui di clamp non dichiarati (energia)**: `energy_session.py:1288` e `:1296` (`max(…,0.0)` nel ramo a campioni, che è il percorso di produzione **RAPL** e `energy-file`), `:623,654` (energy-file); `judge_energy_j` clampato a 0 con grezzo in nota (`benchmark_v4.py:1229,1234,1562-1566`). Contraddicono localmente la regola "nessun troncamento": su RAPL un contatore decrescente diventa 0 in silenzio.
 
 ## 3. Attribuzione CPU
-- `s = d_ollama / d_busy` (`local_energy.py:627-639,672`). Numeratore: cpu_times user+system dell'**albero** del motore, identità `(pid, create_time)`, radici per nome + discendenti (`energy/worker_tree.py:178-210`; `energy_session.py:814-843`). Denominatore: busy **di sistema** = totale−idle per-core (`energy_session.py:782-803`), letto agli stessi bordi quando possibile (`local_energy.py:600-623`).
+- `s = d_ollama / d_busy` (`local_energy.py:627-639,672`). Numeratore: cpu_times user+system dell'**albero** del motore, identità `(pid, create_time)`, radici per nome + discendenti (`energy/worker_tree.py:178-210`; `energy_session.py:871-900`). Denominatore: busy **di sistema** = totale−idle per-core (`energy_session.py:833-854`), letto agli stessi bordi quando possibile (`local_energy.py:600-623`).
 - È quota sul **tempo BUSY**, non sulla capacità (`core × finestra`): `:18-19`, test `tests/test_cpu_attribution.py:119-136`. `cpu_share_window_s`, `cpu_busy_capacity_cores`, `cpu_share_source`, `cpu_time_share_valid` dichiarano il denominatore (`local_energy.py:661-666,704-723`).
 - Anomalie dichiarate, non nascoste: `share_raw` grezzo, clamp a [0,1] solo su `cpu_time_share`, `share_anomaly ∈ {d_busy=0, d_busy>capacita', d_ollama>d_busy}` (`:667-684`); `d_busy>capacita'` invalida (`:718-723`); albero cambiato → quota non calcolata, zero convenzionale e flag (`:686-702`).
 - `E_ollama = E_attiva · s`, **stima** (token `"ESTIMATE"` in `cpu_attribution_method`, `:514-518,726-729`): il contatore conosce PKG, non il PID; l'equivalenza tempo↔energia è assunzione dichiarata. Clamp di tempo (non energia): `worker_tree.py:197,199`, `local_energy.py:620`.
 - Test: `test_cpu_share_window.py` (denominatore), `test_baseline_ordine_v4.py:244-263` (post diagnostico), `test_energy_corrections.py:88-147` (coda inattiva, judge, GPU), `test_shared_components_v4.py:114-145` (ogni campo v4 esiste nello schema).
 
 ## 4. Attribuzione GPU
-- **Non esiste un'attribuzione per processo utilizzabile.** `gpu_process_energy_j` è calcolato da `nvmlDeviceGetProcessUtilization`, ma `board_active = getattr(self, "_last_window_board_active_j")` (`energy_session.py:1673`) non è **mai assegnato** nel sorgente → sempre `None` → campo sempre `N/A` (`local_energy.py:928-947`). Inoltre la query è "ultimi 10 s", non la finestra della richiesta, e `frac` è clampato a 1 (`energy_session.py:1657-1672`). Su AMD il metodo non esiste.
+- **Non esiste un'attribuzione per processo utilizzabile.** `gpu_process_energy_j` è calcolato da `nvmlDeviceGetProcessUtilization`, ma `board_active = getattr(self, "_last_window_board_active_j")` (`energy_session.py:1738`) non è **mai assegnato** nel sorgente → sempre `None` → campo sempre `N/A` (`local_energy.py:928-947`). Inoltre la query è "ultimi 10 s", non la finestra della richiesta, e `frac` è clampato a 1 (`energy_session.py:1722-1737`). Su AMD il metodo non esiste.
 - Ciò che si riporta è **whole-device**: `gpu_energy_attributed_j = board_j − P_idle_gpu·dt` (`local_energy.py:889-913`), con `gpu_board_energy_j` da delta contatore (`nvml-energy`/`amdsmi-energy`, `:826-870`) o integrale trapezoidale (`:871-888`). `gpu_utilization_share` è **solo diagnostico**, non moltiplica (`:69-72,895-904`).
 - `P_idle_gpu` non è mai calibrato in produzione (`idle_gpu_power_w` solo letto, `local_energy.py:889`): `gpu_idle_provenance="missing"` e attribuito = potenza totale della scheda, sovrastima dichiarata (`:923-927`).
 - Ragione fisica: i contatori sono per device; NVML/AMD SMI non espongono energia per PID. Un'attribuzione per processo sarebbe una seconda stima sopra una stima.
@@ -152,7 +152,7 @@ Branch verificato: `emenda-8`, HEAD `9f937366`. Nessun file toccato.
 ## 5. Energia complessiva
 - `local_energy_j = ollama_active_energy_j + gpu_energy_attributed_j` (`benchmark_v4.py:1552-1554`; `benchmark_unified.py:1074,1281-1285`). `end_to_end = local + network + cloud`, con componente mancante → `N/A`, mai 0 (`benchmark_unified.py:578-597`); in modalità locale `network_energy_j=0`, `cloud_energy_j=0` **per boundary** (`:509-524`; `benchmark_v4.py:1554`).
 - **Incluso**: quota attribuita del dominio PKG attivo (che include già l'iGPU) + GPU dedicata intera.
-- **Escluso**: baseline idle (sottratta), iGPU separata (`igpu_energy_j` solo informativo, `local_energy.py:948-976`; solo EMI, `energy_session.py:1254`), **DRAM** (dominio letto, `emi_backend.py:23-34,116,587`, ma mai esportato: nessuna colonna), energia degli altri processi, rete/cloud in locale, PSU/display/dischi/ventole. PP0/PP1 **mai sommati** a PKG (`emi_backend.py:32-34`).
+- **Escluso**: baseline idle (sottratta), iGPU separata (`igpu_energy_j` solo informativo, `local_energy.py:948-976`; solo EMI, `energy_session.py:1319`), **DRAM** (dominio letto, `emi_backend.py:23-34,116,587`, ma mai esportato: nessuna colonna), energia degli altri processi, rete/cloud in locale, PSU/display/dischi/ventole. PP0/PP1 **mai sommati** a PKG (`emi_backend.py:32-34`).
 - Il "totale" **non è l'intero computer**: è il perimetro `client-host system boundary` (`local_energy.py:1033-1035`). Quali sottodomini copra esattamente PKG non è verificabile dal codice (semantica del registro).
 
 ## 6. Natura di ciascuna grandezza
@@ -163,7 +163,7 @@ Branch verificato: `emenda-8`, HEAD `9f937366`. Nessun file toccato.
 ## Non verificabile / da segnalare
 1. `gpu_process_energy_j` strutturalmente non producibile (attributo mai assegnato).
 2. `idle_gpu_power_w` mai impostato in produzione: attribuzione GPU = scheda intera.
-3. Clamp silenziosi residui su energia: `energy_session.py:1223,1231` (RAPL/file), `:623,654`; nessun flag.
+3. Clamp silenziosi residui su energia: `energy_session.py:1288,1231` (RAPL/file), `:623,654`; nessun flag.
 4. L'override `baseline_pre_w` non aggiorna `idle_provenance` (`local_energy.py:368-375`): con sessione non calibrata la riga resterebbe `active_valid=False` anche con P_pre valido (nel runner v4 non accade perché `calibrate_idle` precede).
 5. Docstring stantia in `tests/test_cpu_attribution.py:22` ("active_energy_j troncato"): il corpo verifica −5 J firmato (`:147-148`).
 6. Copertura fisica del dominio PKG (DRAM inclusa o no) non deducibile dal codice.
@@ -177,17 +177,17 @@ Branch verificato: `emenda-8`, HEAD `9f937366`. Nessun file toccato.
 - **Intervallo massimo fra letture: non esiste un guard**. Con 2³² µJ ≈ 4295 J il giro dura ~107 s a 40 W: un campionamento a 0,5 s (`energy_session.py:41`, `:750`) è largamente dentro, ma nulla lo verifica; `read_idle_window_j` (`:270-299`) dorme e legge solo i due estremi, quindi può ricostruire **un solo** wrap.
 - **Reset vs wrap non distinguibili**: qualunque decremento è trattato come avvolgimento, quindi un reset del driver (ricarica modulo) **gonfia il cumulato di `max`** (`:193-204`). Non c'è rimedio nel codice.
 - **Bug latente**: `read_power_w` sul ramo wrap aggiorna `last_uj` ma **non incrementa `wraps`** (`:247-261`) → mescolando `read_power_w` e `read_cumulative_energy_j` il cumulato perde un giro e può diventare negativo. Oggi non è raggiungibile in produzione: `read_power_w` è chiamato solo da `tests/test_rapl.py:83`; la produzione passa da `read_cumulative_energy_j` (`energy_session.py:614-616`, `:645-647`).
-- **Nessun lock**: `RAPLBackend` muta `last_uj`/`wraps` senza sincronizzazione; durante la calibrazione idle il sampler è attivo (`energy_session.py:1391-1393`) e chiama `read_cumulative_energy_j` (`:1027`) mentre `read_idle_window_j` legge gli stessi campi (`:1421`) → corsa critica, con possibile doppio conteggio del wrap.
-- **Troncamento nella finestra**: `package_energy_exact_between` applica `max(...,0.0)` due volte sul ramo RAPL (`energy_session.py:1223`, `:1231`): un delta negativo di finestra diventa 0, in contrasto con la regola "nessun troncamento" del ramo CPU. `:435-439` invece rifiuta esplicitamente un delta negativo in calibrazione.
+- **Nessun lock**: `RAPLBackend` muta `last_uj`/`wraps` senza sincronizzazione; durante la calibrazione idle il sampler è attivo (`energy_session.py:1456-1458`) e chiama `read_cumulative_energy_j` (`:1092`) mentre `read_idle_window_j` legge gli stessi campi (`:1486`) → corsa critica, con possibile doppio conteggio del wrap.
+- **Troncamento nella finestra**: `package_energy_exact_between` applica `max(...,0.0)` due volte sul ramo RAPL (`energy_session.py:1288`, `:1296`): un delta negativo di finestra diventa 0, in contrasto con la regola "nessun troncamento" del ramo CPU. `:435-439` invece rifiuta esplicitamente un delta negativo in calibrazione.
 - Zone mancanti → `unavailable` con causa (`:96-109`; `test_rapl_zone.py:106-122`); i test di misura sono **skip dichiarato** senza host Linux (`test_rapl.py:39-48`).
 
 ## 2. NVML
 
-- **Apertura**: `nvmlInit`, `nvmlDeviceGetCount`, `nvmlDeviceGetHandleByIndex` (`energy_session.py:1536-1557`). Indice: argomento → `CW_GPU_INDEX` → "non dichiarato" (`:1465-1487`); fuori intervallo = errore, **non** apre la scheda 0 (`:1506-1509`); >1 device senza selezione = indice 0 **con nota** (`:1501-1505`).
-- **Contatore**: sonda con lettura reale all'apertura (`:1564-1590`); `nvmlDeviceGetTotalEnergyConsumption` in **mJ**, "since last reset", "does not overflow" (`:1592-1607`). Nessun timestamp del device: `read_energy` restituisce `(mJ, None)` (`:1607`).
-- **Potenza**: `nvmlDeviceGetPowerUsage` mW/1000 (`:1617-1620`).
+- **Apertura**: `nvmlInit`, `nvmlDeviceGetCount`, `nvmlDeviceGetHandleByIndex` (`energy_session.py:1601-1622`). Indice: argomento → `CW_GPU_INDEX` → "non dichiarato" (`:1530-1552`); fuori intervallo = errore, **non** apre la scheda 0 (`:1571-1574`); >1 device senza selezione = indice 0 **con nota** (`:1566-1570`).
+- **Contatore**: sonda con lettura reale all'apertura (`:1629-1655`); `nvmlDeviceGetTotalEnergyConsumption` in **mJ**, "since last reset", "does not overflow" (`:1657-1672`). Nessun timestamp del device: `read_energy` restituisce `(mJ, None)` (`:1672`).
+- **Potenza**: `nvmlDeviceGetPowerUsage` mW/1000 (`:1682-1685`).
 - **Uso in finestra** (in `local_energy.py`): contatore solo con ≥2 campioni e **nessuna** sottofinestra esclusa (`:826-828`); `d_mj = last-first`, `span = last.t-first.t` (`:830-831`); delta negativo o span ≤ 0 → integrale, **mai clampato** (`:850-861`); delta nullo → zero legittimo con nota (`:866-870`, ma il testo parla di timestamp che avanza, che per NVML non esiste: etichetta imprecisa).
-- **Integrale**: **trapezoidale**, `((p_prev+p_cur)/2)*seg_dt` (`:877-882`), con `seg_dt` dai timestamp monotoni dei campioni di sessione (0,5 s, `energy_session.py:1018-1029`), non dal device; sottofinestre escluse rimosse per segmento (`:875-879`).
+- **Integrale**: **trapezoidale**, `((p_prev+p_cur)/2)*seg_dt` (`:934-938`), con `seg_dt` dai timestamp monotoni dei campioni di sessione (0,5 s, `energy_session.py:1083-1094`), non dal device; sottofinestre escluse rimosse per segmento (`:875-879`).
 - **Bordi**: il contatore copre `[primo, ultimo campione]`, non `[t_start,t_end]`: fino a 0,5 s per lato, a differenza del buffer EMI a 0,05 s (`energy_session.py:454`).
 
 ## 3. AMD SMI
@@ -339,9 +339,9 @@ La scoperta è **non ricorsiva** (`iterdir()`, `:131`), filtra per nome `package
 
 ### 4.1 NVIDIA — NVML
 
-- Apertura e selezione: `energy/energy_session.py:1512-1562`, indice da argomento → `CW_GPU_INDEX` → «non dichiarato» (`:1465-1487`), device fuori intervallo **non** apre la scheda 0 (`:1490-1509`), nota in `notes` se multi-device (`local_energy.py:809-811`).
-- Contatore: `nvmlDeviceGetTotalEnergyConsumption` in **mJ**, cumulativo dal reset, una sonda reale all'apertura (`:1564-1590`), lettura `:1592-1609`. **NVML non espone un timestamp del contatore** (`:1593-1599`).
-- Potenza: `nvmlDeviceGetPowerUsage` in **mW** → /1000 (`:1611-1620`), campionata a **0,5 s** dal sampler di sessione (`:1018-1046`, `config.py:334`), non a 0,05 s.
+- Apertura e selezione: `energy/energy_session.py:1577-1627`, indice da argomento → `CW_GPU_INDEX` → «non dichiarato» (`:1530-1552`), device fuori intervallo **non** apre la scheda 0 (`:1555-1574`), nota in `notes` se multi-device (`local_energy.py:809-811`).
+- Contatore: `nvmlDeviceGetTotalEnergyConsumption` in **mJ**, cumulativo dal reset, una sonda reale all'apertura (`:1629-1655`), lettura `:1657-1674`. **NVML non espone un timestamp del contatore** (`:1658-1664`).
+- Potenza: `nvmlDeviceGetPowerUsage` in **mW** → /1000 (`:1676-1685`), campionata a **0,5 s** dal sampler di sessione (`:1083-1111`, `config.py:334`), non a 0,05 s.
 
 **Formule** (`local_energy.py:818-906`)
 
@@ -361,7 +361,7 @@ Selezione del backend: NVML prima, AMD SMI dopo, **un solo lettore** (`:1846-187
 
 ### 4.3 Attribuzione GPU → processo
 
-`local_energy.py:928-947` chiama `process_energy_j`, che esiste (`energy_session.py:1640-1678`) e userebbe `nvmlDeviceGetProcessUtilization` per stimare una frazione di tempo GPU e applicarla all'energia board. **Ma `_last_window_board_active_j` non viene mai assegnato in produzione** (unica occorrenza: lettura a `:1673`). Quindi `gpu_process_energy_j` è **strutturalmente N/A**, anche con NVML sano. Non è un numero sbagliato: è un campo che non può esistere.
+`local_energy.py:928-947` chiama `process_energy_j`, che esiste (`energy_session.py:1705-1743`) e userebbe `nvmlDeviceGetProcessUtilization` per stimare una frazione di tempo GPU e applicarla all'energia board. **Ma `_last_window_board_active_j` non viene mai assegnato in produzione** (unica occorrenza: lettura a `:1738`). Quindi `gpu_process_energy_j` è **strutturalmente N/A**, anche con NVML sano. Non è un numero sbagliato: è un campo che non può esistere.
 
 ### 4.4 Natura, ipotesi, limiti
 
@@ -380,7 +380,7 @@ Selezione del backend: NVML prima, AMD SMI dopo, **un solo lettore** (`:1846-187
 
 ### 5.1 Formule effettive
 
-Calibrazione (`energy_session.py:1362-1459`): 3 finestre, `P_rep = ΔE/Δt`, `P_idle = mediana(P_1..3)` (`:1440`, `:1448`), durata con floor a 30 s (`:1389`), decremento → `RuntimeError` (`:1435-1439`).
+Calibrazione (`energy_session.py:1427-1524`): 3 finestre, `P_rep = ΔE/Δt`, `P_idle = mediana(P_1..3)` (`:1505`, `:1513`), durata con floor a 30 s (`:1454`), decremento → `RuntimeError` (`:1500-1504`).
 
 Blocco (`benchmark_v4.py:686-759`)
 
@@ -422,7 +422,7 @@ E_ollama = E_att · clamp(s, 0, 1)                          (:684, :726-729)
 - Energia non-CPU della finestra (iGPU, altri processi) viene rimossa **in proporzione al tempo CPU**, non misurata: lavoro grafico con poco CPU time è sotto-attribuito.
 - Baseline: mediana di 3, scelta causale pre-only; `n = 3` non consente una stima di varianza (P4.12).
 - `budget_base_w` è un proxy conservativo, forma **provvisoria** (P2.9), non un limite garantito (`benchmark_v4.py:702-715`).
-- Il percorso `CW_IDLE_WINDOW_S` può abbassare il floor sotto i 30 s (`energy_session.py:1384-1389`): lecito per collaudi, ma la durata effettiva delle finestre non finisce nel CSV, quindi un run non conforme non è distinguibile a posteriori.
+- Il percorso `CW_IDLE_WINDOW_S` può abbassare il floor sotto i 30 s (`energy_session.py:1449-1454`): lecito per collaudi, ma la durata effettiva delle finestre non finisce nel CSV, quindi un run non conforme non è distinguibile a posteriori.
 
 ### 5.4 Test
 
@@ -464,8 +464,8 @@ Se una componente è `None`, `end_to_end_energy_j` è `"N/A"`, mai zero inventat
 
 1. **Nessun watchdog di stallo sul PKG EMI.** Solo PP1 ha il controllo sul timestamp (`energy_session.py:434-448`, applicato a `:501-506`). Per il PKG un registro fermo produce `Δ = 0 J`, accettato (`local_energy.py:1151-1153`, `j1 == j0` valido). Su un driver che smette di aggiornare, la riga dichiara zero energia invece di «lettura non valida». Il campo `ts_100ns` è già nel record e nella provenienza: manca solo il controllo.
 2. **RAPL: reset indistinguibile dal riporto e stallo indistinguibile dallo zero.** Senza `max_uj` la lettura diventa `_Unreliable` (bene); con `max_uj` un reset viene contato come riporto e sovrastima di ~262 kJ. Un `energy_uj` congelato dà 0 J senza nota (`rapl_backend.py:190-207`).
-3. **Clamp silenziosi sul percorso a campioni.** `package_energy_exact_between` applica `max(..., 0.0)` a `:1223` e `:1231`; `read_package_j` per `energy-file` restituisce `fv` se `fv < base` (`:623`). È il percorso usato da RAPL/energy-file e dal fallback EMI/PawnIO quando il buffer non copre la finestra. Contraddice localmente la regola «incrementi negativi conservati»: il valore firmato è conservato sul percorso ai bordi, non qui.
-4. **RAPL senza lock fra sampler e calibrazione.** Con la sessione già avviata, `calibrate_idle` legge `energy_uj` mentre il sampler di sessione fa lo stesso (`energy_session.py:1421`, `:1027`); lo stato `last_uj/wraps` è condiviso e non protetto. Un riporto può essere perso o contato due volte.
+3. **Clamp silenziosi sul percorso a campioni.** `package_energy_exact_between` applica `max(..., 0.0)` a `:1288` e `:1296`; `read_package_j` per `energy-file` restituisce `fv` se `fv < base` (`:623`). È il percorso usato da RAPL/energy-file e dal fallback EMI/PawnIO quando il buffer non copre la finestra. Contraddice localmente la regola «incrementi negativi conservati»: il valore firmato è conservato sul percorso ai bordi, non qui.
+4. **RAPL senza lock fra sampler e calibrazione.** Con la sessione già avviata, `calibrate_idle` legge `energy_uj` mentre il sampler di sessione fa lo stesso (`energy_session.py:1486`, `:1092`); lo stato `last_uj/wraps` è condiviso e non protetto. Un riporto può essere perso o contato due volte.
 5. **Errori del thread EMI non registrati.** `_emi_loop` cattura l'eccezione e mette `cum = None` (`:308-310`) senza chiamare `_record_read_error`; un guasto persistente dell'IOCTL diventa un buco nel buffer, non una causa scritta.
 
 **S2 — Sovrastime o proxy dichiarati**
@@ -476,7 +476,7 @@ Se una componente è `None`, `end_to_end_energy_j` è `"N/A"`, mai zero inventat
 
 **S3 — Latenti o non raggiungibili nel runner v4**
 
-9. **Attribuzione GPU per processo morta**: `_last_window_board_active_j` mai assegnato (`energy_session.py:1673`).
+9. **Attribuzione GPU per processo morta**: `_last_window_board_active_j` mai assegnato (`energy_session.py:1738`).
 10. **Override baseline senza aggiornamento di provenienza**: con `baseline_pre_w` passato, `idle_proven` resta quello di sessione (`local_energy.py:370-379`). Nel runner v4 non è raggiungibile (la calibrazione precede sempre), ma un altro chiamante può ottenere `active_valid=False` pur avendo applicato una baseline.
 11. **`read_power_w` RAPL non incrementa `wraps`** (`rapl_backend.py:247-261`): un riporto visto da questa funzione non entra nel cumulativo, che poi sottostima di un `max_energy_range_uj`. Oggi `read_power_w` è usata solo dai test, quindi è latente.
 12. **Durata delle finestre idle non registrata nel CSV**: `CW_IDLE_WINDOW_S` può scendere sotto 30 s senza traccia nella riga.

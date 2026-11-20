@@ -17,9 +17,9 @@ class ProcessTreeProtocol(Protocol):
 
     I metodi qui dichiarati sono quelli che i chiamanti usano oggi sul modulo
     energy/worker_tree.py. In produzione le chiamate passano dal provider
-    ``_ProcessTreeProvider`` (energy/energy_session.py:781-826), che risolve
-    le funzioni per nome di modulo: energy/energy_session.py (:952-953,
-    :967-970, :1070) per tabella, albero, runner fuori albero e cpu_times, e
+    ``_ProcessTreeProvider`` (energy/energy_session.py:832-883), che risolve
+    le funzioni per nome di modulo: energy/energy_session.py (:1017-1018,
+    :1032-1035, :1135) per tabella, albero, runner fuori albero e cpu_times, e
     benchmark_v4.py (:1952) / benchmark_unified.py (:1111) per
     ``worker_cpu_delta``, che i runner importano ancora come funzione pura.
     Nessun metodo aggiuntivo oltre a quelli realmente invocati.

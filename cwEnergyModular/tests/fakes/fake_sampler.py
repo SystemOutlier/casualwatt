@@ -18,7 +18,7 @@ class FakeSampler:
     I campioni sono iniettati dal costruttore: il fake non avvia thread,
     non legge contatori e non dipende dall'orologio. ``samples_between``
     filtra per ``t`` senza interpolare ai bordi -- l'interpolazione e'
-    responsabilita' del sampler reale (energy/energy_session.py:1387) e
+    responsabilita' del sampler reale (energy/energy_session.py:1452) e
     qui non e' sotto test.
     """
 

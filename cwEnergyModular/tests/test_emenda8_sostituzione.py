@@ -239,7 +239,7 @@ def test_classificazione_del_guasto_tecnico():
     assert v4.classify_calibration_exception(
         RuntimeError("calibrazione idle fallita: contatore decrescente "
                      "(delta=-3.0 J)")) == "delta_negativo"
-    # assenza del backend: NON e' sostituibile (energy_session.py:2548->:2553)
+    # assenza del backend: NON e' sostituibile (energy_session.py:2613->:2553)
     assert v4.classify_calibration_exception(
         RuntimeError("calibrazione idle fallita: nessun contatore di "
                      "energia/potenza package disponibile")) is None

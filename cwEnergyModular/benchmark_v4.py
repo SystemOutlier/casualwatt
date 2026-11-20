@@ -115,7 +115,7 @@ IDLE_WINDOW_S = 30.0
 # rientra entro 0,5 W da P_pre per 10 s, con tetto 120 s". Il quarto,
 # ``COOLDOWN_STEP_S``, NON e' una soglia: e' la cadenza con cui si osserva la
 # media mobile, e coincide con il ``step_s`` di default di
-# ``EnergySession.settle_idle`` (``energy/energy_session.py:2373-2374``) perche'
+# ``EnergySession.settle_idle`` (``energy/energy_session.py:2438-2439``) perche'
 # il cooldown e' lo stesso tipo di attesa.
 COOLDOWN_WINDOW_S = 10.0     # larghezza della media mobile
 COOLDOWN_TOLERANCE_W = 0.5   # scarto ammesso da P_pre
@@ -143,7 +143,7 @@ class V4CounterFault(V4MeasurementError):
     sarebbe perdere l'evidenza del guasto.
 
     Non e' un guasto sostituibile l'assenza del contatore ("nessun contatore di
-    energia/potenza package disponibile", energy/energy_session.py:2548-2553):
+    energia/potenza package disponibile", energy/energy_session.py:2613-2618):
     quella e' un errore del backend, ed e' un ``V4MeasurementError`` semplice
     che ferma il run come prima.
     """
@@ -230,11 +230,11 @@ def classify_calibration_exception(exc: BaseException) -> Optional[str]:
     """Token Emenda 8 per un'eccezione di ``calibrate_idle``, o None.
 
     ``None`` significa: NON e' un guasto tecnico sostituibile. L'assenza del
-    contatore (``energy_session.py:2548`` -> raise ``:2553``) ricade qui: e'
+    contatore (``energy_session.py:2613`` -> raise ``:2618``) ricade qui: e'
     un errore del backend, e la sostituzione dello stesso punto non lo
     aggiusta. La decrescenza del contatore (raise ``:2561-2563``) e' invece
     il segnale del ``delta_negativo``; il reset del contatore si manifesta
-    come decrescenza (``energy_session.py:1079-1083``), quindi ricade nello
+    come decrescenza (``energy_session.py:1144-1148``), quindi ricade nello
     stesso token: non esiste un quarto token per un evento che l'unico
     osservabile classifica gia' cosi'.
     """
@@ -1183,7 +1183,7 @@ def cooldown_to_baseline(
     va osservata soddisfatta per un tratto continuo di ``sustain_s``, e un
     campione fuori tolleranza azzera il tratto (come fa ``settle_idle`` con la
     coppia di finestre). La disuguaglianza e' stretta, come in
-    ``energy/energy_session.py:2400``.
+    ``energy/energy_session.py:2465``.
 
     Al tetto ``cap_s`` si ritorna comunque: il protocollo dice "se il tetto
     viene raggiunto, si procede e si marca ``cooldown_timeout`", quindi il

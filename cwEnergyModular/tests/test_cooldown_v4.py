@@ -17,7 +17,7 @@ Che cosa verifica:
   1. i quattro parametri del criterio sono quelli del testo, non parametri
      inventati dal codice;
   2. raggiungimento: "per 10 s" e' permanenza continua, non somma di campioni;
-  3. tolleranza stretta (< 0,5 W) come in energy_session.py:2400 — a 0,5 W
+  3. tolleranza stretta (< 0,5 W) come in energy_session.py:2465 — a 0,5 W
      esatti la condizione NON e' soddisfatta;
   4. timeout: al tetto si ritorna con timed_out=True e waited_s = tetto, e si
      procede perche' il tetto non invalida il blocco;
@@ -134,7 +134,7 @@ def test_tratto_interrotto_riparte_da_capo():
 # ---------------------------------------------------------------------------
 def test_soglia_esatta_non_soddisfa():
     """0,5 W tondi NON sono "entro 0,5 W": disuguaglianza stretta, la stessa
-    convenzione del settling (energy_session.py:2400)."""
+    convenzione del settling (energy_session.py:2465)."""
     out_timeout, _clk, _r = run(target=10.0, values=[10.5])
     assert out_timeout["reached"] is False
     assert out_timeout["timed_out"] is True

@@ -166,7 +166,7 @@ Difendibile, con ancoraggio:
 
 - **Attribuzione alla richiesta**: finestra delimitata dalla richiesta, non dal
   ciclo del tracker; baseline `P_pre` misurata su tre finestre da 30 s, mediana
-  (`energy/energy_session.py:1561`), con provenienza in `idle_provenance`
+  (`energy/energy_session.py:1626`), con provenienza in `idle_provenance`
   (`energy/local_energy.py:166` la dichiarazione, `:395-418` la scelta del
   valore) e sottrazione firmata (`:643-648`).
 - **Segno conservato e dichiarato** (sezione 3.2).
@@ -176,9 +176,9 @@ Difendibile, con ancoraggio:
   counter-invalid | unavailable`, `:163-165`). PawnIO e' un fallback sullo
   **stesso** registro, non un secondo canale e non una validazione.
 - **Bordi letti senza interpolazione quando il buffer copre**: differenza del
-  contatore ai bordi (`energy/energy_session.py:1237` e seguenti).
-- **Criterio di stabilizzazione esplicito** (`settle_idle`, `:1442`) e baseline
-  calibrata (`calibrate_idle`, `:1561`; GPU, `calibrate_gpu_idle`, `:1660`),
+  contatore ai bordi (`energy/energy_session.py:1302` e seguenti).
+- **Criterio di stabilizzazione esplicito** (`settle_idle`, `:1507`) e baseline
+  calibrata (`calibrate_idle`, `:1626`; GPU, `calibrate_gpu_idle`, `:1725`),
   separati: stabilizzare non e' calibrare.
 
 Non difendibile, e da togliere dai documenti:

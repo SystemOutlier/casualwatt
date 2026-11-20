@@ -48,7 +48,7 @@ Cosa verifica, in relazioni matematiche e non in asserzioni
    Δt_tick = 0,30 s misurati sul percorso EMI, non i 0,05 s dichiarati da
    `POWER_SAMPLE_INTERVAL_S`, `energy_session.py:80`) vale 10,5 J per due bordi.
 5. Il termine di copertura, cioè il clamp di `_emi_cum_at` che fuori copertura
-   ma entro 1 s restituisce il valore estremo (`energy_session.py:1111-1116`)
+   ma entro 1 s restituisce il valore estremo (`energy_session.py:1176-1181`)
    attribuendo energia zero al tratto, arriva a P_peak · 1 s = 35 J: più grande
    degli altri due, e non coperto dal valore congelato.
 
@@ -90,7 +90,7 @@ def interpolante_estremi(e_cum: np.ndarray, t: np.ndarray) -> np.ndarray:
     """Retta che passa per i due valori di contatore agli estremi del tick.
 
     È ciò che produce `_emi_cum_at` quando il bordo cade fra due campioni del
-    buffer (`energy_session.py:1103-1124`): interpolazione lineare fra il
+    buffer (`energy_session.py:1168-1189`): interpolazione lineare fra il
     campione precedente e il successivo, quindi fra gli estremi del tick se la
     griglia è allineata ai campioni.
     """

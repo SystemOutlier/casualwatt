@@ -197,7 +197,7 @@ e' `identity-unavailable`, non `missing`. `gpu_idle_provenance = "missing"`
 **non e' piu' prodotto da nessun ramo di produzione**: il commento del vocabolario a
 `energy/local_energy.py:160` ora dichiara
 `("calibrated" | "identity-unavailable" | "invalid-baseline" | "device-changed")`,
-la docstring `energy/energy_session.py:1733` e i tre messaggi del pannello
+la docstring `energy/energy_session.py:1798` e i tre messaggi del pannello
 `gui/benchmark_panel.py:36`, `:47`, `:680` (con il commento storico a `:650`)
 dichiarano tutti `identity-unavailable` per il ramo identita' illeggibile e
 `invalid-baseline` per il ramo monitor senza contatore cumulativo. Nessuno dei
@@ -493,8 +493,8 @@ stanno solo le regole che un agente puo' violare senza accorgersene.
   NVML -> AMD SMI per la stessa scheda, e i due non girano mai in parallelo.
   **La scheda dentro un backend si seleziona per indice, e l'indice 0 non e'
   una scelta implicita** (dal 03-11-2026): `_gpu_indice_richiesto`
-  (`energy/energy_session.py:1882`) legge argomento esplicito, poi
-  `CW_GPU_INDEX`, poi "non dichiarato"; `_selezione_device` (`:1907-1926`) apre
+  (`energy/energy_session.py:1947`) legge argomento esplicito, poi
+  `CW_GPU_INDEX`, poi "non dichiarato"; `_selezione_device` (`:1972-1991`) apre
   l'indice richiesto e, se e' fuori intervallo, **non apre la scheda 0** —
   misurare una scheda e scrivere la riga come se fosse quella richiesta e' un
   numero attribuito male, non un degrado. Con un solo device l'indice 0 non e'
@@ -503,8 +503,8 @@ stanno solo le regole che un agente puo' violare senza accorgersene.
   `energy/local_energy.py:988-990`, lo schema P5 resta 174 nomi). Un
   `CW_GPU_INDEX` non numerico e' un errore dichiarato, non un "non dichiarato".
   L'indice e' una **posizione nell'elenco del backend che ha risposto**
-  (`nvmlDeviceGetHandleByIndex` `energy_session.py:1976`,
-  `amdsmi_get_processor_handles` `:2263`), non un ID del
+  (`nvmlDeviceGetHandleByIndex` `energy_session.py:2041`,
+  `amdsmi_get_processor_handles` `:2328`), non un ID del
   produttore: lo stesso numero su vendor diversi non e' lo stesso silicon. Il
   runner non ha un flag per l'indice — la via di produzione oggi e'
   `CW_GPU_INDEX`, perche' la sessione chiama `_open_gpu_monitor()` senza
@@ -521,13 +521,13 @@ stanno solo le regole che un agente puo' violare senza accorgersene.
   su un'altra macchina. Senza durata non esiste frazione del tempo di finestra
   da scalare all'energia board: **non si
   inventa un intervallo** e non si sposta il ramo su un'altra unita' di misura.
-  Ogni `None` di `process_energy_j` (`energy_session.py:2102`) scrive la **propria**
-  ragione in `process_energy_reason` (inizializzata a `:2005`, `:2137`, con i rami
-  a `:2139-2178`) e
+  Ogni `None` di `process_energy_j` (`energy_session.py:2167`) scrive la **propria**
+  ragione in `process_energy_reason` (inizializzata a `:2070`, `:2202`, con i rami
+  a `:2204-2243`) e
   `local_energy.py:1171-1173` porta quella stringa nella riga: una formula fissa per
   tutti i rami era falsa, perche' il ramo piu' frequente non e' un problema di
   NVML bensi' `_last_window_board_active_j`, letto via `getattr` a
-  `energy_session.py:2186` e mai assegnato da nessun percorso. Il campo resta **informativo**: non entra in
+  `energy_session.py:2251` e mai assegnato da nessun percorso. Il campo resta **informativo**: non entra in
   `gpu_energy_attributed_j` e non sostituisce l'attribuzione whole-device. Limite
   dichiarato del ramo che funziona: i campioni vengono dagli **ultimi 10 s** di
   storia NVML, non da `[t_start, t_end]`, quindi la frazione non e' sulla finestra
@@ -569,8 +569,8 @@ stanno solo le regole che un agente puo' violare senza accorgersene.
 - **Un registro fermo ai bordi non e' una finestra da 0 J.** Il record EMI porta
   il timestamp del contatore in unita' da 100 ns (`energy/emi_backend.py:31`,
   esposto come `ts_100ns` a `:588`; solo EMI lo ha -- PawnIO risponde `None`,
-  `energy/energy_session.py:902` per il ramo EMI e `:917` per il `None` di
-  PawnIO, con la dichiarazione nella docstring di `energy_session.py:882`).
+  `energy/energy_session.py:902` per il ramo EMI e `:982` per il `None` di
+  PawnIO, con la dichiarazione nella docstring di `energy_session.py:938`).
   Se i due bordi leggono **lo stesso
   record** (`ts_edge1 <= ts_edge0`, `energy/local_energy.py:486-500`, da
   `b3b12ffe` del 04-11-2026) l'incremento nullo non e' una misura: e' una lettura
@@ -598,7 +598,7 @@ stanno solo le regole che un agente puo' violare senza accorgersene.
   firmato (`:628`) e `active = active_raw` (`:646-647`), con la nota che nomina il
   negativo quando c'e' (`:771-776`). **Anche il quarto clamp, quello del percorso
   a campioni, cade il 04-11-2026 con `86bba6a8`**:
-  `package_energy_exact_between` (`energy/energy_session.py:1237`) restituiva
+  `package_energy_exact_between` (`energy/energy_session.py:1302`) restituiva
   `max(base, 0.0)` -- e lo applicava anche dopo la sottrazione delle
   sottofinestre escluse, quindi un reset fra i campioni diventava una finestra da
   `+X` J invece che da `-X` J -- e ora restituisce il delta firmato in entrambi i
@@ -611,10 +611,10 @@ stanno solo le regole che un agente puo' violare senza accorgersene.
   ri-verificate l'11-11-2026: quelle del 09-11 indicavano la riga adiacente, non
   quella che assegna il token.
   Resta clampato cio' che **non e' energia**:
-  i delta di tempo CPU (`:799`, `:802`, `:816`) perche' un contatore di secondi che
-  torna indietro e' un reset, e la quota dove viene usata (`:863`) perche' il
-  rapporto grezzo `share_raw` e' conservato a `:883-885` con le anomalie dichiarate
-  (`:842-855`, `:862`). La regola non nasce con la v4: era gia' DP-A nella
+  i delta di tempo CPU (`:850`, `:853`, `:873`) perche' un contatore di secondi che
+  torna indietro e' un reset, e la quota dove viene usata (`:920`) perche' il
+  rapporto grezzo `share_raw` e' conservato a `:939-941` con le anomalie dichiarate
+  (`:899-912`, `:919`). La regola non nasce con la v4: era gia' DP-A nella
   specifica `METODI_E_FORMULE.md` del 21-10
   (`Ê_att = E_pkg^raw − E_base`, "firmata, mai clampata"), documento che sta in
   `Tesi-latex/` e quindi **fuori da git**: la
@@ -1082,7 +1082,7 @@ controllo segue un run.
   ancoraggi di `benchmark_unified.py` spostati dalla crescita del runner: durate di
   fase `:197-198, 246-247`, conversione e scorporo del giudice `:446-473` e
   `:1105-1145`,
-  enumerazione per richiesta `:971-972` (con `energy_session.py:828-839`, l'albero
+  enumerazione per richiesta `:971-972` (con `energy_session.py:885-896`, l'albero
   del motore ricostruito a ogni richiesta), metriche
   derivate `:634-800` e gate `f1_triples` `:734-748`, template cloud
   `:542-543, 568`
@@ -1092,7 +1092,7 @@ controllo segue un run.
   riga. **Queste nove coordinate sono ri-ancorate il 09-11-2026** perche'
   l'elenco sopra portava ancora i valori del 04-11 -- durate di fase
   `:189-190, 238-239`, giudice `:430-456, 941-970`, enumerazione `:914-915` (con
-  `energy_session.py:814-824`),
+  `energy_session.py:871-881`),
   derivate `:605-684`, `f1_triples` `:674-682`, template `:515, 549` con nota
   `:541-548` ed etichetta `:1267-1269, 1279`, salto cloud `:1113-1115` -- e il
   file nel frattempo e' cresciuto (1598 righe) per `8cba343cc`, `9de43925c` e
@@ -1126,9 +1126,9 @@ controllo segue un run.
   una frase in `cap06_conclusioni_sviluppi.tex` (riga 162: il ramo multi-device e'
   [I] con [V] da fare, provato solo contro `pynvml` e `amdsmi` finti). Le tre
   aggiunte non introducono claim nuovi: ripetono in prosa ancoraggi gia' nel codice
-  (`energy_session.py:1882-1905` la lettura dell'indice, `:1907-1926` la selezione
-  del device, `:1944` e `:2244` le due inizializzazioni di `device_note`, `:1971`
-  e `:2272` i due rami che la scrivono, `:2237-2241` la nota AMD sul fatto che
+  (`energy_session.py:1947-1970` la lettura dell'indice, `:1972-1991` la selezione
+  del device, `:2009` e `:2309` le due inizializzazioni di `device_note`, `:2036`
+  e `:2337` i due rami che la scrivono, `:2302-2306` la nota AMD sul fatto che
   l'indice e' una posizione nell'elenco, `:765` la chiamata senza argomento,
   `local_energy.py:988-990`, `casualwatt_csv_export.py:35`) -- e sono
   ri-ancorate il 09-11-2026. Quelle precedenti nominavano `1471-1493`,
