@@ -43,6 +43,31 @@ class FakeEnergyCounter:
         self.call_log.append(("read_idle_window_j", duration_s))
         return (10.0 * duration_s, duration_s, "fake-counter")
     
+    def read_package_j(self, busy_seconds_total: float) -> Optional[float]:
+        """Energia del package per i secondi di attività indicati."""
+        self.call_log.append(("read_package_j", busy_seconds_total))
+        return 100.0
+    
+    def read_power_j(self) -> Optional[float]:
+        """Potenza istantanea del package in Watt."""
+        self.call_log.append(("read_power_j",))
+        return 10.0
+    
+    def emi_window_energy_j(self, t_start: float, t_end: float, exclude_windows: Optional[List[Tuple[float, float]]] = None) -> Optional[float]:
+        """Energia EMI su finestra [t_start, t_end] con sottofinestre escluse."""
+        self.call_log.append(("emi_window_energy_j", t_start, t_end, exclude_windows))
+        return 300.0
+    
+    @property
+    def pp1_read_reason(self) -> Optional[str]:
+        """Motivo della lettura PP1, se disponibile."""
+        return None
+    
+    @property
+    def last_read_error(self) -> Optional[str]:
+        """Ultimo errore di lettura, se presente."""
+        return None
+    
     def close(self) -> None:
         """Chiude la risorsa hardware."""
         self.call_log.append(("close",))
