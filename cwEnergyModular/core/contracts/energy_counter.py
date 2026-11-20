@@ -3,32 +3,18 @@
 from __future__ import annotations
 
 from typing import Protocol, Optional, List, Tuple
-from dataclasses import dataclass
 
+# I modelli del dominio hanno una sola definizione, in core/models/energy.py;
+# questo modulo li ri-esporta perche' i chiamanti li importano da qui.
+# Import relativo: core/ e' un package, quindi la risoluzione non dipende
+# dalla presenza di cwEnergyModular/ in sys.path.
+from ..models.energy import Baseline, EnergyReading
 
-@dataclass(frozen=True)
-class EnergyReading:
-    """Singola lettura di energia da un contatore hardware."""
-    energy_j: float
-    timestamp: float
-    raw_value: Optional[float] = None
-    unit: str = "J"
-    domain: str = "pkg"
-    counter_method: str = ""
-    is_external: bool = False
-
-
-@dataclass(frozen=True)
-class Baseline:
-    """Baseline idle calibrata (P1.3/P1.4)."""
-    power_w: float
-    energy_j: float
-    provenance: str  # "calibrated" | "uncalibrated" | "energy-file"
-    backend: str     # "emi-counter" | "pawnio-counter" | "rapl" | "energy-file"
-    windows: Tuple[float, ...]  # 3 repliche pre
-    median_w: float
-    timestamp: float = 0.0
-    notes: str = ""
+__all__ = [
+    "EnergyCounterProtocol",
+    "EnergyReading",
+    "Baseline",
+]
 
 
 class EnergyCounterProtocol(Protocol):

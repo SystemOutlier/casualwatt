@@ -2,9 +2,8 @@
 """Energy domain models: readings, baselines."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional, Tuple
-from datetime import datetime
 
 
 @dataclass(frozen=True)
@@ -28,5 +27,8 @@ class Baseline:
     backend: str     # "emi-counter" | "pawnio-counter" | "rapl" | "energy-file"
     windows: Tuple[float, ...]  # 3 repliche pre
     median_w: float
-    timestamp: float = field(default_factory=lambda: datetime.now().timestamp())
+    # Default 0.0, non datetime.now(): un timestamp fabbricato di default in un
+    # modulo di misura è un valore inventato. Il chiamante passa il timestamp
+    # reale della calibrazione; 0.0 dice "non dichiarato".
+    timestamp: float = 0.0
     notes: str = ""

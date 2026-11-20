@@ -73,7 +73,7 @@ try:
     from core.contracts.energy_counter import EnergyCounterProtocol
     from core.contracts.gpu_monitor import GpuMonitorProtocol
     from core.contracts.process_tree import ProcessTreeProtocol
-    from core.contracts.sampler import SamplerProtocol, SamplerConfig
+    from core.contracts.sampler import SamplerProtocol
     from core.contracts.background_monitor import BackgroundMonitorProtocol
     from core.models.energy import EnergyReading, Baseline
 except Exception:
@@ -82,7 +82,6 @@ except Exception:
     GpuMonitorProtocol = None  # type: ignore
     ProcessTreeProtocol = None  # type: ignore
     SamplerProtocol = None  # type: ignore
-    SamplerConfig = None  # type: ignore
     BackgroundMonitorProtocol = None  # type: ignore
     EnergyReading = None  # type: ignore
     Baseline = None  # type: ignore
