@@ -775,6 +775,57 @@ def _free_subintervals(seg: tuple, excl: List[tuple]) -> List[tuple]:
     return [(a, b) for a, b in free if b - a > 1e-9]
 
 
+# ---------------------------------------------------------------------------
+# Provider di produzione dell'albero dei processi
+# ---------------------------------------------------------------------------
+class _ProcessTreeProvider:
+    """Default di produzione per ``ProcessTreeProtocol`` (Fase 3 della DI).
+
+    Perche' esiste. Le funzioni di ``energy/worker_tree.py`` sono funzioni di
+    modulo, non metodi: finche' vengono chiamate per nome, il campo DI
+    ``process_tree`` di ``EnergySession`` non ha nulla da iniettare e un test
+    che passa un albero finto continuerebbe a leggere psutil -- un provider
+    iniettato che non viene usato e' peggio di un provider assente, perche'
+    fa sembrare la sostituzione avvenuta. Questo adattatore incapsula le
+    stesse funzioni con gli stessi nomi e le stesse firme: il percorso di
+    produzione chiama le stesse funzioni, nello stesso ordine, con gli stessi
+    argomenti.
+
+    Perche' le funzioni sono risolte per nome di modulo e non tenute come
+    riferimenti: ``tests/test_measurement_edge.py`` sostituisce
+    ``energy_session.read_process_table`` e ``read_worker_cpu_times`` con
+    ``monkeypatch.setattr``. Se l'adattatore conservasse il riferimento alla
+    funzione originale, quella sostituzione smetterebbe di avere effetto e i
+    test esisterebbero senza verificare nulla. La risoluzione a ogni chiamata
+    mantiene la cucitura di test esistente e aggiunge quella di iniezione.
+
+    ``worker_cpu_delta`` sta qui per completare il protocollo, non per un
+    chiamante interno: i runner lo importano ancora come funzione di modulo
+    (``benchmark_v4.py:1952``, ``benchmark_unified.py:1111``) perche' e' una
+    funzione pura su dizionari gia' in memoria, senza I/O da iniettare.
+    """
+
+    def read_process_table(self, process_iter: Optional[object] = None):
+        """Istantanea dei processi: delega a ``worker_tree.read_process_table``."""
+        return read_process_table(process_iter)
+
+    def build_worker_tree(self, procs, root_names, runner_names=()):
+        """Albero del motore: delega a ``worker_tree.build_worker_tree``."""
+        return build_worker_tree(procs, root_names, runner_names)
+
+    def stray_runners(self, procs, tree, runner_names):
+        """Runner fuori dall'albero: delega a ``worker_tree.stray_runners``."""
+        return stray_runners(procs, tree, runner_names)
+
+    def read_worker_cpu_times(self, procs, process_factory=None):
+        """cpu_times per identita': delega a ``worker_tree.read_worker_cpu_times``."""
+        return read_worker_cpu_times(procs, process_factory)
+
+    def worker_cpu_delta(self, start, end):
+        """Delta fra i due bordi: delega a ``worker_tree.worker_cpu_delta``."""
+        return worker_cpu_delta(start, end)
+
+
 @dataclass
 class EnergySession:
     """Singleton di sessione: thread di campionamento + storico campioni.
@@ -811,6 +862,12 @@ class EnergySession:
         self._cpu_t0 = self._system_busy_seconds()
         self._gpu = (self.gpu_monitor if self.gpu_monitor is not None
                      else _open_gpu_monitor())
+        # Dependency Injection: l'albero dei processi passa dal provider
+        # iniettato. Il default e' _ProcessTreeProvider, che chiama le stesse
+        # funzioni di energy/worker_tree.py: nessun comportamento di
+        # produzione cambia, la sostituzione diventa possibile.
+        self._tree = (self.process_tree if self.process_tree is not None
+                      else _ProcessTreeProvider())
         self.idle_power_w: Optional[float] = None
         # provenienza della calibrazione: "calibrated" (utente/GUI),
         # "session" (ripristinata da sessione precedente), "auto_micro"
@@ -876,8 +933,7 @@ class EnergySession:
         except Exception:
             return 0
 
-    @classmethod
-    def find_worker_tree(cls) -> List[WorkerProc]:
+    def find_worker_tree(self) -> List[WorkerProc]:
         """Albero del motore locale, ricostruito a ogni richiesta.
 
         Radici per nome (``OLLAMA_ROOT_NAMES``) + discendenti ricorsivi,
@@ -885,28 +941,37 @@ class EnergySession:
         (``llama-server``, ``ollama_llama_server`` o lo stesso ``ollama.exe``
         con argomento ``runner``) e' incluso perche' figlio, non perche'
         compare in una lista. L'identita' e' ``(pid, create_time)``.
-        """
-        table = read_process_table()
-        return build_worker_tree(table, OLLAMA_ROOT_NAMES, OLLAMA_RUNNER_NAMES)
 
-    @classmethod
+        Metodo d'istanza e non di classe da Fase 3 della DI: la tabella e
+        l'albero passano dal provider iniettato (``self._tree``). Restava
+        ``classmethod`` finche' le funzioni erano chiamate per nome, e in
+        quella forma un provider iniettato non aveva modo di essere letto.
+        Tutti i chiamanti di produzione usano il singleton ``SESSION``, quindi
+        la firma non cambia per chi chiama.
+        """
+        table = self._tree.read_process_table()
+        return self._tree.build_worker_tree(
+            table, OLLAMA_ROOT_NAMES, OLLAMA_RUNNER_NAMES)
+
     def find_stray_runner_procs(
-        cls, tree: Optional[List[WorkerProc]] = None,
+        self, tree: Optional[List[WorkerProc]] = None,
     ) -> List[WorkerProc]:
         """Runner del modello che NON discendono dall'albero misurato.
 
         Se ne esiste uno, il run sta misurando un motore che non attribuisce:
         il chiamante lo deve scrivere nel log, non ignorarlo.
-        """
-        table = read_process_table()
-        current = tree if tree is not None else build_worker_tree(
-            table, OLLAMA_ROOT_NAMES, OLLAMA_RUNNER_NAMES)
-        return stray_runners(table, current, OLLAMA_RUNNER_NAMES)
 
-    @classmethod
-    def find_ollama_procs(cls) -> List[int]:
+        Come ``find_worker_tree``, passa dal provider iniettato: con un
+        provider finto anche questa seconda scansione e' deterministica.
+        """
+        table = self._tree.read_process_table()
+        current = tree if tree is not None else self._tree.build_worker_tree(
+            table, OLLAMA_ROOT_NAMES, OLLAMA_RUNNER_NAMES)
+        return self._tree.stray_runners(table, current, OLLAMA_RUNNER_NAMES)
+
+    def find_ollama_procs(self) -> List[int]:
         """PID dell'albero del motore (compatibilita': solo i PID, ordinati)."""
-        return [w.pid for w in cls.find_worker_tree()]
+        return [w.pid for w in self.find_worker_tree()]
 
     # ------------------------------------------------- bordo di misura (P5)
     @staticmethod
@@ -1002,7 +1067,7 @@ class EnergySession:
             }
         t_cpu_before = time.monotonic()
         tree = self.find_worker_tree()
-        worker = read_worker_cpu_times(tree)
+        worker = self._tree.read_worker_cpu_times(tree)
         busy = self._system_busy_seconds()
         t_after = time.monotonic()
         return {

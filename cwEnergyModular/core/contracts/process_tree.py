@@ -16,9 +16,12 @@ class ProcessTreeProtocol(Protocol):
     """Interfaccia per la lettura dell'albero dei processi del motore.
 
     I metodi qui dichiarati sono quelli che i chiamanti usano oggi sul modulo
-    energy/worker_tree.py, chiamato come funzioni di modulo da
-    energy/energy_session.py (:889-890, :901-904, :1005) e da
-    benchmark_v4.py (:1952) / benchmark_unified.py (:1111).
+    energy/worker_tree.py. In produzione le chiamate passano dal provider
+    ``_ProcessTreeProvider`` (energy/energy_session.py:781-826), che risolve
+    le funzioni per nome di modulo: energy/energy_session.py (:952-953,
+    :967-970, :1070) per tabella, albero, runner fuori albero e cpu_times, e
+    benchmark_v4.py (:1952) / benchmark_unified.py (:1111) per
+    ``worker_cpu_delta``, che i runner importano ancora come funzione pura.
     Nessun metodo aggiuntivo oltre a quelli realmente invocati.
     """
 
