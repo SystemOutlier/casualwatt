@@ -826,6 +826,349 @@ class _ProcessTreeProvider:
         return worker_cpu_delta(start, end)
 
 
+# ---------------------------------------------------------------------------
+# Provider di produzione del sampler di sessione
+# ---------------------------------------------------------------------------
+class _DefaultSampler:
+    """Default di produzione per ``SamplerProtocol`` (Fase 3 della DI).
+
+    Perche' esiste. Il campo ``sampler`` di ``EnergySession`` era dichiarato
+    nel costruttore ma non veniva letto da nessun percorso: un provider
+    iniettabile che non viene mai usato fa sembrare la sostituzione avvenuta
+    senza che nulla sia sostituibile, quindi un test che inietta un sampler
+    finto verificherebbe la produzione, non l'iniezione. Questo adattatore
+    da' al campo un default esplicito e permette alla sessione di leggere il
+    sampler attraverso il protocollo.
+
+    Perche' i metodi risolvono sulla sessione e non su una logica propria: la
+    logica di campionamento abita nella sessione -- il thread
+    ``cw-energy-sampler`` e il suo ``_loop``, ``_record_once``, lo storico
+    ``_samples``, l'interpolazione ai bordi ``_interpolate``, il tetto
+    difensivo sui 20.000 campioni. Spostarla in una classe separata
+    significherebbe riscrivere il percorso di misura per rendere il campo
+    iniettabile, che e' il contrario di cio' che la DI promette: qui il corpo
+    resta dov'e' e cambia solo chi lo chiama.
+
+    Cosa non cambia. L'ordine delle operazioni di ``start`` (avvio del
+    campionamento del contatore cumulativo, allineamento di ``_power_base_j``,
+    azzeramento di ``_cpu_t0`` e di ``_samples``, creazione del thread daemon),
+    il join entro 5 s di ``stop``, l'interpolazione lineare ai bordi con
+    soglia ``interval_s * 1.5`` di ``samples_between`` e la sequenza di
+    chiusura dello hardware in ``close`` sono quelli di prima, nello stesso
+    ordine.
+    """
+
+    def __init__(self, session: "EnergySession") -> None:
+        self._session = session
+
+    @property
+    def running(self) -> bool:
+        """Vero mentre il thread di campionamento e' attivo."""
+        return self._session._running
+
+    def start(self) -> None:
+        """Avvia il thread di campionamento: delega a ``_sampler_start``."""
+        self._session._sampler_start()
+
+    def stop(self) -> None:
+        """Ferma il thread senza chiudere il contatore: ``_sampler_stop``."""
+        self._session._sampler_stop()
+
+    def close(self) -> None:
+        """Chiude il sampler: per il default coincide con ``stop``.
+
+        La chiusura dello hardware non sta qui -- la possiede la sessione,
+        che detiene il contatore e il monitor GPU -- e ``EnergySession.close``
+        la esegue dopo aver chiamato questo metodo, come faceva prima.
+        """
+        self._session._sampler_stop()
+
+    def samples_between(self, t_start: float, t_end: float):
+        """Campioni interpolati ai bordi: delega a ``_samples_between``."""
+        return self._session._samples_between(t_start, t_end)
+
+
+# ---------------------------------------------------------------------------
+# Provider di produzione del monitor del background
+# ---------------------------------------------------------------------------
+class _DefaultBackgroundMonitor:
+    """Default di produzione per ``BackgroundMonitorProtocol`` (Fase 3 DI).
+
+    Perche' esiste. Il campo ``background_monitor`` di ``EnergySession`` era
+    dichiarato nel costruttore ma non veniva letto da nessun percorso. Questo
+    adattatore avvolge ``background_monitor.BackgroundMonitor`` e lo espone
+    attraverso il protocollo, permettendo l'iniezione nei test.
+
+    Cosa non cambia. La logica di campionamento (``sample_pre``,
+    ``sample_post``, ``evaluate_local``, ``evaluate_global``,
+    ``record_block_verdict``, ``to_notes_string``) resta in
+    ``background_monitor.BackgroundMonitor``; questo adattatore si limita a
+    delegare. Il costruttore senza argomenti e' compatibile con l'uso in
+    ``benchmark_v4.py:2716``.
+    """
+
+    def __init__(self) -> None:
+        # Import locale per evitare dipendenza circolare all'import del modulo
+        import background_monitor as bgm
+        self._monitor = bgm.BackgroundMonitor()
+
+    @property
+    def block_verdicts(self) -> List[Dict]:
+        return self._monitor.block_verdicts
+
+    def sample_pre(self) -> Dict:
+        return self._monitor.sample_pre()
+
+    def sample_post(self) -> Dict:
+        return self._monitor.sample_post()
+
+    def evaluate_local(
+        self,
+        pre_sig: Dict,
+        post_sig: Dict,
+        cpu_tolerance_pct: float = 5.0,
+        power_tolerance_w: Optional[float] = None,
+    ) -> Tuple[str, List[str]]:
+        return self._monitor.evaluate_local(
+            pre_sig, post_sig, cpu_tolerance_pct, power_tolerance_w
+        )
+
+    def evaluate_global(
+        self,
+        cpu_tolerance_pct: float = 5.0,
+        power_tolerance_w: Optional[float] = None,
+    ) -> Tuple[str, List[str]]:
+        return self._monitor.evaluate_global(cpu_tolerance_pct, power_tolerance_w)
+
+    def record_block_verdict(
+        self,
+        block_id: str,
+        local_verdict: str,
+        local_diff: List[str],
+        global_verdict: str,
+        global_diff: List[str],
+        overhead_s: float = 0.0,
+    ) -> None:
+        self._monitor.record_block_verdict(
+            block_id, local_verdict, local_diff, global_verdict, global_diff, overhead_s
+        )
+
+    def to_notes_string(self) -> str:
+        return self._monitor.to_notes_string()
+
+    def reset(self) -> None:
+        """Resetta lo stato per un nuovo run (BackgroundMonitorProtocol)."""
+        self._monitor.reference_signature = None
+        self._monitor.samples.clear()
+        self._monitor.block_verdicts.clear()
+        self._monitor.errors.clear()
+
+
+# ---------------------------------------------------------------------------
+# Provider di produzione del contatore energetico
+# ---------------------------------------------------------------------------
+class _DefaultEnergyCounter:
+    """Default di produzione per ``EnergyCounterProtocol`` (Fase 3B DI).
+
+    Perche' esiste. Il campo ``cpu_counter`` di ``EnergySession`` era
+    dichiarato nel costruttore ma non veniva letto da nessun percorso: un
+    provider iniettabile che non viene mai usato fa sembrare la sostituzione
+    avvenuta senza che nulla sia sostituibile. Questo adattatore espone
+    ``_CPUJouleSource`` attraverso il protocollo, permettendo l'iniezione
+    nei test.
+
+    Cosa non cambia. La logica di selezione del backend (catena
+    EMI -> PawnIO -> RAPL -> energy-file), il sampler del cumulativo,
+    la finestra esatta, la lettura idle e la diagnostica restano in
+    ``_CPUJouleSource``; questo adattatore si limita a delegare e a
+    esporre i metodi richiesti dal protocollo.
+    """
+
+    def __init__(self) -> None:
+        self._source = _CPUJouleSource()
+
+    # -- metodi del protocollo ----------------------------------------------
+
+    def read_cumulative_energy_j(self) -> Optional[float]:
+        """Energia cumulata del package in Joule."""
+        return self._source.read_power_j()
+
+    def read_idle_window_j(self, duration_s: float) -> Optional[Tuple[float, float, str]]:
+        """Misura energia su finestra idle."""
+        return self._source.read_idle_window_j(duration_s)
+
+    def read_package_j(self, busy_seconds_total: float) -> Optional[float]:
+        """Energia del package su un intervallo di CPU busy (Joule)."""
+        return self._source.read_package_j(busy_seconds_total)
+
+    def read_power_j(self) -> Optional[float]:
+        """Potenza istantanea del package in Watt."""
+        return self._source.read_power_j()
+
+    def emi_window_energy_j(
+        self, t_start: float, t_end: float, exclude_windows: Optional[List[Tuple[float, float]]]
+    ) -> Optional[float]:
+        """Energia misurata da EMI su finestra [t_start, t_end] escludendo sottofinestre."""
+        return self._source.emi_window_energy_j(t_start, t_end, exclude_windows)
+
+    def close(self) -> None:
+        """Chiude la risorsa hardware (delega a EnergySession.close per l'hardware reale)."""
+        # La chiusura dell'hardware (EMI sampler, PawnIO, RAPL) e' gestita
+        # da EnergySession.close tramite _source.close(). Qui non facciamo
+        # nulla perche' _CPUJouleSource non ha un metodo close autonomo.
+        pass
+
+    @property
+    def available(self) -> bool:
+        """True se il contatore e' accessibile e funzionante."""
+        return self._source.method != "unavailable"
+
+    @property
+    def method(self) -> str:
+        """Token del canale: 'emi-counter' | 'pawnio-counter' | 'rapl' | 'energy-file'."""
+        return self._source.method
+
+    @property
+    def notes(self) -> List[str]:
+        """Note diagnostiche."""
+        return self._source.notes
+
+    @property
+    def pp1_read_reason(self) -> Optional[str]:
+        """Motivo della lettura PP1 (diagnostica CSV)."""
+        return self._source.pp1_read_reason
+
+    @property
+    def last_read_error(self) -> Optional[str]:
+        """Ultimo errore di lettura, se presente."""
+        return self._source.last_read_error
+
+    def is_external(self) -> bool:
+        """True se il contatore proviene da un canale esterno (energy-file)."""
+        return self._source.method == "energy-file"
+
+    def get_raw_unit(self) -> str:
+        """Unita' grezza del contatore."""
+        if self._source.method in ("emi-counter", "pawnio-counter"):
+            return "pWh"
+        if self._source.method == "rapl":
+            return "uJ"
+        if self._source.method == "energy-file":
+            return "J"
+        return "unknown"
+
+    def get_domain(self) -> str:
+        """Dominio hardware del contatore (pkg, dram, pp0, pp1)."""
+        return "pkg"
+
+    # -- metodi interni usati da EnergySession (non nel protocollo) ----------
+
+    def _start_emi_sampling(self) -> None:
+        """Avvia il sampler del contatore cumulativo (EMI/PawnIO)."""
+        self._source._start_emi_sampling()
+
+    @property
+    def _power_base_j(self) -> float:
+        return self._source._power_base_j
+
+    @_power_base_j.setter
+    def _power_base_j(self, value: float) -> None:
+        self._source._power_base_j = value
+
+
+# ---------------------------------------------------------------------------
+# Provider di produzione del monitor GPU
+# ---------------------------------------------------------------------------
+class _DefaultGpuMonitor:
+    """Default di produzione per ``GpuMonitorProtocol`` (Fase 3B DI).
+
+    Perche' esiste. Il campo ``gpu_monitor`` di ``EnergySession`` era
+    dichiarato nel costruttore ma non veniva letto da nessun percorso: un
+    provider iniettabile che non viene mai usato fa sembrare la sostituzione
+    avvenuta senza che nulla sia sostituibile. Questo adattatore espone la
+    logica di selezione NVML -> AMD SMI -> unavailable attraverso il
+    protocollo, permettendo l'iniezione nei test.
+
+    Cosa non cambia. La logica di selezione del backend (NVML prioritario,
+    poi AMD SMI, poi unavailable), la sonda del contatore energetico,
+    la lettura di potenza/energia, lo shutdown e gli identificativi hardware
+    restano in ``_GPUMonitor`` e ``_AMDGPUMonitor``; questo adattatore si
+    limita a delegare all'implementazione selezionata.
+    """
+
+    def __init__(self, index: Optional[int] = None) -> None:
+        self._monitor = _open_gpu_monitor(index)
+
+    # -- metodi del protocollo ----------------------------------------------
+
+    @property
+    def available(self) -> bool:
+        """True se il monitor GPU e' accessibile e funzionante."""
+        return self._monitor.available
+
+    @property
+    def energy_counter(self) -> bool:
+        """True se il contatore energetico GPU e' attivo."""
+        return self._monitor.energy_counter
+
+    @property
+    def backend(self) -> str:
+        """Backend in uso: 'nvml' | 'amdsmi' | 'none'."""
+        return self._monitor.backend if self._monitor.available else "none"
+
+    @property
+    def index(self) -> Optional[int]:
+        """Indice del device selezionato, o None se non dichiarato."""
+        return self._monitor.index
+
+    @property
+    def device_selection(self) -> Optional[object]:
+        """Selezione del device (attributo del monitor, non finisce nel CSV)."""
+        return self._monitor.device_selection
+
+    @property
+    def name(self) -> Optional[str]:
+        """Nome del device GPU."""
+        return self._monitor.name
+
+    @property
+    def error(self) -> Optional[str]:
+        """Ultimo errore del monitor, se presente."""
+        return self._monitor.error
+
+    def read(self) -> Tuple[Optional[float], Optional[float]]:
+        """Legge potenza e energia istantanee.
+
+        Returns:
+            (gpu_w, gpu_u) oppure (None, None).
+        """
+        return self._monitor.read()
+
+    def read_energy(self) -> Tuple[Optional[float], Optional[float]]:
+        """Legge energia cumulata e timestamp.
+
+        Returns:
+            (gpu_mj, gpu_ts) oppure (None, None).
+        """
+        return self._monitor.read_energy()
+
+    def shutdown(self) -> None:
+        """Chiude il monitor e rilascia le risorse."""
+        self._monitor.shutdown()
+
+    def get_uuid(self) -> Optional[str]:
+        """UUID del device (identita' hardware per calibrazione)."""
+        return self._monitor.get_uuid()
+
+    def get_amd_uuid(self) -> Optional[str]:
+        """UUID AMD del device."""
+        return self._monitor.get_amd_uuid()
+
+    def get_bdf(self) -> Optional[str]:
+        """Bus/Device/Function del device."""
+        return self._monitor.get_bdf()
+
+
 @dataclass
 class EnergySession:
     """Singleton di sessione: thread di campionamento + storico campioni.
@@ -842,11 +1185,11 @@ class EnergySession:
     # calibrazione idle per mostrare le ripetizioni in corso)
     on_progress: Optional[object] = None
     # Provider iniettabili (None = default di produzione)
-    cpu_counter: Optional[object] = None
-    gpu_monitor: Optional[object] = None
-    process_tree: Optional[object] = None
-    sampler: Optional[object] = None
-    background_monitor: Optional[object] = None
+    cpu_counter: Optional["EnergyCounterProtocol"] = None
+    gpu_monitor: Optional["GpuMonitorProtocol"] = None
+    process_tree: Optional["ProcessTreeProtocol"] = None
+    sampler: Optional["SamplerProtocol"] = None
+    background_monitor: Optional["BackgroundMonitorProtocol"] = None
 
     def __post_init__(self) -> None:
         self._lock = threading.RLock()
@@ -856,18 +1199,31 @@ class EnergySession:
         self._running = False
         # Dependency Injection: usa il provider iniettato o il default
         self._source = (self.cpu_counter if self.cpu_counter is not None
-                        else _CPUJouleSource())
+                        else _DefaultEnergyCounter())
         self._proc = psutil.Process()
         self._t0_wall = time.time()
         self._cpu_t0 = self._system_busy_seconds()
         self._gpu = (self.gpu_monitor if self.gpu_monitor is not None
-                     else _open_gpu_monitor())
+                     else _DefaultGpuMonitor())
         # Dependency Injection: l'albero dei processi passa dal provider
         # iniettato. Il default e' _ProcessTreeProvider, che chiama le stesse
         # funzioni di energy/worker_tree.py: nessun comportamento di
         # produzione cambia, la sostituzione diventa possibile.
         self._tree = (self.process_tree if self.process_tree is not None
                       else _ProcessTreeProvider())
+        # Dependency Injection: il sampler di sessione passa dal provider
+        # iniettato. Il default e' _DefaultSampler, che risolve sulla sessione
+        # i metodi del protocollo: thread, storico e interpolazione restano
+        # dove sono, e un sampler finto iniettato dai test viene effettivamente
+        # letto invece di essere ignorato.
+        self._sampler = (self.sampler if self.sampler is not None
+                         else _DefaultSampler(self))
+        # Dependency Injection: il monitor del background passa dal provider
+        # iniettato. Il default e' _DefaultBackgroundMonitor, che avvolge
+        # background_monitor.BackgroundMonitor. Il runner chiama reset() all'inizio
+        # di ogni run per azzerare lo stato per-run.
+        self._background_monitor = (self.background_monitor if self.background_monitor is not None
+                                    else _DefaultBackgroundMonitor())
         self.idle_power_w: Optional[float] = None
         # provenienza della calibrazione: "calibrated" (utente/GUI),
         # "session" (ripristinata da sessione precedente), "auto_micro"
@@ -1220,6 +1576,11 @@ class EnergySession:
         return sample
 
     def start(self) -> None:
+        """Avvia il thread di campionamento (delega al sampler iniettato)."""
+        self._sampler.start()
+
+    def _sampler_start(self) -> None:
+        """Corpo di ``start``, invariato: spostato per la DI del sampler."""
         with self._lock:
             if self._running:
                 return
@@ -1246,6 +1607,10 @@ class EnergySession:
         """Ferma il sampler di sessione. NON chiude il contatore EMI ne' NVML
         (spec §6): restano aperti per calibrazioni/inferenze successive; lo
         shutdown definitivo avviene una sola volta in close()."""
+        self._sampler.stop()
+
+    def _sampler_stop(self) -> None:
+        """Corpo di ``stop``, invariato: spostato per la DI del sampler."""
         with self._lock:
             if not self._running:
                 return
@@ -1263,7 +1628,16 @@ class EnergySession:
         - nvmlShutdown() UNA sola volta.
         Idempotente: chiamata multipla non genera errori.
         """
-        self.stop()
+        self._sampler.close()
+        self._close_resources()
+
+    def _close_resources(self) -> None:
+        """Corpo di ``close`` dopo lo stop del sampler, invariato.
+
+        Sta sulla sessione e non sul sampler perche' le risorse sono sue: il
+        contatore ``_source`` e il monitor ``_gpu`` vivono nella sessione, e
+        con un sampler iniettato l'hardware si chiude comunque una sola volta.
+        """
         src = self._source
         try:
             src.stop_emi_sampling()
@@ -1285,7 +1659,7 @@ class EnergySession:
 
     @property
     def running(self) -> bool:
-        return self._running
+        return self._sampler.running
 
     @property
     def source_method(self) -> str:
@@ -1450,7 +1824,12 @@ class EnergySession:
             return self._samples[-1] if self._samples else None
 
     def samples_between(self, t_start: float, t_end: float) -> List[SystemSample]:
-        """Campioni con interpolazione lineare ai bordi della finestra."""
+        """Campioni con interpolazione lineare ai bordi della finestra
+        (delega al sampler iniettato)."""
+        return self._sampler.samples_between(t_start, t_end)
+
+    def _samples_between(self, t_start: float, t_end: float) -> List[SystemSample]:
+        """Corpo di ``samples_between``, invariato: spostato per la DI."""
         with self._lock:
             inside = [s for s in self._samples if t_start <= s.t <= t_end]
             before = next(

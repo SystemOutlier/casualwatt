@@ -114,6 +114,31 @@ class _SessioneRunner:
     def __init__(self):
         self.calib = 0
         self.t = T0
+        # DI fields: minimi fake per compatibilità con EnergySession DI
+        class _MinSampler:
+            def start(self): pass
+            def stop(self): pass
+            def close(self): pass
+            @property
+            def running(self): return True
+            def samples_between(self, t_start, t_end): return []
+        class _MinBackgroundMonitor:
+            def __init__(self):
+                self.block_verdicts = []
+            def sample_pre(self): return {}
+            def sample_post(self): return {}
+            def evaluate_local(self, pre_sig, post_sig, cpu_tolerance_pct=5.0, power_tolerance_w=None):
+                return ("stable", [])
+            def evaluate_global(self, cpu_tolerance_pct=5.0, power_tolerance_w=None):
+                return ("stable", [])
+            def record_block_verdict(self, block_id, local_verdict, local_diff, global_verdict, global_diff, overhead_s=0.0):
+                self.block_verdicts.append({})
+            def to_notes_string(self): return "background_monitor:{}"
+            def reset(self):
+                self.block_verdicts.clear()
+        self._sampler = _MinSampler()
+        self._tree = None
+        self._background_monitor = _MinBackgroundMonitor()
 
     def start(self):
         pass
@@ -286,7 +311,20 @@ def test_il_metadata_dichiara_il_regime_del_nonce(monkeypatch, use_nonce,
     monkeypatch.setattr(v4, "SESSION", SimpleNamespace(
         running=True, start=lambda: None, stop=lambda: None,
         source_method="emi-counter", source_notes=[], calibrated_at="",
-        _gpu=SimpleNamespace(available=False, name="", index=0)))
+        _gpu=SimpleNamespace(available=False, name="", index=0),
+        # DI fields: minimi fake per compatibilità con EnergySession DI
+        _sampler=SimpleNamespace(
+            start=lambda: None, stop=lambda: None, close=lambda: None,
+            running=True, samples_between=lambda t_start, t_end: []),
+        _tree=None,
+        _background_monitor=SimpleNamespace(
+            block_verdicts=[],
+            sample_pre=lambda: {}, sample_post=lambda: {},
+            evaluate_local=lambda pre_sig, post_sig, cpu_tolerance_pct=5.0, power_tolerance_w=None: ("stable", []),
+            evaluate_global=lambda cpu_tolerance_pct=5.0, power_tolerance_w=None: ("stable", []),
+            record_block_verdict=lambda block_id, local_verdict, local_diff, global_verdict, global_diff, overhead_s=0.0: None,
+            to_notes_string=lambda: "background_monitor:{}",
+            reset=lambda: None)))
     monkeypatch.setattr(v4, "export_results_csv",
                         lambda rows, path, mode="a": len(rows))
     monkeypatch.setattr(v4, "export_summary_csv",

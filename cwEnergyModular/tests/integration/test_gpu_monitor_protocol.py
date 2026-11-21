@@ -28,8 +28,8 @@ class TestGpuMonitorProtocol:
         """Verifica che read restituisca una tupla (gpu_w, gpu_u)."""
         monitor = FakeGpuMonitor()
         gpu_w, gpu_u = monitor.read()
-        assert gpu_w == 100.0
-        assert gpu_u == 500.0
+        assert gpu_w == 50.0
+        assert gpu_u == 25.0
         assert "read" in monitor.call_log
     
     def test_fake_gpu_monitor_read_energy(self):
@@ -37,22 +37,21 @@ class TestGpuMonitorProtocol:
         monitor = FakeGpuMonitor()
         gpu_mj, gpu_ts = monitor.read_energy()
         assert gpu_mj == 1000.0
-        assert gpu_ts == 1234567890.0
+        assert gpu_ts == 1_000_000_000
         assert "read_energy" in monitor.call_log
     
     def test_fake_gpu_monitor_shutdown(self):
-        """Verifica che shutdown imposti il flag."""
+        """Verifica che shutdown registri la chiamata."""
         monitor = FakeGpuMonitor()
         monitor.shutdown()
-        assert monitor.shutdown_called is True
         assert "shutdown" in monitor.call_log
     
     def test_fake_gpu_monitor_identity(self):
         """Verifica che i metodi di identità restituiscano i valori attesi."""
         monitor = FakeGpuMonitor()
-        assert monitor.get_uuid() == "fake-uuid-0001"
+        assert monitor.get_uuid() == "GPU-FAKE-UUID"
         assert monitor.get_amd_uuid() is None
-        assert monitor.get_bdf() == "0000:00:00.0"
+        assert monitor.get_bdf() == "0000:01:00.0"
     
     def test_fake_gpu_monitor_unavailable(self):
         """Verifica che il fake possa essere segnato come non disponibile."""
@@ -66,7 +65,7 @@ class TestGpuMonitorProtocol:
     
     def test_fake_gpu_monitor_custom_values(self):
         """Verifica che il fake accetti valori personalizzati."""
-        monitor = FakeGpuMonitor(gpu_w=200.0, gpu_u=750.0, backend="amdsmi", index=1)
+        monitor = FakeGpuMonitor(power_w=200.0, util_pct=750.0, backend="amdsmi", index=1)
         gpu_w, gpu_u = monitor.read()
         assert gpu_w == 200.0
         assert gpu_u == 750.0

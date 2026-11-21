@@ -1,112 +1,125 @@
 # -*- coding: utf-8 -*-
-"""Fake EnergyCounterProtocol for testing."""
+"""Fake energy counter implementing EnergyCounterProtocol deterministically."""
 from __future__ import annotations
 
-from typing import Optional, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from core.contracts.energy_counter import EnergyCounterProtocol
-from core.models.energy import EnergyReading, Baseline
 
 
 class FakeEnergyCounter:
-    """Contatore energetico finto per test (implementa EnergyCounterProtocol)."""
-    
+    """Fake deterministico per EnergyCounterProtocol, usato nei test DI.
+
+    Lo stato e' controllato dal test: il fake non legge contatori reali,
+    non dipende dall'orologio e non avvia thread. Tutti i metodi registrano
+    la chiamata in ``call_log`` per verificare la delega.
+    """
+
     def __init__(
         self,
-        readings: Optional[List] = None,
-        baseline: Optional[object] = None,
+        method: str = "emi-counter",
         available: bool = True,
-        external: bool = False,
-        method: str = "fake-counter",
-        raw_unit: str = "J",
-        domain: str = "pkg",
-    ):
-        self.readings = readings or []
-        self.baseline = baseline
-        self._available = available
-        self.external = external
+        cumulative_energy_j: float = 1000.0,
+        power_j: float = 10.0,
+        idle_delta_j: float = 1.0,
+        idle_dt: float = 1.0,
+        idle_mode: str = "emi-counter",
+        package_energy_j: float = 1000.0,
+        emi_window_energy_j: float = 500.0,
+        notes: Optional[List[str]] = None,
+        pp1_read_reason: Optional[str] = None,
+        last_read_error: Optional[str] = None,
+    ) -> None:
         self._method = method
-        self.raw_unit = raw_unit
-        self.domain = domain
-        self.call_log: List[tuple] = []
-        self._notes: List[str] = []
-    
+        self._available = available
+        self._cumulative_energy_j = cumulative_energy_j
+        self._power_j = power_j
+        self._idle_delta_j = idle_delta_j
+        self._idle_dt = idle_dt
+        self._idle_mode = idle_mode
+        self._package_energy_j = package_energy_j
+        self._emi_window_energy_j = emi_window_energy_j
+        self._notes = list(notes or [])
+        self._pp1_read_reason = pp1_read_reason
+        self._last_read_error = last_read_error
+        self.call_log: List[str] = []
+        self.should_raise_on: Optional[str] = None
+
+    def _maybe_raise(self, method_name: str) -> None:
+        if self.should_raise_on == method_name:
+            self.call_log.append(method_name)
+            raise RuntimeError(f"Fake {method_name} raised intentionally")
+
     def read_cumulative_energy_j(self) -> Optional[float]:
-        """Energia cumulata del package in Joule."""
-        self.call_log.append(("read_cumulative_energy_j",))
-        if self.readings:
-            return self.readings.pop(0).energy_j
-        return 100.0
-    
+        self._maybe_raise("read_cumulative_energy_j")
+        self.call_log.append("read_cumulative_energy_j")
+        return self._cumulative_energy_j
+
     def read_idle_window_j(self, duration_s: float) -> Optional[Tuple[float, float, str]]:
-        """Misura energia su finestra idle."""
-        self.call_log.append(("read_idle_window_j", duration_s))
-        return (10.0 * duration_s, duration_s, "fake-counter")
-    
+        self._maybe_raise("read_idle_window_j")
+        self.call_log.append("read_idle_window_j")
+        return (self._idle_delta_j, self._idle_dt, self._idle_mode)
+
     def read_package_j(self, busy_seconds_total: float) -> Optional[float]:
-        """Energia del package per i secondi di attività indicati."""
-        self.call_log.append(("read_package_j", busy_seconds_total))
-        return 100.0
-    
+        self._maybe_raise("read_package_j")
+        self.call_log.append("read_package_j")
+        return self._package_energy_j
+
     def read_power_j(self) -> Optional[float]:
-        """Potenza istantanea del package in Watt."""
-        self.call_log.append(("read_power_j",))
-        return 10.0
-    
-    def emi_window_energy_j(self, t_start: float, t_end: float, exclude_windows: Optional[List[Tuple[float, float]]] = None) -> Optional[float]:
-        """Energia EMI su finestra [t_start, t_end] con sottofinestre escluse."""
-        self.call_log.append(("emi_window_energy_j", t_start, t_end, exclude_windows))
-        return 300.0
-    
-    @property
-    def pp1_read_reason(self) -> Optional[str]:
-        """Motivo della lettura PP1, se disponibile."""
-        return None
-    
-    @property
-    def last_read_error(self) -> Optional[str]:
-        """Ultimo errore di lettura, se presente."""
-        return None
-    
+        self._maybe_raise("read_power_j")
+        self.call_log.append("read_power_j")
+        return self._power_j
+
+    def emi_window_energy_j(
+        self, t_start: float, t_end: float, exclude_windows: Optional[List[Tuple[float, float]]]
+    ) -> Optional[float]:
+        self._maybe_raise("emi_window_energy_j")
+        self.call_log.append("emi_window_energy_j")
+        return self._emi_window_energy_j
+
     def close(self) -> None:
-        """Chiude la risorsa hardware."""
-        self.call_log.append(("close",))
-    
+        self._maybe_raise("close")
+        self.call_log.append("close")
+
     @property
     def available(self) -> bool:
-        """True se il contatore è accessibile e funzionante."""
+        self.call_log.append("available")
         return self._available
-    
-    @available.setter
-    def available(self, value: bool):
-        self._available = value
-    
+
     @property
     def method(self) -> str:
-        """Token del canale."""
+        self.call_log.append("method")
         return self._method
-    
-    @method.setter
-    def method(self, value: str):
-        self._method = value
-    
+
     @property
     def notes(self) -> List[str]:
-        """Note diagnostiche."""
-        return self._notes
-    
-    @notes.setter
-    def notes(self, value: List[str]):
-        self._notes = value
-    
+        self.call_log.append("notes")
+        return list(self._notes)
+
+    @property
+    def pp1_read_reason(self) -> Optional[str]:
+        self.call_log.append("pp1_read_reason")
+        return self._pp1_read_reason
+
+    @property
+    def last_read_error(self) -> Optional[str]:
+        self.call_log.append("last_read_error")
+        return self._last_read_error
+
     def is_external(self) -> bool:
-        """True se il contatore è esterno."""
-        return self.external
-    
+        self.call_log.append("is_external")
+        return self._method == "energy-file"
+
     def get_raw_unit(self) -> str:
-        """Unità grezza del contatore."""
-        return self.raw_unit
-    
+        self.call_log.append("get_raw_unit")
+        if self._method in ("emi-counter", "pawnio-counter"):
+            return "pWh"
+        if self._method == "rapl":
+            return "uJ"
+        if self._method == "energy-file":
+            return "J"
+        return "unknown"
+
     def get_domain(self) -> str:
-        """Dominio del contatore."""
-        return self.domain
+        self.call_log.append("get_domain")
+        return "pkg"

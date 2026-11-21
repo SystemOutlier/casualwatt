@@ -16,7 +16,7 @@ class SamplerProtocol(Protocol):
     """Interfaccia per il campionamento temporale dei campioni di sistema.
 
     I metodi qui dichiarati sono quelli che i chiamanti usano oggi su
-    EnergySession (energy/energy_session.py:830): ``start``/``stop``/``close``
+    EnergySession (energy/energy_session.py:892): ``start``/``stop``/``close``
     per il ciclo di vita del thread, ``samples_between`` chiamato da
     energy/local_energy.py:383, e la proprieta' ``running`` letta da
     benchmark_v4.py:2657 e benchmark_unified.py:1006.

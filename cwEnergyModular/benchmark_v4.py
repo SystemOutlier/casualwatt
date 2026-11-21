@@ -79,7 +79,6 @@ from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 import aiohttp
 import requests
 
-import background_monitor as bgm
 import background_monitor_json as bgmj
 import benchmark_unified as bu
 import config
@@ -234,7 +233,7 @@ def classify_calibration_exception(exc: BaseException) -> Optional[str]:
     un errore del backend, e la sostituzione dello stesso punto non lo
     aggiusta. La decrescenza del contatore (raise ``:2561-2563``) e' invece
     il segnale del ``delta_negativo``; il reset del contatore si manifesta
-    come decrescenza (``energy_session.py:1144-1148``), quindi ricade nello
+    come decrescenza (``energy_session.py:1213-1217``), quindi ricade nello
     stesso token: non esiste un quarto token per un evento che l'unico
     osservabile classifica gia' cosi'.
     """
@@ -2698,6 +2697,15 @@ def run_v4_benchmark(
         if n_repeats > 1:
             repeat_rng.shuffle(plan)
 
+        # Monitor del background: campiona prima e dopo ogni blocco,
+        # valuta l'esito e lo aggiunge al riepilogo di blocco e alle note.
+        # Non è un'invalidazione: un verdetto "unstable" è un warning
+        # che la misura non soddisfa il criterio di stabilità.
+        # Usa il monitor iniettato in SESSION (DI Fase 3) e resetta lo stato per-run
+        # tramite BackgroundMonitorProtocol.reset().
+        bg_monitor = SESSION._background_monitor
+        bg_monitor.reset()
+
         try:
             if not was_running:
                 SESSION.start()
@@ -2708,12 +2716,6 @@ def run_v4_benchmark(
             log("Risoluzione osservata dei cpu_times: "
                 + (f"{cpu_res:.4f} s" if cpu_res else "non misurabile"))
             machine_before = prepare_machine_state(on_log=log)
-
-            # Monitor del background: campiona prima e dopo ogni blocco,
-            # valuta l'esito e lo aggiunge al riepilogo di blocco e alle note.
-            # Non è un'invalidazione: un verdetto "unstable" è un warning
-            # che la misura non soddisfa il criterio di stabilità.
-            bg_monitor = bgm.BackgroundMonitor()
 
             idx = 0
             while idx < len(plan):

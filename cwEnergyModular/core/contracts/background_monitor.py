@@ -90,3 +90,12 @@ class BackgroundMonitorProtocol(Protocol):
         senza confondersi con le altre note testuali.
         """
         ...
+
+        def reset(self) -> None:
+            """Resetta lo stato per un nuovo run.
+
+            Azzera campioni raccolti, riferimento iniziale, verdetti per blocco
+            ed errori. Deve essere chiamato prima di ogni nuovo run di misura
+            per garantire l'isolamento tra esecuzioni consecutive.
+            """
+            ...

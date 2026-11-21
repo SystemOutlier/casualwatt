@@ -240,6 +240,22 @@ def test_close_stops_sampler_and_backend(monkeypatch):
     sess._stop = threading.Event()
     from types import SimpleNamespace
     sess._gpu = SimpleNamespace(shutdown=lambda: None)
+    # DI fields: serve un sampler minimo con close() per i test che chiamano close()
+    class _MinSampler:
+        def close(self):
+            pass
+        def start(self):
+            pass
+        def stop(self):
+            pass
+        @property
+        def running(self):
+            return False
+        def samples_between(self, t_start, t_end):
+            return []
+    sess._sampler = _MinSampler()
+    sess._tree = None
+    sess._background_monitor = None
     src._emi.read_cumulative_energy_j = lambda: 1.0
     src._start_emi_sampling()
     assert src._emi_thread is not None and src._emi_thread.is_alive()

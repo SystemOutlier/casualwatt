@@ -140,7 +140,7 @@ def _prepara_blocco(monkeypatch, durate):
                            1_000_000 + int((a + dt_bordo) * 10_000_000)))
         # v4-TTFT: terzo bordo, consumato da read_ttft_edge (benchmark_v4:1798).
         # La sua struct e' quella di una `read_measurement_edge` in piu', come
-        # nella produzione (``energy/energy_session.py:1074``); il campo
+        # nella produzione (``energy/energy_session.py:1143``); il campo
         # ``t_ttft_mono`` lo aggiunge ``read_ttft_edge`` dall'argomento, non
         # dalla lista. Collocato a meta' fra e0 e e1 perche' il primo token
         # arriva dentro la finestra della richiesta.
@@ -163,6 +163,31 @@ def _prepara_blocco(monkeypatch, durate):
         def __init__(self):
             self.calib = 0
             self._it = iter(bordi)
+            # DI fields: minimi fake per compatibilità con EnergySession DI
+            class _MinSampler:
+                def start(self): pass
+                def stop(self): pass
+                def close(self): pass
+                @property
+                def running(self): return True
+                def samples_between(self, t_start, t_end): return []
+            class _MinBackgroundMonitor:
+                def __init__(self):
+                    self.block_verdicts = []
+                def sample_pre(self): return {}
+                def sample_post(self): return {}
+                def evaluate_local(self, pre_sig, post_sig, cpu_tolerance_pct=5.0, power_tolerance_w=None):
+                    return ("stable", [])
+                def evaluate_global(self, cpu_tolerance_pct=5.0, power_tolerance_w=None):
+                    return ("stable", [])
+                def record_block_verdict(self, block_id, local_verdict, local_diff, global_verdict, global_diff, overhead_s=0.0):
+                    self.block_verdicts.append({})
+                def to_notes_string(self): return "background_monitor:{}"
+                def reset(self):
+                    self.block_verdicts.clear()
+            self._sampler = _MinSampler()
+            self._tree = None
+            self._background_monitor = _MinBackgroundMonitor()
 
         def start(self):
             pass
@@ -194,7 +219,7 @@ def _prepara_blocco(monkeypatch, durate):
             # read_measurement_edge (benchmark_v4.py:1598,1604), quindi
             # consuma il terzo bordo della terna. Il campo ``t_ttft_mono``
             # viene dall'argomento, come nella produzione
-            # (``energy/energy_session.py:1064-1066``), senza toccare
+            # (``energy/energy_session.py:1133-1135``), senza toccare
             # ``_last_edge``: chi lo legge deve vedere il bordo dell'ultima
             # ``read_measurement_edge``, non un bordo sintetico.
             ordine.append("bordo")

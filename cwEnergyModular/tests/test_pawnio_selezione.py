@@ -81,6 +81,22 @@ def _fake_session(src):
     sess._igpu_none_reason = None
     sess._running = False
     sess._thread = None
+    # DI fields: serve un sampler minimo con close() per i test che chiamano close()
+    class _MinSampler:
+        def close(self):
+            pass
+        def start(self):
+            pass
+        def stop(self):
+            pass
+        @property
+        def running(self):
+            return False
+        def samples_between(self, t_start, t_end):
+            return []
+    sess._sampler = _MinSampler()
+    sess._tree = None
+    sess._background_monitor = None
     return sess
 
 

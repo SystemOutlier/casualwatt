@@ -298,6 +298,33 @@ class _RunSession:
     calibrated_at = ""
     _gpu = SimpleNamespace(available=False, name="", index=0)
 
+    def __init__(self):
+        # DI fields: minimi fake per compatibilità con EnergySession DI
+        class _MinSampler:
+            def start(self): pass
+            def stop(self): pass
+            def close(self): pass
+            @property
+            def running(self): return True
+            def samples_between(self, t_start, t_end): return []
+        class _MinBackgroundMonitor:
+            def __init__(self):
+                self.block_verdicts = []
+            def sample_pre(self): return {}
+            def sample_post(self): return {}
+            def evaluate_local(self, pre_sig, post_sig, cpu_tolerance_pct=5.0, power_tolerance_w=None):
+                return ("stable", [])
+            def evaluate_global(self, cpu_tolerance_pct=5.0, power_tolerance_w=None):
+                return ("stable", [])
+            def record_block_verdict(self, block_id, local_verdict, local_diff, global_verdict, global_diff, overhead_s=0.0):
+                self.block_verdicts.append({})
+            def to_notes_string(self): return "background_monitor:{}"
+            def reset(self):
+                self.block_verdicts.clear()
+        self._sampler = _MinSampler()
+        self._tree = None
+        self._background_monitor = _MinBackgroundMonitor()
+
     def start(self):
         pass
 
