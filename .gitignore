@@ -28,6 +28,9 @@ experiment_results/srum_dump_*.csv
 # per disciplina: un `git add -A` l'avrebbe inclusa tutta.
 /Tesi-latex/
 
+# Worktree locali isolati: non fanno parte del repository condiviso.
+/.worktrees/
+
 # --- Sonde di radice superate. Ogni nome e' ancorato alla radice con `/` perche'
 # in questo repo gli harness di radice SONO tracciati (23 script .py) e un
 # pattern non ancorato potrebbe prenderne uno.
