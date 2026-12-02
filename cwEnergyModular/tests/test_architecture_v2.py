@@ -3,7 +3,8 @@ import unittest
 from types import SimpleNamespace
 from cwEnergyModular.architecture_v2 import (
     BaselineSnapshot, EnergyKind, EnergyReading, MeasurementRequest,
-    MeasurementService, MeasurementStatus, WorkloadLifecycleAdapter, WorkloadUsage,
+    MeasurementService, MeasurementStatus, ProcessTreeSnapshot,
+    ProcessTreeUsageObserver, WorkloadLifecycleAdapter, WorkloadUsage,
 )
 class Counter:
     def __init__(self, readings): self.readings = iter(readings)
@@ -282,6 +283,40 @@ class MeasurementServiceTests(unittest.TestCase):
         self.assertEqual(result.status, MeasurementStatus.WORKLOAD_FAILED)
         self.assertIn("completion: TimeoutError: workload timed out", result.workload_error)
         self.assertEqual(result.gross_energy.joules, 60)
+
+    def test_process_tree_observer_supplies_session_attribution(self):
+        baseline = BaselineSnapshot(
+            10, "emi-counter", "cpu_package", "session-1", "profile-1", stability="stable")
+        snapshots = iter((
+            ProcessTreeSnapshot("pid:42:start:1", 5.0, 20.0, True, "fake-v1"),
+            ProcessTreeSnapshot("pid:42:start:1", 7.0, 24.0, True, "fake-v1"),
+        ))
+        observer = ProcessTreeUsageObserver(lambda workload_id: next(snapshots))
+        service = MeasurementService(
+            Counter([reading(100, 1), reading(160, 4)]), Baselines(baseline), observer)
+        result = service.execute(self.request(), lambda: None)
+        self.assertEqual(result.workload_usage.workload_cpu_s, 2.0)
+        self.assertEqual(result.workload_usage.system_busy_cpu_s, 4.0)
+        self.assertEqual(result.attribution.share, 0.5)
+        self.assertEqual(result.as_dict()["workload_usage"]["status"], "observed")
+
+    def test_process_identity_unavailable_keeps_energy_without_allocation(self):
+        baseline = BaselineSnapshot(
+            10, "emi-counter", "cpu_package", "session-1", "profile-1", stability="stable")
+        snapshots = iter((
+            ProcessTreeSnapshot(None, 0.0, 20.0, None, "fake-v1"),
+            ProcessTreeSnapshot("pid:42:start:1", 7.0, 24.0, True, "fake-v1"),
+        ))
+        observer = ProcessTreeUsageObserver(lambda workload_id: next(snapshots))
+        service = MeasurementService(
+            Counter([reading(100, 1), reading(160, 4)]), Baselines(baseline), observer)
+        result = service.execute(self.request(), lambda: None)
+        self.assertEqual(result.status, MeasurementStatus.COMPLETE)
+        self.assertEqual(result.gross_energy.joules, 60)
+        self.assertIsNone(result.attribution)
+        self.assertEqual(result.workload_usage.workload_cpu_s, None)
+        self.assertEqual(result.workload_usage.status.value, "identity_unavailable")
+        self.assertIn("workload_usage_identity_unavailable", result.reasons)
 
     def test_baseline_provider_failure_leaves_gross_energy_unadjusted(self):
         service = MeasurementService(

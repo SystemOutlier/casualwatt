@@ -18,6 +18,16 @@ class MeasurementStatus(StrEnum):
     INVALID = "invalid"
     WORKLOAD_FAILED = "workload_failed"
 
+class WorkloadUsageStatus(StrEnum):
+    OBSERVED = "observed"
+    PROCESS_TERMINATED = "process_terminated"
+    PROCESS_STATE_UNAVAILABLE = "process_state_unavailable"
+    IDENTITY_UNAVAILABLE = "identity_unavailable"
+    IDENTITY_CHANGED = "identity_changed"
+    PROVENANCE_CHANGED = "provenance_changed"
+    CPU_TIME_UNAVAILABLE = "cpu_time_unavailable"
+    CPU_TIME_NONMONOTONIC = "cpu_time_nonmonotonic"
+
 def finite(value: float, name: str) -> float:
     result = float(value)
     if not math.isfinite(result):
@@ -189,7 +199,14 @@ class WorkloadUsage:
     system_busy_cpu_s: float | None
     process_identity: str | None = None
     provenance: str = "process_tree_observation"
+    status: WorkloadUsageStatus = WorkloadUsageStatus.OBSERVED
+    reasons: tuple[str, ...] = ()
     def __post_init__(self):
+        object.__setattr__(self, "status", WorkloadUsageStatus(self.status))
+        if not self.provenance.strip():
+            raise ValueError("workload usage provenance is required")
+        if self.process_identity is not None and not self.process_identity.strip():
+            raise ValueError("process_identity must be non-empty when supplied")
         for name in ("workload_cpu_s", "system_busy_cpu_s"):
             value = getattr(self, name)
             if value is not None:
@@ -277,7 +294,10 @@ class MeasurementResult:
             "workload_usage": None if self.workload_usage is None else {
                 "workload_cpu_s": self.workload_usage.workload_cpu_s,
                 "system_busy_cpu_s": self.workload_usage.system_busy_cpu_s,
-                "process_identity": self.workload_usage.process_identity, "provenance": self.workload_usage.provenance},
+                "process_identity": self.workload_usage.process_identity,
+                "provenance": self.workload_usage.provenance,
+                "status": self.workload_usage.status.value,
+                "reasons": list(self.workload_usage.reasons)},
             "baseline_session": baseline_session,
             "reasons": list(self.reasons), "workload_error": self.workload_error,
             "errors": dict(self.errors), "metadata": dict(self.metadata)}

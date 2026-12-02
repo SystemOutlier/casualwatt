@@ -7,7 +7,7 @@ from .baseline_session import BaselineSessionWorkflow
 from .domain import (
     Attribution, BaselineAnalysisEvidence, BaselineSample, BaselineSessionEvidence,
     BaselineWindowEvidence, EnergyKind, EnergyQuantity, MeasurementResult,
-    MeasurementStatus, TimeInterval,
+    MeasurementStatus, TimeInterval, WorkloadUsageStatus,
 )
 from .ports import BaselineProvider, EnergySource, WorkloadObserver
 
@@ -213,6 +213,15 @@ class MeasurementService:
             return None
         if usage is None:
             reasons.append("workload_usage_unavailable")
+            return None
+        if usage.status in {
+            WorkloadUsageStatus.IDENTITY_UNAVAILABLE,
+            WorkloadUsageStatus.IDENTITY_CHANGED,
+            WorkloadUsageStatus.PROVENANCE_CHANGED,
+            WorkloadUsageStatus.CPU_TIME_UNAVAILABLE,
+            WorkloadUsageStatus.CPU_TIME_NONMONOTONIC,
+        }:
+            reasons.append(f"workload_usage_{usage.status.value}")
             return None
         w, busy = usage.workload_cpu_s, usage.system_busy_cpu_s
         if w is None or busy is None or busy <= 0:

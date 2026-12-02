@@ -17,10 +17,11 @@ from .baseline_session import (
 from .domain import (
     Attribution, BaselineAnalysisEvidence, BaselineSample, BaselineSessionEvidence,
     BaselineSnapshot, BaselineWindowEvidence, EnergyKind, EnergyQuantity, EnergyReading,
-    MeasurementResult, MeasurementStatus, TimeInterval, WorkloadUsage,
+    MeasurementResult, MeasurementStatus, TimeInterval, WorkloadUsage, WorkloadUsageStatus,
 )
 from .ports import BaselineProvider, Clock, EnergySource, WorkloadObserver
 from .service import MeasurementRequest, MeasurementService
+from .observation import ProcessTreeSnapshot, ProcessTreeUsageObserver
 from .workload import WorkloadLifecycleAdapter, WorkloadLifecycleError, WorkloadStageFailure
 
 __all__ = [
@@ -28,6 +29,7 @@ __all__ = [
     "BaselineAnalysisEvidence", "BaselineSessionEvidence", "EnergyKind", "EnergyQuantity",
     "EnergyReading", "MeasurementResult", "MeasurementStatus", "TimeInterval",
     "WorkloadUsage", "BaselineProvider", "Clock", "EnergySource",
+    "WorkloadUsageStatus",
     "WorkloadObserver", "MeasurementRequest", "MeasurementService",
     "BaselineAnalysis", "BaselineProtocolConfig", "BaselineWindow",
     "PowerObservation", "SessionBaselineAnalyzer",
@@ -38,4 +40,5 @@ __all__ = [
     "UnsupportedEnergyPlatform", "WindowsEMIEnergySource",
     "create_energy_source",
     "WorkloadLifecycleAdapter", "WorkloadLifecycleError", "WorkloadStageFailure",
+    "ProcessTreeSnapshot", "ProcessTreeUsageObserver",
 ]
