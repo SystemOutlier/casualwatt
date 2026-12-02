@@ -93,7 +93,9 @@ class EvaluationSummary:
     abstained_count: int
     excluded_count: int
     accuracy_scored: float | None
+    accuracy_scored_wilson_95: tuple[float, float] | None
     accuracy_all_attempts: float | None
+    accuracy_all_attempts_wilson_95: tuple[float, float] | None
     energy_basis: str
     energy_domain: str | None
     energy_method: str | None
@@ -144,6 +146,26 @@ def summarize_evaluations(
     accuracy_scored = correct / scored_count if scored_count else None
     accuracy_all = correct / attempted_count if attempted_count else None
 
+    def wilson_interval(successes: int, trials: int) -> tuple[float, float] | None:
+        """Two-sided 95% Wilson score interval for a binomial proportion.
+
+        This quantifies item-level sampling uncertainty only; clustered items,
+        repeated runs, and scorer uncertainty require separate analyses.
+        """
+        if trials == 0:
+            return None
+        z = 1.959963984540054
+        proportion = successes / trials
+        denominator = 1.0 + z * z / trials
+        center = (proportion + z * z / (2.0 * trials)) / denominator
+        half_width = (z / denominator) * math.sqrt(
+            proportion * (1.0 - proportion) / trials + z * z / (4.0 * trials * trials)
+        )
+        return max(0.0, center - half_width), min(1.0, center + half_width)
+
+    accuracy_scored_interval = wilson_interval(correct, scored_count)
+    accuracy_all_interval = wilson_interval(correct, attempted_count)
+
     included = tuple(row for row in rows if row.outcome is not EvaluationOutcome.EXCLUDED)
     quantities = []
     for row in included:
@@ -175,7 +197,8 @@ def summarize_evaluations(
     return EvaluationSummary(
         dataset_id, revision, split, scorer, scorer_version,
         correct, incorrect, abstained, excluded,
-        accuracy_scored, accuracy_all, energy_basis, domain, method,
+        accuracy_scored, accuracy_scored_interval, accuracy_all, accuracy_all_interval,
+        energy_basis, domain, method,
         coverage, len(included), total_energy, energy_per_request,
         energy_per_correct, energy_reason,
     )

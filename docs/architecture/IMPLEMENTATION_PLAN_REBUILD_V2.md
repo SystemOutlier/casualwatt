@@ -224,9 +224,10 @@ dataset/scorer e reporting statistico ancora aperti.
    riferimenti di adjudication; storage append-only separato.
 2. [x] Collegare qualità e misura soltanto tramite `(run_id, workload_id)`;
    l’acquisizione energetica non dipende dal giudice o dal punteggio.
-3. [~] Produrre accuratezza con denominatori espliciti, energia per richiesta e
-   energia totale per risposta corretta; latenza, throughput e intervalli
-   statistici non sono ancora aggregati dal modulo v2.
+3. [~] Produrre accuratezza con denominatori espliciti e intervalli di Wilson
+   al 95% (incertezza binomiale per item); energia per richiesta e energia
+   totale per risposta corretta. Latenza, throughput e incertezza fra run/item
+   con disegno gerarchico non sono ancora aggregati dal modulo v2.
 4. Riportare conteggi validi/esclusi, incertezza per item e per run, e frontiera
    Pareto senza score composto arbitrario.
 

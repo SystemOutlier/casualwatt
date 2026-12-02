@@ -19,5 +19,11 @@ function reports mean energy per eligible request and total energy divided by
 the count of correct outcomes as energy per correct answer. If no answer is
 correct, the latter is undefined.
 
+The summary also exposes two-sided 95% Wilson score intervals for both
+accuracy denominators. These intervals describe binomial item sampling only;
+they do not account for clustered or paired items, between-run/hardware
+variability, or scorer uncertainty. Those require design-aware bootstrap or
+paired analyses and remain outside this summary API.
+
 The contract does not invoke a scorer or judge and cannot change a stored
 measurement. Tests use synthetic records and show software behavior only.

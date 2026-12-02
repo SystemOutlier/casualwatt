@@ -45,6 +45,10 @@ class EvaluationV2Tests(unittest.TestCase):
                           summary.abstained_count, summary.excluded_count), (1, 1, 1, 1))
         self.assertAlmostEqual(summary.accuracy_scored, 0.5)
         self.assertAlmostEqual(summary.accuracy_all_attempts, 1 / 3)
+        self.assertEqual(len(summary.accuracy_scored_wilson_95), 2)
+        self.assertEqual(len(summary.accuracy_all_attempts_wilson_95), 2)
+        self.assertLess(summary.accuracy_scored_wilson_95[0], 0.5)
+        self.assertGreater(summary.accuracy_scored_wilson_95[1], 0.5)
         self.assertEqual(summary.total_energy_j, 30)
         self.assertEqual(summary.energy_per_request_j, 10)
         self.assertEqual(summary.energy_per_correct_answer_j, 30)
@@ -73,6 +77,13 @@ class EvaluationV2Tests(unittest.TestCase):
         summary = summarize_evaluations(rows, meters, energy_basis="gross_energy")
         self.assertIsNone(summary.total_energy_j)
         self.assertEqual(summary.energy_reason, "mixed_energy_method_or_domain")
+
+    def test_wilson_interval_is_absent_when_no_items_are_scored(self):
+        rows = [evaluation("e1", "t1", "w1", EvaluationOutcome.ABSTAINED)]
+        summary = summarize_evaluations(rows, [], energy_basis="gross_energy")
+        self.assertIsNone(summary.accuracy_scored)
+        self.assertIsNone(summary.accuracy_scored_wilson_95)
+        self.assertEqual(summary.accuracy_all_attempts_wilson_95, (0.0, 0.7934506856227626))
 
     def test_exclusion_requires_reason_and_score_must_be_finite(self):
         row = evaluation("e1", "t1", "w1", EvaluationOutcome.CORRECT)
