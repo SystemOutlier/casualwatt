@@ -1,4 +1,4 @@
-from evaluation_runner import summarize_records
+from cwEnergyModular.correctness import summarize_records
 
 
 def test_summary_rejects_non_finite_energy_and_reports_wilson_interval():

@@ -47,11 +47,18 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-import semantic_evaluator as _sem
-import causal_extractor as _cx
+if __package__:
+    from . import semantic_evaluator as _sem
+    from . import causal_extractor as _cx
+else:
+    import semantic_evaluator as _sem
+    import causal_extractor as _cx
 
 try:  # soglia configurabile via env (.env/CW_SEMANTIC_THRESHOLD)
-    from config import env_float
+    if __package__:
+        from .config import env_float
+    else:
+        from config import env_float
     SEMANTIC_THRESHOLD = env_float("CW_SEMANTIC_THRESHOLD", 0.75)
 except Exception:
     SEMANTIC_THRESHOLD = 0.75
@@ -63,7 +70,10 @@ _DEFAULT_THRESHOLD = SEMANTIC_THRESHOLD
 NA = None  # rappresentazione N/A nei record (il writer CSV la rende "")
 
 
-from numeric_answers import extract_numeric_answer, parse_numeric_literal
+if __package__:
+    from .numeric_answers import extract_numeric_answer, parse_numeric_literal
+else:
+    from numeric_answers import extract_numeric_answer, parse_numeric_literal
 
 
 def detect_answer_type(ground_truth: str) -> str:
@@ -499,7 +509,10 @@ def evaluate_response(text: str, is_tool: bool = False,
 
     # --- C2: pesi acc_comp configurabili (dichiarati nelle note della riga) -
     try:
-        import config as _cfg
+        if __package__:
+            from . import config as _cfg
+        else:
+            import config as _cfg
         w_gt = tuple(_cfg.ACC_COMP_WEIGHTS_GT)      # (links, judge, cosine)
         w_nogt = tuple(_cfg.ACC_COMP_WEIGHTS_NOGT)  # (links, judge)
     except Exception:
@@ -604,7 +617,13 @@ def evaluate_response(text: str, is_tool: bool = False,
                 sem = _sem.semantic_similarity(text or "", str(ground_truth))
                 res.semantic_similarity = sem
                 res.cosine_sim = sem
-                res.semantic_provenance = "semantic_similarity"
+                # La provenienza dichiara il percorso realmente eseguito: con
+                # gli embedding non disponibili `sem` e' None e la similarita'
+                # calcolata resta solo quella lessicale, quindi il token non
+                # puo' essere "semantic_similarity" (nessun fallback silenzioso).
+                res.semantic_provenance = (
+                    "semantic_similarity" if sem is not None else "lexical_only"
+                )
             else:
                 sem = NA
                 res.semantic_similarity = NA
@@ -774,7 +793,10 @@ def _run_judge(question: str, answer: str, res: EvaluationResult, judge_fn):
     """Esegue il giudice e compila i campi tracciabilita'/bias."""
     try:
         if judge_fn is None:
-            import llm_judge as _lj
+            if __package__:
+                from . import llm_judge as _lj
+            else:
+                import llm_judge as _lj
             judge_fn = _lj.call_llm_judge
         score, info = judge_fn(question or "", answer or "", None)
     except Exception as exc:  # il giudice non deve MAI far fallire la valutazione

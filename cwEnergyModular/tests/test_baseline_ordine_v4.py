@@ -30,7 +30,9 @@ Che cosa verifica:
      m richieste) il campo di blocco resta VUOTO con il perche' nella nota, e
      una riga senza `Δt_W` non riceve uno zero inventato;
   6. `Δt̄_W,b` e' dichiarato nella nota di riga, perche' non ha colonna
-     (P6.5:2178 lo vuole "quantita' derivata" dichiarata da P5).
+     (P6.5:2178 lo vuole "quantita' derivata" dichiarata da P5);
+  7. la modalità estesa propaga dieci repliche sia alla baseline pre sia alla
+     post, senza cambiare la mediana o i campi dello schema.
 
 Che cosa NON verifica: la sostituzione del blocco invalidato per guasto
 tecnico del contatore (Emenda 8, P1.6, recepita 2026-10-26: invalidazione
@@ -65,6 +67,12 @@ WORKER = WorkerProc(7, 1000.0, "ollama.exe")
 # post mediana 10,4 drift 0,4 -> budget_base_w = hypot(0,1 ; 0,2)
 PRE = [9.9, 10.0, 10.1]
 POST = [10.3, 10.4, 10.5]
+PRE_EXTENDED = [
+    9.9, 9.95, 10.0, 10.05, 10.1, 9.92, 9.98, 10.02, 10.08, 10.12,
+]
+POST_EXTENDED = [
+    10.3, 10.35, 10.4, 10.45, 10.5, 10.32, 10.38, 10.42, 10.48, 10.52,
+]
 BW = round(math.hypot(0.1, 0.2), 6)
 
 
@@ -162,6 +170,7 @@ def _prepara_blocco(monkeypatch, durate):
 
         def __init__(self):
             self.calib = 0
+            self._current_idle_reps = []
             self._it = iter(bordi)
             # DI fields: minimi fake per compatibilità con EnergySession DI
             class _MinSampler:
@@ -202,11 +211,17 @@ def _prepara_blocco(monkeypatch, durate):
         def calibrate_idle(self, *a, **k):
             self.calib += 1
             ordine.append("calib")
+            extended = bool(k.get("extended", False))
+            if extended:
+                self._current_idle_reps = list(
+                    PRE_EXTENDED if self.calib == 1 else POST_EXTENDED)
+            else:
+                self._current_idle_reps = list(PRE if self.calib == 1 else POST)
             return 10.0 if self.calib == 1 else 10.4
 
         @property
         def _idle_reps(self):
-            return list(PRE if self.calib == 1 else POST)
+            return list(self._current_idle_reps)
 
         def read_measurement_edge(self, **k):
             ordine.append("bordo")
@@ -254,14 +269,18 @@ def _prepara_blocco(monkeypatch, durate):
     return prof, ordine
 
 
-def _blocco(monkeypatch, durate, m=None):
+def _blocco(monkeypatch, durate, m=None, calibration_mode="standard"):
     prof, ordine = _prepara_blocco(monkeypatch, durate)
+    calibration_kwargs = (
+        {"calibration_mode": calibration_mode}
+        if calibration_mode != "standard" else {}
+    )
     rows, summary = v4.run_block(
         "llama", {"id": "p1", "text": "domanda", "ground_truth": "21",
                   "source": "manual"},
         run_id="R1", session_id="S1", batch_id="batchA",
         point_id="llama__p1", block_id="llama__p1__b01",
-        nonce_seq=0, profiler=prof, m=m or len(durate))
+        nonce_seq=0, profiler=prof, m=m or len(durate), **calibration_kwargs)
     return rows, summary, ordine
 
 
@@ -294,6 +313,17 @@ def test_le_repliche_pre_e_post_non_si_scambiano(monkeypatch):
     assert summary["half_range_pre_w"] == pytest.approx(0.1)
     assert summary["half_drift_w"] == pytest.approx(0.2)
     assert summary["budget_base_w"] == pytest.approx(BW)
+
+
+def test_modalita_estesa_usa_dieci_finestre_pre_e_post(monkeypatch):
+    """La modalità estesa propaga dieci repliche a entrambe le baseline del blocco."""
+    rows, summary, _ordine = _blocco(
+        monkeypatch, [1.0], calibration_mode="extended")
+
+    assert len(summary["pre_windows_w"].split(";")) == 10
+    assert len(summary["post_windows_w"].split(";")) == 10
+    assert "baseline_calibration_mode=extended" in rows[0]["notes"]
+    assert "baseline_calibration_window_s=30" in rows[0]["notes"]
 
 
 def test_il_post_e_diagnostico_e_non_sposta_la_baseline_applicata(monkeypatch):

@@ -49,7 +49,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-from evaluation_runner import BOOTSTRAP_SEED, BOOTSTRAP_RESAMPLES, _percentile
+if __package__:
+    from .evaluation_runner import BOOTSTRAP_SEED, BOOTSTRAP_RESAMPLES, _percentile
+else:
+    from evaluation_runner import BOOTSTRAP_SEED, BOOTSTRAP_RESAMPLES, _percentile
 
 CALIBRATION_THRESHOLD = 0.8
 REQUIRED_STRATA = ("number", "short_text", "free_text")

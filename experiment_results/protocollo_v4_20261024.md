@@ -3968,3 +3968,30 @@ Il commento e la docstring dell'implementazione (`block_baseline`,
 `benchmark_v4.py`) dichiarano la stessa cosa: combinazione in quadratura di
 due semi-ampiezze, proxy conservativo, non incertezza standard né limite
 massimo.
+
+## Emendamento metodologico P1 — modalità di calibrazione selezionabile (2026-11-26)
+
+La modalità della baseline del package CPU viene scelta prima dell'avvio di
+ciascun run, dalla GUI o dalla CLI `benchmark_v4.py`. La modalità `standard`
+resta quella predefinita e usa tre finestre consecutive; la modalità `extended`
+usa dieci finestre consecutive. Entrambe calcolano la baseline come mediana
+delle potenze delle finestre e applicano rispettivamente una soglia di
+accettazione del coefficiente di variazione (CV) pari al 10% e al 5%. In v4 la
+scelta vale in modo uniforme per le calibrazioni pre e post di tutti i blocchi:
+il pre resta la baseline applicata e il post resta diagnostico. Non si cambiano
+modalità fra blocchi dello stesso run né dopo aver osservato i risultati.
+
+Il tempo nominale della sola calibrazione CPU è stimato come 5 s di
+preparazione più il numero di finestre moltiplicato per la loro durata. Con
+finestre nominali da 30 s ciò corrisponde a circa **95 s** per `standard` e
+**305 s** per `extended`. Le etichette della GUI e l'help CLI mostrano queste
+stime; `CW_IDLE_WINDOW_S` può allungarle. Non includono il settling, l'avvio
+della sessione né l'eventuale calibrazione GPU, che resta separata e non cambia
+numero di finestre.
+
+La modalità e il numero di repliche sono dichiarati nelle note del run e delle
+righe, senza modificare lo schema CSV P5. Ogni piano di campagna deve congelare
+la modalità prima delle misure insieme alla versione del runner; un piano
+esistente non si riscrive a mano per renderlo compatibile con una modalità
+diversa. La procedura del gate P4.4 continua a usare `standard` finché il suo
+piano e il relativo strumento non dichiarano esplicitamente un disegno diverso.

@@ -17,8 +17,12 @@ import argparse
 import json
 from pathlib import Path
 
-from evaluation_runner import summarize_records, write_jsonl
-from mudilab_adapter import evaluate_case, load_case
+if __package__:
+    from .evaluation_runner import summarize_records, write_jsonl
+    from .mudilab_adapter import evaluate_case, load_case
+else:
+    from evaluation_runner import summarize_records, write_jsonl
+    from mudilab_adapter import evaluate_case, load_case
 
 
 def _read_ground_truth(path: Path) -> dict[str, object]:

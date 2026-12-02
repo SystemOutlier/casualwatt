@@ -15,7 +15,7 @@ Casi reali:
 import re
 
 import pytest
-from evaluator import (
+from cwEnergyModular.correctness import (
     RUOLO_BINARIA,
     RUOLO_COMPOSITO,
     detect_answer_type,

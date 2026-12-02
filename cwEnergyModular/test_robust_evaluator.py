@@ -1,6 +1,9 @@
 import json
 
-from robust_evaluator import evaluate, summarize
+from cwEnergyModular.correctness import (
+    evaluate_contract as evaluate,
+    summarize_contracts as summarize,
+)
 
 
 def test_number_requires_unambiguous_or_marked_final_answer():

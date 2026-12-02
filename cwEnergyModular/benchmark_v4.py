@@ -3,8 +3,8 @@
 
 Perche' esiste. Il percorso di produzione (``benchmark_unified.py``) resta
 intatto: la campagna v4 ha bisogno di una sequenza che la produzione non ha
-(settling, cooldown fra i punti, tre finestre pre, ``m`` richieste con bordi
-di misura, tre finestre post) e di una riga che dichiari la provenienza di
+(settling, cooldown fra i punti, baseline pre, ``m`` richieste con bordi
+di misura, baseline post) e di una riga che dichiari la provenienza di
 energia, quota CPU e baseline. Questo file implementa quella sequenza SENZA
 modificare ``benchmark_unified.py``.
 
@@ -90,8 +90,8 @@ from casualwatt_csv_export import (
     export_summary_csv,
     write_run_metadata,
 )
-from energy.energy_session import MEASURED_METHODS, SESSION
-from energy.local_energy import CasualWattLocalEnergyProfiler
+from energy.acquisition import MEASURED_METHODS, SESSION
+from energy.calculation import CasualWattLocalEnergyProfiler
 from energy.worker_tree import worker_cpu_delta
 from evaluator import evaluate_response
 
@@ -107,7 +107,7 @@ TOKENS_LEVEL = "per-request"
 # venga da ``config.IDLE_CALIBRATION_SECONDS`` (10 s) o dal knob d'ambiente
 # ``CW_IDLE_WINDOW_S``: ``calibrate_idle`` prende il massimo fra i due, quindi
 # il knob puo' solo ALLUNGARE la finestra, mai accorciarla sotto il protocollo.
-IDLE_WINDOW_S = 30.0
+IDLE_WINDOW_S = config.IDLE_CALIBRATION_WINDOW_S
 
 # Cooldown fra i punti (P1.5). Tre parametri su quattro sono lettera del
 # protocollo congelato (protocollo_v4_20261024.md:210-212): "la media a 10 s
@@ -244,25 +244,37 @@ def classify_calibration_exception(exc: BaseException) -> Optional[str]:
 
 
 def classify_reps(raw: Optional[Sequence[float]],
-                  clean: Sequence[float]) -> Optional[str]:
-    """Token Emenda 8 per la terna letta dopo una calibrazione riuscita.
+                  clean: Sequence[float], expected_count: int = 3
+                  ) -> Optional[str]:
+    """Token Emenda 8 per le repliche lette dopo una calibrazione riuscita.
 
-    * ``lettura_non_finita``: la terna grezza ha 3 valori ma ``_clean_reps``
-      ne ha scartato almeno uno (NaN/inf/non convertibili): il percorso di
+    * ``lettura_non_finita``: le repliche grezze hanno la cardinalita'
+      attesa ma ``_clean_reps`` ne ha scartata almeno una (NaN/inf/non
+      convertibili): il percorso di
       produzione lascia passare un delta non finito (il guard `delta_j < 0`
       e' falso per NaN), quindi e' qui, nel runner, che il blocco viene
       invalidato;
     * ``replica_non_positiva``: una replica di potenza <= 0 (contatore che
       non ha contato, o delta azzerato);
-    * ``None`` per il resto; una terna grezza gia' corta di suo NON e' un
+    * ``None`` per il resto; un elenco grezzo gia' corto di suo NON e' un
       guasto classificabile: e' un'incongruenza dell'interfaccia, e resta
       un errore semplice che ferma il run.
     """
-    if len(raw or ()) == 3 and len(clean) != 3:
+    if len(raw or ()) == expected_count and len(clean) != expected_count:
         return "lettura_non_finita"
-    if len(clean) == 3 and any(r <= 0.0 for r in clean):
+    if len(clean) == expected_count and any(r <= 0.0 for r in clean):
         return "replica_non_positiva"
     return None
+
+
+def _calibration_mode_spec(mode: str) -> Dict[str, object]:
+    """Restituisce il contratto di calibrazione e rifiuta modalità ignote."""
+    try:
+        return config.IDLE_CALIBRATION_MODES[mode]
+    except (KeyError, TypeError) as exc:
+        raise ValueError(
+            f"modalita' di calibrazione non valida: {mode!r}; valori ammessi: "
+            f"{', '.join(config.IDLE_CALIBRATION_MODES)}") from exc
 
 
 def _attempt_of(rec: Dict, where: str) -> int:
@@ -1014,7 +1026,7 @@ def block_baseline(reps_pre: Sequence[float],
 
     Formule congelate (P1.5-P1.7, F.1/F.4)::
 
-        baseline_pre_w  = mediana(P_rep,1..3)
+        baseline_pre_w  = mediana(P_rep,1..n)
         pre_range_w     = max(P_rep) - min(P_rep)
         half_range_pre_w= pre_range_w / 2
         dP              = mediana(P_post) - baseline_pre_w
@@ -1027,10 +1039,12 @@ def block_baseline(reps_pre: Sequence[float],
     P2.9, confermato dall'Emenda 8 (2026-10-26): ``budget_base_w`` RESTA la
     combinazione in quadratura delle DUE SEMI-AMPIEZZE ``half_range_pre_w`` e
     ``half_drift_w``. Non e' una propagazione di varianza e non va chiamata
-    "deviazione standard": con n = 3 non si stima una varianza (P4.12), e per
-    due termini non negativi ``sqrt(a^2+b^2)`` sta fra ``1/sqrt(2)`` e ``1``
+    "deviazione standard": il budget usa i semi-range per entrambe le modalita';
+    il CV resta un criterio di accettazione della calibrazione. Per due termini
+    non negativi ``sqrt(a^2+b^2)`` sta fra ``1/sqrt(2)`` e ``1``
     volte la somma aritmetica, quindi non e' nemmeno un limite massimo
-    garantito. E' un PROXY CONSERVATIVO di incertezza standard: usato cosi'
+    garantito. E' un PROXY CONSERVATIVO
+    di incertezza standard: usato cosi'
     com'e' nei pesi ``w_b = 1/budget_fit_b^2`` (F.9), dove conta la forma
     relativa fra blocchi, non il livello assoluto del singolo numero. La forma di
     combinazione (quadratura o somma) resta la sola eccezione dichiarata al
@@ -1071,8 +1085,8 @@ def block_baseline(reps_pre: Sequence[float],
             out["half_drift_w"] = round(abs(dp) / 2.0, 6)
     if out["half_range_pre_w"] != "" and out["half_drift_w"] != "":
         # P2.9 / Emenda 8: quadratura di DUE SEMI-AMPIEZZE, proxy conservativo
-        # per i pesi F.9. Non e' una propagazione di varianza (con n = 3 non
-        # si stima una varianza) e non e' un limite massimo garantito: il
+        # per i pesi F.9. Non e' una propagazione di varianza e non e' un
+        # limite massimo garantito: il
         # rapporto sqrt(a^2+b^2)/(a+b) sta fra 1/sqrt(2) e 1. La forma di
         # combinazione (questa o la somma aritmetica) e' l'unica eccezione
         # dichiarata al congelamento, da chiudere sui dati del pilota PRIMA
@@ -1810,6 +1824,7 @@ def run_block(model: str, prompt: Dict, *, run_id: str, session_id: str,
               block_attempt: int = 1, replaced_block_id: str = "",
               control: bool = False, use_nonce: bool = True,
               inter_run_spacing_s: float = 0.0,
+              calibration_mode: str = "standard",
               on_log: Optional[Callable[[str], None]] = None
               ) -> Tuple[List[Dict], Dict[str, object]]:
     """Esegue un blocco P1.5 e ritorna (righe, riepilogo di blocco).
@@ -1832,9 +1847,10 @@ def run_block(model: str, prompt: Dict, *, run_id: str, session_id: str,
     letta con la stessa coppia di bordi del blocco di carico;
     ``E_net,control = E_pkg_gross − P_pre · Δt_W`` esce dallo stesso
     ``profile_window`` di produzione, con il segno conservato. La struttura di
-    baseline 3 pre + 3 post resta identica, perche' e' cio' che rende
-    calcolabili ``pre_range_w``, ``dP``, ``budget_base_w`` e
-    ``budget_base_j`` su un controllo (P4.5). Il blocco non produce righe di
+    La modalita' standard mantiene 3 finestre pre + 3 post; quella estesa usa
+    10 + 10, con la stessa cardinalita' sui blocchi di controllo e di carico.
+    Il gate P4.4 continua a usare standard finche' piano e strumento non
+    dichiarano un disegno diverso. Il blocco non produce righe di
     richiesta, e ``r_A``/``r_B`` restano vuote per costruzione: hanno al
     denominatore l'energia delle richieste valide, che qui non esiste. Le
     quantita' della finestra non hanno colonna nello schema P5 e stanno nel
@@ -1862,6 +1878,8 @@ def run_block(model: str, prompt: Dict, *, run_id: str, session_id: str,
     """
     if m < 1:
         raise ValueError("m deve essere >= 1")
+    calibration_spec = _calibration_mode_spec(calibration_mode)
+    expected_reps = int(calibration_spec["repetitions"])
     # P4.4 requisito 5: la durata del controllo si valida PRIMA di toccare la
     # sessione. Un run partito con una durata inventata la scoprirebbe solo
     # sui dati, quando il disegno non e' piu' quello congelato.
@@ -1878,7 +1896,10 @@ def run_block(model: str, prompt: Dict, *, run_id: str, session_id: str,
     settle_pre_gpu = getattr(SESSION, "last_settle_gpu_status", None)
     settle_pre_gpu_reason = getattr(SESSION, "last_settle_gpu_reason", "")
     try:
-        p_pre = float(SESSION.calibrate_idle(IDLE_WINDOW_S))
+        if calibration_mode == "extended":
+            p_pre = float(SESSION.calibrate_idle(IDLE_WINDOW_S, extended=True))
+        else:
+            p_pre = float(SESSION.calibrate_idle(IDLE_WINDOW_S))
     except Exception as exc:
         token = classify_calibration_exception(exc)
         msg = (f"calibrazione pre fallita per {point_id}/{block_id}: "
@@ -1899,20 +1920,22 @@ def run_block(model: str, prompt: Dict, *, run_id: str, session_id: str,
     # non una lacuna del runner.
     raw_pre = list(getattr(SESSION, "_idle_reps", []) or ())
     reps_pre = _clean_reps(raw_pre)
-    token = classify_reps(raw_pre, reps_pre)
+    token = classify_reps(raw_pre, reps_pre, expected_reps)
     if token:
         raise V4CounterFault(
             f"baseline pre invalidata ({token}) per {point_id}/{block_id}: "
             f"grezza={raw_pre} pulita={reps_pre}", token)
-    if len(reps_pre) != 3:
+    if len(reps_pre) != expected_reps:
         raise V4MeasurementError(
-            f"calibrazione pre con {len(reps_pre)} repliche, attese 3 "
+            f"calibrazione pre con {len(reps_pre)} repliche, attese "
+            f"{expected_reps} ({calibration_mode}) "
             f"({point_id}/{block_id})")
     if any(r <= 0.0 for r in reps_pre):
         raise V4CounterFault(
             f"replica di baseline pre non positiva ({reps_pre}): contatore "
             f"non valido ({point_id}/{block_id})", "replica_non_positiva")
     log(f"[BLOCK {block_id}] P_pre={p_pre:.3f} W "
+        f"calibrazione={calibration_mode} "
         f"reps={[round(r, 3) for r in reps_pre]} settle={settle_pre}")
 
     rows: List[Dict] = []
@@ -2042,6 +2065,13 @@ def run_block(model: str, prompt: Dict, *, run_id: str, session_id: str,
         bu._finalize_energy_fields(rec, local_j, 0.0, 0.0, evalres)
 
         notes = list(local.notes) + list(evalres.notes)
+        notes.append(
+            f"baseline_calibration_mode={calibration_mode}; "
+            f"baseline_calibration_replicates={expected_reps}; "
+            f"baseline_calibration_cv_max_pct="
+            f"{calibration_spec['cv_max_pct']}; "
+            f"baseline_calibration_window_s="
+            f"{config.idle_calibration_window_s(IDLE_WINDOW_S):g}")
         # FASE 2: lo stream puo' chiudersi prima del chunk ``done=True``.
         # I due campi di durata del motore non arrivano: restano ``None``
         # nel record, NON 0.0. La nota lo dichiara: 0 sarebbe una misura.
@@ -2119,7 +2149,10 @@ def run_block(model: str, prompt: Dict, *, run_id: str, session_id: str,
     settle_post_gpu = getattr(SESSION, "last_settle_gpu_status", None)
     settle_post_gpu_reason = getattr(SESSION, "last_settle_gpu_reason", "")
     try:
-        p_post = float(SESSION.calibrate_idle(IDLE_WINDOW_S))
+        if calibration_mode == "extended":
+            p_post = float(SESSION.calibrate_idle(IDLE_WINDOW_S, extended=True))
+        else:
+            p_post = float(SESSION.calibrate_idle(IDLE_WINDOW_S))
     except Exception as exc:
         token = classify_calibration_exception(exc)
         msg = (f"calibrazione post fallita per {point_id}/{block_id}: "
@@ -2132,14 +2165,15 @@ def run_block(model: str, prompt: Dict, *, run_id: str, session_id: str,
         raise V4MeasurementError(msg) from exc
     raw_post = list(getattr(SESSION, "_idle_reps", []) or ())
     reps_post = _clean_reps(raw_post)
-    token = classify_reps(raw_post, reps_post)
+    token = classify_reps(raw_post, reps_post, expected_reps)
     if token:
         raise V4CounterFault(
             f"baseline post invalidata ({token}) per {point_id}/{block_id}: "
             f"grezza={raw_post} pulita={reps_post}", token, rows=rows)
-    if len(reps_post) != 3:
+    if len(reps_post) != expected_reps:
         raise V4MeasurementError(
-            f"calibrazione post con {len(reps_post)} repliche, attese 3 "
+            f"calibrazione post con {len(reps_post)} repliche, attese "
+            f"{expected_reps} ({calibration_mode}) "
             f"({point_id}/{block_id})")
     base = block_baseline(reps_pre, reps_post)
 
@@ -2496,6 +2530,7 @@ def run_v4_benchmark(
     repeat_seed: Optional[str] = None,
     inter_run_spacing_s: float = 0.0,
     warmup_convergent: bool = False,
+    calibration_mode: str = "standard",
 ) -> Dict:
     """Esegue la campagna v4 (blocchi P1.5) e scrive righe + riepiloghi.
 
@@ -2602,6 +2637,12 @@ def run_v4_benchmark(
     ``repeat_seed`` (default None): seme per l'outer loop delle ripetizioni.
     Se non fornito, deriva dal seme di sostituzione Emenda 8. Registrato nel
     run metadata per riproducibilità.
+
+    ``calibration_mode`` seleziona la baseline CPU per l'intero run: ``standard``
+    (3 finestre, CV massimo 10%) oppure ``extended`` (10 finestre, CV massimo
+    5%). La scelta si applica al pre e al post di ogni blocco ed e' registrata
+    nel run metadata e nelle note delle righe; il default mantiene il disegno
+    standard.
     """
     log = on_log or (lambda _m: None)
     models = list(local_models or [])
@@ -2614,6 +2655,9 @@ def run_v4_benchmark(
         raise ValueError("blocks_per_point deve essere >= 1")
     if n_repeats < 1:
         raise ValueError("n_repeats deve essere >= 1")
+    calibration_spec = _calibration_mode_spec(calibration_mode)
+    calibration_reps = int(calibration_spec["repetitions"])
+    calibration_window_s = config.idle_calibration_window_s(IDLE_WINDOW_S)
     # Emenda 8 (P1.6): K e seme si risolvono PRIMA di qualsiasi altra cosa.
     # Se mancano il runner non parte, e non parte soprattutto prima di toccare
     # la sessione: un run avviato con un tetto inventato sarebbe un disegno
@@ -2673,6 +2717,7 @@ def run_v4_benchmark(
         summary = {
             "run_id": run_id, "session_id": session_id, "batch_id": batch,
             "records": 0, "blocks": 0, "errors": 0, "cancelled": False,
+            "calibration_mode": calibration_mode,
             # Emenda 8 (P1.6): contatori di invalidazione, tutti dichiarati.
             "invalidated_blocks": 0, "missing_blocks": 0, "substitutions": 0,
             "stopped_by_k": "",
@@ -2773,6 +2818,7 @@ def run_v4_benchmark(
                         use_nonce=use_nonce,
                         control=(block_kind == "control"),
                         inter_run_spacing_s=inter_run_spacing_s,
+                        calibration_mode=calibration_mode,
                     )
                 except V4CounterFault as fault:
                     # Emenda 8 (P1.6): prima occorrenza -> invalidazione senza
@@ -3018,9 +3064,11 @@ def run_v4_benchmark(
         # quale modello ha prodotto il punteggio.
         f"block_summary_csv={block_summary_path}",
         f"judge_model={_lj.judge_model_name()}",
-        "baseline P1.3/P1.5: per blocco, tre finestre consecutive da "
-        f"{IDLE_WINDOW_S:.0f} s per il pre e tre per il post; repliche e "
-        "baseline nelle righe e in block_summary.csv",
+        f"baseline P1.3/P1.5: mode={calibration_mode}, "
+        f"{calibration_reps} finestre consecutive da "
+        f"{calibration_window_s:g} s "
+        f"per pre e post, CV massimo={calibration_spec['cv_max_pct']}%; "
+        "repliche e baseline nelle righe e in block_summary.csv",
         # Criterio e riferimenti del cooldown, perche' la sola colonna
         # cooldown_timeout non dice contro quale P_pre si era controllato.
         f"cooldown P1.5: media {COOLDOWN_WINDOW_S:.0f} s entro "
@@ -3169,6 +3217,7 @@ def run_v4_benchmark(
     # chiavi del riepilogo in memoria, non colonne del CSV.
     summary["background_load_before"] = machine_before.get("background_load")
     summary["background_load_after"] = machine_after.get("background_load")
+    summary["calibration_mode"] = calibration_mode
     if failure is not None:
         raise failure
 
@@ -3183,6 +3232,7 @@ def run_v4_benchmark(
             "repeats": all_summaries,
             "repeat_count": n_repeats,
             "repeat_seed": repeat_seed,
+            "calibration_mode": calibration_mode,
             "results_csv": str(results_path),
             "block_summary_csv": str(block_summary_path),
         }
@@ -3206,6 +3256,20 @@ def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     p.add_argument("--num-ctx", type=int, default=NUM_CTX)
     p.add_argument("--temperature", type=float, default=config.DEFAULT_TEMPERATURE)
     p.add_argument("--timeout", type=float, default=config.DEFAULT_TIMEOUT_S)
+    standard_calibration_s = config.idle_calibration_estimate_s(
+        "standard", IDLE_WINDOW_S)
+    extended_calibration_s = config.idle_calibration_estimate_s(
+        "extended", IDLE_WINDOW_S)
+    p.add_argument(
+        "--calibration-mode", choices=tuple(config.IDLE_CALIBRATION_MODES),
+        default="standard",
+        help=(
+            "modalita' baseline CPU: standard (3 finestre, circa "
+            f"{standard_calibration_s:.0f} s) oppure extended (10 finestre, "
+            f"circa {extended_calibration_s:.0f} s); stime per calibrazione, "
+            "senza settling ne' eventuale baseline GPU"
+        ),
+    )
     # Emenda 8 (P1.6): nessun default qui. Lasciare il default a None vuol
     # dire far cadere il ValueError di "rifiuto di partire" con il messaggio
     # in chiaro; mettere un numero avrebbe inventato un tetto di disegno.
@@ -3293,6 +3357,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             repeat_seed=args.repeat_seed,
             inter_run_spacing_s=args.inter_run_spacing,
             warmup_convergent=args.warmup_convergent,
+            calibration_mode=args.calibration_mode,
             on_log=print,
         )
     except Exception as exc:

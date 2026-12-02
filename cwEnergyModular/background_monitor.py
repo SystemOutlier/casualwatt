@@ -112,6 +112,14 @@ class BackgroundMonitor:
         self.samples.append(sig)
         return sig
 
+    # Vocabolario canonico per i verdetti del background monitor (P4.9)
+    # Questi sono i token che validation_chain.background_monitor() si aspetta.
+    _VERDICT_TO_CANONICAL = {
+        "stable": "stable",  # passa, non produce etichetta di catena
+        "unstable": "background_unstable",  # mappato a LOCAL/GLOBAL in validation_chain
+        "insufficient_data": "background_insufficient",
+    }
+
     @staticmethod
     def _map_verdict(
         verdetto: str, diff: List[str]
@@ -124,6 +132,32 @@ class BackgroundMonitor:
         if verdetto == "insufficient_data":
             return ("insufficient_data", diff)
         return ("stable", diff)
+
+    @classmethod
+    def _to_canonical_verdict(cls, verdict: str) -> str:
+        """Converte un verdetto grezzo (stable/unstable/insufficient_data)
+        nel token canonico BACKGROUND_* per la serializzazione JSON.
+
+        Il mapping è:
+        - stable -> "stable" (non produce etichetta di catena, passa)
+        - unstable -> "background_unstable" (validation_chain lo mappa a
+          BACKGROUND_LOCAL_UNSTABLE o BACKGROUND_GLOBAL_UNSTABLE)
+        - insufficient_data -> "background_insufficient"
+
+        Solleva:
+            TypeError:
+            ValueError:
+        """
+        if not isinstance(verdict, str):
+            raise TypeError(
+                f"verdict deve essere str, ricevuto {type(verdict).__name__}"
+            )
+        if verdict not in cls._VERDICT_TO_CANONICAL:
+            raise ValueError(
+                f"verdict non ammesso: {verdict!r}. "
+                f"Ammessi: {tuple(cls._VERDICT_TO_CANONICAL.keys())}"
+            )
+        return cls._VERDICT_TO_CANONICAL[verdict]
 
     def evaluate_local(
         self,
@@ -211,17 +245,23 @@ class BackgroundMonitor:
 
         Args:
             block_id: identificatore univoco del blocco.
-            local_verdict: esito del confronto pre/post dello stesso blocco.
+            local_verdict: esito del confronto pre/post dello stesso blocco
+                (valori grezzi: "stable", "unstable", "insufficient_data").
             local_diff: differenze rilevate nel confronto locale.
-            global_verdict: esito del confronto con il riferimento iniziale.
+            global_verdict: esito del confronto con il riferimento iniziale
+                (valori grezzi: "stable", "unstable", "insufficient_data").
             global_diff: differenze rilevate nel confronto globale.
             overhead_s: tempo di campionamento del monitor in secondi.
+
+        Nota: i verdetti vengono convertiti nel vocabolario canonico
+        BACKGROUND_* prima della serializzazione per garantire coerenza
+        con validation_chain.background_monitor().
         """
         verdict = {
             "block_id": block_id,
-            "local_verdict": local_verdict,
+            "local_verdict": self._to_canonical_verdict(local_verdict),
             "local_diff": local_diff,
-            "global_verdict": global_verdict,
+            "global_verdict": self._to_canonical_verdict(global_verdict),
             "global_diff": global_diff,
             "overhead_s": overhead_s,
             "timestamp": time.monotonic(),

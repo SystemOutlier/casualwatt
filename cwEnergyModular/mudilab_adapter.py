@@ -13,7 +13,10 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional
 
-from robust_evaluator import EvaluationResult, evaluate
+if __package__:
+    from .robust_evaluator import EvaluationResult, evaluate
+else:
+    from robust_evaluator import EvaluationResult, evaluate
 
 
 _NUMBER_RE = re.compile(r"-?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?")

@@ -1,6 +1,7 @@
 {
   "protocol_version": "2.0",
   "date": "2026-11-11",
+  "latest_anchor_refresh": "2026-11-27: riallineati agli span AST correnti i riferimenti di funzione spostati dagli import del package correctness; i criteri e le soglie di calibrazione restano invariati.",
   "anchors_reverified": "2026-11-12 (Fase 4 della revisione correttiva): le coordinate di riga citate dalla versione 2.0 erano stantie per la crescita di human_calibration_gate.py e evaluation_runner.py. Corrette le coordinate, non i comportamenti che descrivono. Corretti anche tre nomi di campo inesistenti: n_items_per_stratum (ora n_items e n_pairable, campi reali di StratumAgreement), ecpc_value (ora ecpc_j), accuracy_covered (ora verdict_accuracy_covered). 2026-11-13 (P3, preregistrazione del riepilogo dei tre stati dell'Opzione A): la crescita di human_calibration_gate.py non e' uniforme (+3 su verifica_a e verifica_b, +7 su integrate_experiment_status, +24 su calibration_sample_template, crescita interna a verifica_b per i pavimenti e i criteri) aveva reso stantii anche gli ancoraggi del 12-11; sono stati corretti per contenuto, non per shift, verificando ogni coordinata sui sorgenti (AST per gli span, lettura della riga per i puntatori). Corretto il nome del campo di Gate 3: 'experiment_status' non esiste nel codice, il riepilogo scrive 'integrated_status' (tools/calibration_gate_summary.py). Dichiarato in output_artifacts il nuovo artefatto calibration_gate_summary.json con il suo produttore. Gli ancoraggi di span file.py::fun (A-B) sono bloccati dal test tests/test_protocol_output_artifacts.py; quelli puntuali restano verificati per contenuto.",
   "description": "Protocollo pre-registrato per la validazione dello scoring (Fase 0 CasualWatt). Due verifiche distinte e non intercambiabili: affidabilita' delle annotazioni umane (Verifica A) e validita' del giudice LLM rispetto al riferimento umano adjudicato (Verifica B). Il gate energetico (P4.9, Gate 1) e' indipendente e non e' toccato da questo protocollo.",
   "spec_reference": "Decisione operativa Fase 0 (allegato 1c16c95f-a9b1-489d-8c03-bc8c403e5561.txt): correzioni 1, 2, 6; istruzioni finali 5, 6; deliverable 1-5.",
@@ -11,7 +12,7 @@
       "description": "Risposte numeriche finite (es. 42, 3.14, 1.5 kg)",
       "target_items": 14,
       "evaluation_method": "deterministic_tolerance_match",
-      "criterion_anchor": "Valutatore PRIMARIO evaluator.py::compare_numbers (92-107): tolleranza 1e-6; per GT!=0 differenza relativa <1e-6, per GT=0 valore assoluto della risposta <1e-6; quantita' finite e dimensionalmente compatibili, percentuali e simboli SI convertiti prima del confronto. NON il valutatore robusto secondario (robust_evaluator.py:267-268, absolute_tolerance 1e-9 + relative_tolerance 1e-6): i suoi parametri non si trasferiscono al primario."
+      "criterion_anchor": "Valutatore PRIMARIO evaluator.py::compare_numbers (102-117): tolleranza 1e-6; per GT!=0 differenza relativa <1e-6, per GT=0 valore assoluto della risposta <1e-6; quantita' finite e dimensionalmente compatibili, percentuali e simboli SI convertiti prima del confronto. NON il valutatore robusto secondario (robust_evaluator.py:267-268, absolute_tolerance 1e-9 + relative_tolerance 1e-6): i suoi parametri non si trasferiscono al primario."
     },
     {
       "name": "short_text",
@@ -88,8 +89,8 @@
     "ci_method": "item-level bootstrap percentile 2.5-97.5",
     "bootstrap_seed": 20261104,
     "bootstrap_resamples": 2000,
-    "bootstrap_seed_anchor": "evaluation_runner.py:25-26 (BOOTSTRAP_SEED, BOOTSTRAP_RESAMPLES)",
-    "code_anchor": "human_calibration_gate.py::verifica_a (234-360); krippendorff_alpha level='nominal' con raise su level diverso (94-151, raise 108-112); cohen_kappa_nominal (183-212); StratumAgreement (215-231)"
+    "bootstrap_seed_anchor": "evaluation_runner.py:35-36 (BOOTSTRAP_SEED, BOOTSTRAP_RESAMPLES)",
+    "code_anchor": "human_calibration_gate.py::verifica_a (237-363); krippendorff_alpha level='nominal' con raise su level diverso (97-154, raise 111-115); cohen_kappa_nominal (186-215); StratumAgreement (218-234)"
   },
   "verifica_b": {
     "what": "Validita' del giudice LLM: accordo tra giudice e riferimento umano consolidato dopo adjudication, su campione INDIPENDENTE da quello di calibrazione.",
@@ -138,7 +139,7 @@
     "f1_per_class_note": "F1 per classe ORA prodotto dal gate (gap metrico chiuso): _f1 (human_calibration_gate.py:470-482), esposto in JudgeValidity.f1_correct (:503) e f1_incorrect (:504) con la ragione di non calcolabilita' in f1_reason (:505). F1 = 2*P*R/(P+R) dalle precision/recall gia' calcolate, senza toccarne i denominatori. Metrica riportata, NON criterio di accettazione: non modifica passed ne' failed_criteria (Opzione 1). None se precision o recall non sono definite o se P+R = 0 (classe senza veri positivi). Classi solo {correct, incorrect}: un riferimento indeterminate e' escluso e un verdetto indeterminate del giudice e' un'astensione, non una classe. spec_anchor: tabella Verifica B (riga 19).",
     "partial_metrics_note": "Falsi positivi: fp_rate = IC/(IC+II) esplicito, piu' il conteggio IC nella matrice. Falsi negativi: conteggio CI presente nella matrice di confusione; il tasso FN non e' un campo nominato ma e' derivabile da recall_correct (FN rate = 1 - recall_correct). Matrice di confusione esplicita (confusion[reference][correct|incorrect|abstained]).",
     "confusion_matrix_note": "Per la Verifica B la matrice di confusione NON e' un requisito letterale aggiuntivo della specifica: la riga 19 (Validita' del giudice) nomina accuracy, precision, recall, F1 per classe, falsi positivi, falsi negativi e tasso di astensione, non la matrice. La matrice e' la rappresentazione degli stessi conteggi che la specifica prescrive (FP = IC, FN = CI, astensioni): il gate la costruisce come confusion[reference][correct|incorrect|abstained] (human_calibration_gate.py:591-592, 604-607) e ne legge FP/FN, quindi non aggiunge un requisito oltre quelli prescritti. La matrice di confusione e' invece requisito letterale per la Verifica A (riga 18).",
-    "code_anchor": "human_calibration_gate.py::verifica_b (518-683); JudgeAcceptanceCriteria (419-453); adjudicated_reference (363-411); _f1 (473-485); JudgeValidity (489-515)"
+    "code_anchor": "human_calibration_gate.py::verifica_b (521-686); JudgeAcceptanceCriteria (422-456); adjudicated_reference (366-414); _f1 (476-488); JudgeValidity (492-518)"
   },
   "diagnostics": {
     "purpose": "Il gate non si limita a non produrre un numero falso: dice PERCHE' non puo' produrlo. Le categorie sono distinte e non intercambiabili; un record difettoso e' escluso dal calcolo e contato, mai convertito e mai promosso.",
@@ -173,13 +174,13 @@
       "question": "L'etichetta di correttezza e' affidabile?",
       "output": "scoring_status",
       "per_stratum": true,
-      "producer": "human_calibration_gate.py::run_scoring_validation_gate (798-1035)"
+      "producer": "human_calibration_gate.py::run_scoring_validation_gate (801-1038)"
     },
     "integrated_gate": {
       "name": "Gate 3",
       "question": "L'esperimento e' pubblicabile?",
       "output": "integrated_status",
-      "producer": "human_calibration_gate.py::integrate_experiment_status (1038-1052)",
+      "producer": "human_calibration_gate.py::integrate_experiment_status (1041-1055)",
       "rule": "Combina energy_chain_status e scoring_status senza cancellare l'informazione originaria."
     },
     "scoring_status_per_stratum_values": [
@@ -210,8 +211,8 @@
       "Se il ramo non e' validato, final_verdict = unscored e is_correct = null.",
       "unscored non deve mai essere convertito in incorrect."
     ],
-    "code_anchor": "evaluation_runner.py::final_verdict (127-141), _is_correct_bool (120-124); evaluator.py::judge_gated default False (429), ramo gated (648-657)",
-    "implementation_note": "final_verdict e is_correct sono esposti per-record nel blocco CW_SCORING_V1 (evaluation_runner.py:144-158, campi del blocco a :153-158). deterministic_verdict e judge_verdict NON sono campi per-record separati: judge_verdict esiste solo come input della Verifica B (human_calibration_gate.py:597). Gap B3, decisione architetturale separata, non risolta in questa fase."
+    "code_anchor": "evaluation_runner.py::final_verdict (137-151), _is_correct_bool (130-134); evaluator.py::judge_gated default False (458), rami gated (696-701, 705-709)",
+    "implementation_note": "final_verdict e is_correct sono esposti per-record nel blocco CW_SCORING_V1 (evaluation_runner.py:154-168, campi del blocco a :163-168). deterministic_verdict e judge_verdict NON sono campi per-record separati: judge_verdict esiste solo come input della Verifica B (human_calibration_gate.py:600). Gap B3, decisione architetturale separata, non risolta in questa fase."
   },
   "coverage_definition": {
     "experiment_scoring_coverage": "#{i : is_correct_i != null} / N",
@@ -252,7 +253,7 @@
       "annotations",
       "adjudicated"
     ],
-    "canonical_schema_anchor": "human_calibration_gate.py::calibration_sample_template (1186-1207). Il gate legge answer_type (verifica_a :272, verifica_b :572), annotator_1/annotator_2 (verifica_a :289-290, adjudicated_reference :378-379), adjudicated (adjudicated_reference :392), task_id (adjudicated_reference :380): nel template annotations e' un oggetto {annotator_1, annotator_2}.",
+    "canonical_schema_anchor": "human_calibration_gate.py::calibration_sample_template (1189-1210). Il gate legge answer_type (verifica_a :275, verifica_b :575), annotator_1/annotator_2 (verifica_a :292-293, adjudicated_reference :381-382), adjudicated (adjudicated_reference :395), task_id (adjudicated_reference :383): nel template annotations e' un oggetto {annotator_1, annotator_2}.",
     "current_artifact": "experiment_results/human_calibration_sample.jsonl",
     "current_artifact_status": "fixture_sintetico",
     "current_artifact_schema": ["item_id", "stratum", "query", "ground_truth", "model_response", "difficulty", "expected_verdict"],

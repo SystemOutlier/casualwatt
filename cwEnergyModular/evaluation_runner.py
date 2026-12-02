@@ -11,14 +11,24 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional, Union
 
 # Import evaluation schema for structured export
-from evaluation_schema import (
-    EVALUATION_RESULT_COLUMNS,
-    EVALUATION_SUMMARY_COLUMNS,
-    export_evaluation_results,
-    export_evaluation_summary,
-    compute_pass_at_k_unbiased,
-    wilson_ci,
-)
+if __package__:
+    from .evaluation_schema import (
+        EVALUATION_RESULT_COLUMNS,
+        EVALUATION_SUMMARY_COLUMNS,
+        export_evaluation_results,
+        export_evaluation_summary,
+        compute_pass_at_k_unbiased,
+        wilson_ci,
+    )
+else:
+    from evaluation_schema import (
+        EVALUATION_RESULT_COLUMNS,
+        EVALUATION_SUMMARY_COLUMNS,
+        export_evaluation_results,
+        export_evaluation_summary,
+        compute_pass_at_k_unbiased,
+        wilson_ci,
+    )
 
 # Bootstrap a cluster: il seme e' fissato perche' l'intervallo deve essere
 # rigenerabile dalla stessa riga, non un numero diverso a ogni esecuzione.

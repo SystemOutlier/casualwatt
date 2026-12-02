@@ -313,6 +313,48 @@ def test_la_finestra_gpu_e_energia_divisa_per_durata(monkeypatch):
     assert reason == ""
 
 
+def test_settle_conserva_approximate_e_usa_lo_span_reale(monkeypatch):
+    """Il settling non promuove una coppia con deriva a contatore standard."""
+    mon = _FakeGpuMonitor()
+    samples = [
+        SystemSample(t=-1.0, wall=0.0, package_energy_j=0.0,
+                     cpu_busy_seconds=0.0, cpu_percent=0.0,
+                     gpu_power_w=10.0, gpu_energy_mj=0.0,
+                     gpu_energy_ts_ns=None),
+        SystemSample(t=11.0, wall=0.0, package_energy_j=0.0,
+                     cpu_busy_seconds=0.0, cpu_percent=0.0,
+                     gpu_power_w=10.0, gpu_energy_mj=120_000.0,
+                     gpu_energy_ts_ns=None),
+    ]
+    sess = _session(monkeypatch, mon, samples)
+
+    w, chain, reason = sess._gpu_power_window(0.0, 10.0)
+
+    assert w == pytest.approx(10.0)
+    assert chain == "nvml-energy-approximate"
+    assert "U_t=2.000000s" in reason
+
+
+def test_settle_non_integra_un_gap_oltre_il_limite(monkeypatch):
+    """Due campioni a dieci secondi non producono un integrale pieno da 100 W."""
+    mon = _FakeGpuMonitor(counter=False)
+    samples = [
+        SystemSample(t=0.0, wall=0.0, package_energy_j=0.0,
+                     cpu_busy_seconds=0.0, cpu_percent=0.0,
+                     gpu_power_w=100.0, gpu_energy_mj=None),
+        SystemSample(t=10.0, wall=0.0, package_energy_j=0.0,
+                     cpu_busy_seconds=0.0, cpu_percent=0.0,
+                     gpu_power_w=100.0, gpu_energy_mj=None),
+    ]
+    sess = _session(monkeypatch, mon, samples)
+
+    w, chain, reason = sess._gpu_power_window(0.0, 10.0)
+
+    assert w is None
+    assert chain == ""
+    assert reason
+
+
 # ----------------------------------------- dichiarazione nella riga (runner)
 def test_la_nota_non_sporca_gli_esiti_osservati():
     """``stable`` e ``None`` non aggiungono testo: la riga resta com'era."""

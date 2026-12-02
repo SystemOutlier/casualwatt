@@ -59,6 +59,7 @@ dev = [
 
 [project.scripts]
 casualwatt = "cwEnergyModular.main:main"
+casualwatt-correctness = "cwEnergyModular.correctness.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/SystemOutlier/casualwatt"

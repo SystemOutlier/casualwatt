@@ -29,7 +29,7 @@ from pathlib import Path
 
 import pytest
 
-from human_calibration_gate import (
+from cwEnergyModular.correctness import (
     CALIBRATION_THRESHOLD,
     MIN_ADMISSIBLE_FRACTION,
     MIN_DECIDED_ITEMS,

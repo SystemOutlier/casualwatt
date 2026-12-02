@@ -908,6 +908,7 @@ def run_unified_benchmark(
     run_id: Optional[str] = None,
     session_id: Optional[str] = None,
     skip_idle_calibration: bool = False,
+    calibration_mode: str = "standard",
     # --- Modalita' di Input Universale (sorgente dei test) -----------------
     test_mode: str = "default",        # 'csv'|'json'|'excel'|'parquet'|'yaml'|'hf'|'manual'|'default'
     csv_path: Optional[str] = None,    # dataset esterno (es. output MUDILab)
@@ -955,7 +956,13 @@ def run_unified_benchmark(
         "errors": 0,
         "cancelled": False,
         "csv_path": str(config.CSV_RESULTS_PATH),
+        "calibration_mode": calibration_mode,
     }
+    if calibration_mode not in config.IDLE_CALIBRATION_MODES:
+        summary["errors"] = 1
+        summary["error"] = f"modalita' di calibrazione non valida: {calibration_mode!r}"
+        log(summary["error"])
+        return summary
 
     # ---- sorgente dei test: ricevuta dALL'ESTERNO, mai hardcodata ---------
     try:
@@ -997,8 +1004,13 @@ def run_unified_benchmark(
     )
     total_tasks = len(prompts) * (len(local_models) + len(cloud_selection))
     # La durata dipende dai task caricati: prima del loader total_tasks non esiste.
-    log(f"Durata stimata: ~{int(total_tasks * 15 + 120)} s "
-        f"(calibrazione + {total_tasks} query)")
+    calibration_estimate_s = config.idle_calibration_estimate_s(
+        calibration_mode, config.IDLE_CALIBRATION_WINDOW_S)
+    log(
+        f"Durata indicativa: calibrazione CPU ~{calibration_estimate_s:.0f} s "
+        f"+ circa {int(total_tasks * 15)} s per {total_tasks} query; "
+        "settling e l'eventuale baseline GPU esclusi"
+    )
     done = 0
     records: List[Dict] = []
 
@@ -1035,13 +1047,31 @@ def run_unified_benchmark(
            else "non misurabile (nessun passo non nullo)"))
 
     # ---- 3. calibrazione idle ----------------------------------------------
-    if not skip_idle_calibration and SESSION.idle_power_w is None:
+    existing_calibration_mode = getattr(
+        SESSION, "idle_calibration_mode", None)
+    if existing_calibration_mode is None and SESSION.idle_provenance == "calibrated":
+        existing_calibration_mode = "standard"
+    calibration_needed = (
+        SESSION.idle_power_w is None
+        or (SESSION.idle_provenance == "calibrated"
+            and existing_calibration_mode != calibration_mode)
+    )
+    if not skip_idle_calibration and calibration_needed:
         try:
+            mode_spec = config.IDLE_CALIBRATION_MODES[calibration_mode]
+            estimated_s = config.idle_calibration_estimate_s(calibration_mode)
             log(
-                "Calibrazione idle in corso (>=30 s x 3 ripetizioni, mediana, "
-                "non generare carico)…"
+                f"Calibrazione idle {calibration_mode} in corso "
+                f"({mode_spec['repetitions']} finestre, circa "
+                f"{estimated_s:.0f} s per la sola CPU; CV massimo "
+                f"{mode_spec['cv_max_pct']}%; non generare carico)…"
             )
-            pw = SESSION.calibrate_idle()
+            if calibration_mode == "extended":
+                pw = SESSION.calibrate_idle(
+                    config.IDLE_CALIBRATION_WINDOW_S, extended=True)
+            else:
+                pw = SESSION.calibrate_idle(
+                    config.IDLE_CALIBRATION_WINDOW_S)
             reps = getattr(SESSION, "_idle_reps", []) or []
             n_samp = getattr(SESSION, "_idle_samples_count", None)
             log(
@@ -1271,6 +1301,16 @@ def run_unified_benchmark(
                     profile_attempted=profile_attempted)
                 _finalize_failed_attempt(rec, exc, evalres, local_j, 0.0, 0.0)
                 log(f"[ERRORE local] {model} | {pr['id']} | {type(exc).__name__}: {exc}")
+            _append_note(
+                rec,
+                f"baseline_calibration_mode={calibration_mode}; "
+                f"baseline_calibration_replicates="
+                f"{config.IDLE_CALIBRATION_MODES[calibration_mode]['repetitions']}; "
+                f"baseline_calibration_cv_max_pct="
+                f"{config.IDLE_CALIBRATION_MODES[calibration_mode]['cv_max_pct']}; "
+                f"baseline_calibration_window_s="
+                f"{config.idle_calibration_window_s(config.IDLE_CALIBRATION_WINDOW_S):g}",
+            )
             records.append(rec)
             done += 1
             progress(done, total_tasks)
@@ -1540,7 +1580,16 @@ def run_unified_benchmark(
             "electricity_maps_used": bool(os.getenv("ELECTRICITY_MAPS_API_TOKEN", "")),
             "records_written": len(records),
             "results_csv": str(config.CSV_RESULTS_PATH),
-            "notes": "cancelled" if summary["cancelled"] else "completed",
+            "notes": (
+                ("cancelled" if summary["cancelled"] else "completed")
+                + f"; baseline_calibration_mode={calibration_mode}; "
+                f"baseline_calibration_replicates="
+                f"{config.IDLE_CALIBRATION_MODES[calibration_mode]['repetitions']}; "
+                f"baseline_calibration_cv_max_pct="
+                f"{config.IDLE_CALIBRATION_MODES[calibration_mode]['cv_max_pct']}; "
+                f"baseline_calibration_window_s="
+                f"{config.idle_calibration_window_s(config.IDLE_CALIBRATION_WINDOW_S):g}"
+            ),
             # D1: perche' due run con keep_alive diverso non sono confrontabili
             "ollama_keep_alive": getattr(config, "OLLAMA_KEEP_ALIVE", "")
                                  or "non inviato (default Ollama)",

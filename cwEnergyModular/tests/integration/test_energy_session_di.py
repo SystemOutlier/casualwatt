@@ -739,7 +739,8 @@ class TestGpuMonitorInjection:
         result = session._gpu.available
         assert fake.call_log == ["available"]
         assert result == fake._available
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
+        assert session._gpu_sampler._monitor is fake
 
     def test_energy_counter_delega_al_monitor_iniettato(self):
         """energy_counter delega al monitor iniettato."""
@@ -748,16 +749,16 @@ class TestGpuMonitorInjection:
         result = session._gpu.energy_counter
         assert fake.call_log == ["energy_counter"]
         assert result == fake._energy_counter
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_backend_delega_al_monitor_iniettato(self):
         """backend delega al monitor iniettato."""
         fake = FakeGpuMonitor()
         session = EnergySession(gpu_monitor=fake)
         result = session._gpu.backend
-        assert fake.call_log == ["backend"]
+        assert fake.call_log == ["available", "backend"]
         assert result == fake._backend
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_index_delega_al_monitor_iniettato(self):
         """index delega al monitor iniettato."""
@@ -766,7 +767,7 @@ class TestGpuMonitorInjection:
         result = session._gpu.index
         assert fake.call_log == ["index"]
         assert result == fake._index
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_device_selection_delega_al_monitor_iniettato(self):
         """device_selection delega al monitor iniettato."""
@@ -775,7 +776,7 @@ class TestGpuMonitorInjection:
         result = session._gpu.device_selection
         assert fake.call_log == ["device_selection"]
         assert result == fake._device_selection
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_name_delega_al_monitor_iniettato(self):
         """name delega al monitor iniettato."""
@@ -784,7 +785,7 @@ class TestGpuMonitorInjection:
         result = session._gpu.name
         assert fake.call_log == ["name"]
         assert result == fake._name
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_error_delega_al_monitor_iniettato(self):
         """error delega al monitor iniettato."""
@@ -793,7 +794,7 @@ class TestGpuMonitorInjection:
         result = session._gpu.error
         assert fake.call_log == ["error"]
         assert result == fake._error
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_read_delega_al_monitor_iniettato(self):
         """read delega al monitor iniettato."""
@@ -802,7 +803,7 @@ class TestGpuMonitorInjection:
         result = session._gpu.read()
         assert fake.call_log == ["read"]
         assert result == (fake._power_w, fake._util_pct)
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_read_energy_delega_al_monitor_iniettato(self):
         """read_energy delega al monitor iniettato."""
@@ -811,7 +812,7 @@ class TestGpuMonitorInjection:
         result = session._gpu.read_energy()
         assert fake.call_log == ["read_energy"]
         assert result == (fake._energy_mj, fake._energy_ts)
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_shutdown_delega_al_monitor_iniettato(self):
         """shutdown delega al monitor iniettato."""
@@ -819,7 +820,7 @@ class TestGpuMonitorInjection:
         session = EnergySession(gpu_monitor=fake)
         session._gpu.shutdown()
         assert fake.call_log == ["shutdown"]
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_get_uuid_delega_al_monitor_iniettato(self):
         """get_uuid delega al monitor iniettato."""
@@ -828,7 +829,7 @@ class TestGpuMonitorInjection:
         result = session._gpu.get_uuid()
         assert fake.call_log == ["get_uuid"]
         assert result == fake._uuid
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_get_amd_uuid_delega_al_monitor_iniettato(self):
         """get_amd_uuid delega al monitor iniettato."""
@@ -837,7 +838,7 @@ class TestGpuMonitorInjection:
         result = session._gpu.get_amd_uuid()
         assert fake.call_log == ["get_amd_uuid"]
         assert result == fake._amd_uuid
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_get_bdf_delega_al_monitor_iniettato(self):
         """get_bdf delega al monitor iniettato."""
@@ -846,7 +847,7 @@ class TestGpuMonitorInjection:
         result = session._gpu.get_bdf()
         assert fake.call_log == ["get_bdf"]
         assert result == fake._bdf
-        assert session._gpu is fake
+        assert session._gpu._monitor is fake
 
     def test_default_mantiene_selezione_nvml_amdsmi_unavailable(self):
         """Il default di produzione mantiene la selezione NVML -> AMD SMI -> unavailable."""

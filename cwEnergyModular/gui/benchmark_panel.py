@@ -17,6 +17,7 @@ e "✕" per rimuovere. I test NON sono mai hardcodati nel framework.
 """
 from __future__ import annotations
 
+import math
 import queue
 import threading
 import time
@@ -40,6 +41,59 @@ FILE_FORMAT_EXTS = {
     "Parquet": [("Parquet", "*.parquet")],
     "YAML": [("YAML", "*.yaml *.yml")],
 }
+
+
+def _format_duration(seconds: float) -> str:
+    total = int(round(seconds))
+    minutes, remainder = divmod(total, 60)
+    if minutes:
+        return f"{minutes} min {remainder} s"
+    return f"{remainder} s"
+
+
+def _build_v4_runner_kwargs(
+        *, local_models, cloud_selection, prompts, max_invalidated_k,
+        substitution_seed, inter_run_spacing_s, warmup_convergent,
+        calibration_mode, temperature, timeout_s, on_log, stop_event) -> dict:
+    """Valida e prepara i parametri della campagna v4 prima di avviare il worker."""
+    if not local_models:
+        raise ValueError("Il runner v4 richiede almeno un modello locale.")
+    if cloud_selection:
+        raise ValueError(
+            "Il runner v4 non supporta modelli cloud: deselezionali prima "
+            "di avviare questa modalità.")
+    if not prompts:
+        raise ValueError("Il runner v4 richiede almeno un prompt.")
+    try:
+        spacing_s = float(inter_run_spacing_s)
+    except (TypeError, ValueError):
+        raise ValueError("L'intervallo tra richieste deve essere numerico.") from None
+    if not math.isfinite(spacing_s) or spacing_s < 0:
+        raise ValueError("L'intervallo tra richieste deve essere finito e >= 0.")
+
+    raw_k = "" if max_invalidated_k is None else str(max_invalidated_k).strip()
+    try:
+        k = int(raw_k) if raw_k else None
+    except (TypeError, ValueError):
+        raise ValueError("K deve essere un intero non negativo.") from None
+    seed = str(substitution_seed or "").strip() or None
+
+    import benchmark_v4
+
+    k, seed, _seed_provenance = benchmark_v4.resolve_emenda8_params(k, seed)
+    return {
+        "local_models": list(local_models),
+        "prompts": list(prompts),
+        "max_invalidated_blocks": k,
+        "substitution_seed": seed,
+        "inter_run_spacing_s": spacing_s,
+        "warmup_convergent": bool(warmup_convergent),
+        "calibration_mode": calibration_mode,
+        "temperature": float(temperature),
+        "timeout_s": float(timeout_s),
+        "on_log": on_log,
+        "stop_event": stop_event,
+    }
 
 
 def _gpu_idle_missing_message(gpu_mon) -> str:
@@ -87,6 +141,7 @@ class BenchmarkPanel(ttk.Frame):
         self._worker = None
         self._q: queue.Queue = queue.Queue()
         self._running = False
+        self._calibrating = False
 
         # sotto-pannello superiore: controlli di esecuzione
         # sotto-pannello inferiore: console log (regolabile col drag)
@@ -173,13 +228,109 @@ class BenchmarkPanel(ttk.Frame):
         self.idle_label = ttk.Entry(params, textvariable=self.var_idle, width=18, state="readonly")
         self.idle_label.grid(row=1, column=1, columnspan=2, padx=(2, 14), sticky="w")
 
+        import config
+
+        self.var_calibration_mode = tk.StringVar(value="standard")
+        self._calibration_mode_buttons = []
+        ttk.Label(params, text="Calibrazione baseline:").grid(
+            row=2, column=0, sticky="w")
+        for column, mode, description in (
+            (1, "standard", "Standard"),
+            (2, "extended", "Estesa"),
+        ):
+            estimate = _format_duration(
+                config.idle_calibration_estimate_s(
+                    mode, config.IDLE_CALIBRATION_WINDOW_S))
+            button = ttk.Radiobutton(
+                params,
+                text=(f"{description} ({config.IDLE_CALIBRATION_MODES[mode]['repetitions']} "
+                      f"finestre; circa {estimate}, CPU)"),
+                value=mode,
+                variable=self.var_calibration_mode,
+            )
+            button.grid(row=2, column=column, sticky="w", padx=(2, 14))
+            self._calibration_mode_buttons.append(button)
+
+        runner_box = ttk.LabelFrame(top, text="Runner e opzioni v4")
+        runner_box.pack(fill="x", padx=6, pady=(0, 4))
+        self.var_runner_mode = tk.StringVar(value="unified")
+        self._runner_mode_buttons = []
+        ttk.Label(runner_box, text="Modalità:").grid(
+            row=0, column=0, sticky="w", padx=4, pady=2)
+        for column, mode, label in (
+                (1, "unified", "Unificato (predefinito)"),
+                (2, "v4", "v4 (campagna a blocchi)")):
+            button = ttk.Radiobutton(
+                runner_box, text=label, value=mode,
+                variable=self.var_runner_mode,
+                command=self._sync_v4_control_states)
+            button.grid(row=0, column=column, sticky="w", padx=4, pady=2)
+            self._runner_mode_buttons.append(button)
+
+        ttk.Label(runner_box, text="Intervallo tra richieste (s):").grid(
+            row=1, column=0, sticky="w", padx=4, pady=2)
+        self.var_inter_run_spacing = tk.StringVar(value="0")
+        self.spin_inter_run_spacing = ttk.Spinbox(
+            runner_box, from_=0, to=3600, increment=0.5, width=8,
+            textvariable=self.var_inter_run_spacing)
+        self.spin_inter_run_spacing.grid(
+            row=1, column=1, sticky="w", padx=4, pady=2)
+        self.var_spacing_estimate = tk.StringVar(value="(+0,0 s per blocco)")
+        ttk.Label(runner_box, textvariable=self.var_spacing_estimate).grid(
+            row=1, column=2, sticky="w", padx=4, pady=2)
+        self.var_inter_run_spacing.trace_add(
+            "write", self._update_v4_spacing_estimate)
+        self.spin_inter_run_spacing.bind(
+            "<FocusOut>", self._update_v4_spacing_estimate)
+
+        self.var_warmup_convergent = tk.BooleanVar(value=False)
+        self.check_warmup_convergent = ttk.Checkbutton(
+            runner_box, text="Warm-up convergente",
+            variable=self.var_warmup_convergent)
+        self.check_warmup_convergent.grid(
+            row=2, column=0, sticky="w", padx=4, pady=2)
+        ttk.Label(
+            runner_box,
+            text=("(spento: 2 warm-up fissi; acceso: 2–10 inferenze per "
+                  "modello, durata variabile)"),
+        ).grid(row=2, column=1, columnspan=2, sticky="w", padx=4, pady=2)
+
+        ttk.Label(runner_box, text="K invalidazioni max per batch:").grid(
+            row=3, column=0, sticky="w", padx=4, pady=2)
+        self.var_v4_max_invalidated_k = tk.StringVar(value="")
+        self.entry_v4_max_invalidated_k = ttk.Entry(
+            runner_box, textvariable=self.var_v4_max_invalidated_k, width=10)
+        self.entry_v4_max_invalidated_k.grid(
+            row=3, column=1, sticky="w", padx=4, pady=2)
+        ttk.Label(runner_box, text="Seme sostituzione:").grid(
+            row=3, column=2, sticky="e", padx=(4, 0), pady=2)
+        self.var_v4_substitution_seed = tk.StringVar(value="")
+        self.entry_v4_substitution_seed = ttk.Entry(
+            runner_box, textvariable=self.var_v4_substitution_seed, width=20)
+        self.entry_v4_substitution_seed.grid(
+            row=3, column=3, sticky="w", padx=4, pady=2)
+        ttk.Label(
+            runner_box,
+            text=("v4 è solo locale e usa CSV separati; K e seme sono "
+                  "obbligatori se non configurati in config o nell'ambiente."),
+        ).grid(row=4, column=0, columnspan=4, sticky="w", padx=4, pady=2)
+        self._v4_option_widgets = [
+            self.spin_inter_run_spacing,
+            self.check_warmup_convergent,
+            self.entry_v4_max_invalidated_k,
+            self.entry_v4_substitution_seed,
+        ]
+        self._sync_v4_control_states()
+
         btns = ttk.Frame(top)
         btns.pack(fill="x", padx=6, pady=2)
         self.btn_start = ttk.Button(btns, text="Avvia benchmark", command=self.start)
         self.btn_start.pack(side="left", padx=2)
         self.btn_stop = ttk.Button(btns, text="Ferma benchmark", command=self.stop, state="disabled")
         self.btn_stop.pack(side="left", padx=2)
-        ttk.Button(btns, text="Calibra idle", command=self.calibrate_idle).pack(side="left", padx=8)
+        self.btn_calibrate = ttk.Button(
+            btns, text="Calibra idle", command=self.calibrate_idle)
+        self.btn_calibrate.pack(side="left", padx=8)
         # Pulsante di test rapido: salta la calibrazione empirica (~92 s) e
         # imposta un valore fisso dichiarato. Utile durante lo sviluppo per
         # iterare velocemente senza dover attendere le 3 finestre da 30 s.
@@ -530,6 +681,11 @@ class BenchmarkPanel(ttk.Frame):
                         f"{summary.get('errors', 0)} errori"
                         + (" (ANNULLATO)" if summary.get("cancelled") else "")
                     )
+                    for key, label in (
+                            ("results_csv", "Risultati v4"),
+                            ("block_summary_csv", "Riepilogo blocchi v4")):
+                        if summary.get(key):
+                            self.log(f"{label}: {summary[key]}")
         except queue.Empty:
             pass
         finally:
@@ -548,13 +704,45 @@ class BenchmarkPanel(ttk.Frame):
 
     def _set_running(self, running: bool):
         self._running = running
-        self.btn_start.config(state="normal" if not running else "disabled")
+        self.btn_start.config(
+            state="disabled" if running or self._calibrating else "normal")
         self.btn_stop.config(state="normal" if running else "disabled")
+        for button in self._calibration_mode_buttons:
+            button.config(state="disabled" if running or self._calibrating else "normal")
+        self.btn_calibrate.config(
+            state="disabled" if running or self._calibrating else "normal")
+        self._sync_v4_control_states()
+
+    def _sync_v4_control_states(self):
+        busy = self._running or self._calibrating
+        for button in self._runner_mode_buttons:
+            button.config(state="disabled" if busy else "normal")
+        enabled = self.var_runner_mode.get() == "v4" and not busy
+        for widget in self._v4_option_widgets:
+            widget.config(state="normal" if enabled else "disabled")
+
+    def _update_v4_spacing_estimate(self, *_event):
+        try:
+            spacing_s = float(self.var_inter_run_spacing.get())
+            if not math.isfinite(spacing_s) or spacing_s < 0:
+                raise ValueError
+            from benchmark_v4 import M_REQUESTS
+
+            gaps = max(int(M_REQUESTS) - 1, 0)
+            added_s = f"{gaps * spacing_s:.1f}".replace(".", ",")
+            self.var_spacing_estimate.set(
+                f"(+{added_s} s per blocco; {gaps} pause)")
+        except (TypeError, ValueError):
+            self.var_spacing_estimate.set("(intervallo non valido)")
+        except Exception:
+            self.var_spacing_estimate.set("(stima non disponibile)")
 
     # --------------------------------------------------------------- actions
     def start(self):
-        if self._running:
+        if self._running or self._calibrating:
             return
+        calibration_mode = self.var_calibration_mode.get()
+        runner_mode = self.var_runner_mode.get()
         local_models, cloud_sel = self.get_selections()
         if not local_models and not cloud_sel:
             self.log("Seleziona almeno un modello locale o cloud prima di avviare.")
@@ -588,6 +776,61 @@ class BenchmarkPanel(ttk.Frame):
                if n_gt else "-> accuratezza N/A: verranno salvate solo le metriche energetiche/di latenza")
         )
 
+        on_log = lambda m: self._q.put(("log", m))
+        try:
+            num_prompts = max(int(self.var_num_prompts.get()), 1)
+            temperature = float(self.var_temperature.get())
+            timeout_s = float(self.var_timeout.get())
+            if runner_mode == "v4":
+                import benchmark_v4
+
+                prompts = items[:num_prompts]
+                spacing_s = float(self.var_inter_run_spacing.get())
+                kwargs = _build_v4_runner_kwargs(
+                    local_models=local_models,
+                    cloud_selection=cloud_sel,
+                    prompts=prompts,
+                    max_invalidated_k=self.var_v4_max_invalidated_k.get(),
+                    substitution_seed=self.var_v4_substitution_seed.get(),
+                    inter_run_spacing_s=spacing_s,
+                    warmup_convergent=self.var_warmup_convergent.get(),
+                    calibration_mode=calibration_mode,
+                    temperature=temperature,
+                    timeout_s=timeout_s,
+                    on_log=on_log,
+                    stop_event=self._stop_event,
+                )
+                spacing_per_block = max(benchmark_v4.M_REQUESTS - 1, 0) * spacing_s
+                spacing_text = f"{spacing_per_block:.1f}".replace(".", ",")
+                self.log(
+                    f"Runner v4: {len(prompts)} prompt locali; "
+                    f"inter-run spacing {spacing_s:g} s "
+                    f"(+{spacing_text} s per blocco, senza pausa "
+                    "dopo l'ultima richiesta del blocco); "
+                    f"warm-up convergente={'attivo' if kwargs['warmup_convergent'] else 'non attivo'} "
+                    "(spento: 2 fissi; attivo: 2–10 per modello, durata variabile)."
+                )
+            elif runner_mode == "unified":
+                kwargs = dict(
+                    local_models=local_models,
+                    cloud_selection=cloud_sel,
+                    num_prompts=num_prompts,
+                    temperature=temperature,
+                    timeout_s=timeout_s,
+                    on_log=on_log,
+                    on_progress=lambda i, n: self._q.put(("progress", (i, n))),
+                    stop_event=self._stop_event,
+                    skip_idle_calibration=SESSION_has_idle(calibration_mode),
+                    calibration_mode=calibration_mode,
+                    **src_kwargs,
+                )
+            else:
+                raise ValueError(f"runner non riconosciuto: {runner_mode!r}")
+        except Exception as exc:
+            self.log(f"Impossibile avviare il benchmark: {type(exc).__name__}: {exc}")
+            self._ensure_poller()
+            return
+
         self._stop_event.clear()
         self.progress["value"] = 0
         self._set_running(True)
@@ -604,36 +847,34 @@ class BenchmarkPanel(ttk.Frame):
             "Il benchmark durerà alcuni minuti (calibrazione + query)."
         )
         self.log("=" * 70)
-
         self.log(
             f"Avvio benchmark — locali: {local_models or '-'} | "
             f"cloud: {[c['model'] for c in cloud_sel] or '-'} | "
-            f"sorgente: {src_kwargs['test_mode']} | "
+            f"runner: {runner_mode} | sorgente: {src_kwargs['test_mode']} | "
+            f"calibrazione baseline: {calibration_mode} | "
             f"prompt: {self.var_num_prompts.get()} T={self.var_temperature.get()} "
             f"timeout={self.var_timeout.get()}s"
         )
-        kwargs = dict(
-            local_models=local_models,
-            cloud_selection=cloud_sel,
-            num_prompts=int(self.var_num_prompts.get()),
-            temperature=float(self.var_temperature.get()),
-            timeout_s=float(self.var_timeout.get()),
-            on_log=lambda m: self._q.put(("log", m)),
-            on_progress=lambda i, n: self._q.put(("progress", (i, n))),
-            stop_event=self._stop_event,
-            skip_idle_calibration=SESSION_has_idle(),
-            **src_kwargs,
-        )
         self._worker = threading.Thread(
-            target=self._run_worker, kwargs=kwargs, daemon=True, name="cw-benchmark"
+            target=self._run_worker,
+            kwargs={"runner_mode": runner_mode, **kwargs},
+            daemon=True,
+            name=f"cw-benchmark-{runner_mode}",
         )
         self._worker.start()
 
-    def _run_worker(self, **kwargs):
+    def _run_worker(self, runner_mode="unified", **kwargs):
         try:
-            from benchmark_unified import run_unified_benchmark
+            if runner_mode == "v4":
+                from benchmark_v4 import run_v4_benchmark
 
-            summary = run_unified_benchmark(**kwargs)
+                summary = run_v4_benchmark(**kwargs)
+            elif runner_mode == "unified":
+                from benchmark_unified import run_unified_benchmark
+
+                summary = run_unified_benchmark(**kwargs)
+            else:
+                raise ValueError(f"runner non riconosciuto: {runner_mode!r}")
             self._q.put(("done", summary))
         except Exception as exc:  # doppia rete difensiva
             self._q.put(("log", f"ERRORE FATALE benchmark: {type(exc).__name__}: {exc}"))
@@ -674,6 +915,16 @@ class BenchmarkPanel(ttk.Frame):
 
     def calibrate_idle(self):
         from energy.energy_session import SESSION
+        import config
+
+        if self._running or self._calibrating:
+            return
+        self._calibrating = True
+        self._set_running(False)
+        calibration_mode = self.var_calibration_mode.get()
+        mode_spec = config.IDLE_CALIBRATION_MODES[calibration_mode]
+        estimated_s = config.idle_calibration_estimate_s(
+            calibration_mode, config.IDLE_CALIBRATION_WINDOW_S)
 
         def worker():
             was_running = SESSION.running
@@ -686,12 +937,14 @@ class BenchmarkPanel(ttk.Frame):
                 SESSION.on_progress = lambda m: self._q.put(("log", m))
                 self._q.put((
                     "log",
-                    "Calibrazione idle EMPIRICA: NON generare carico sul PC… "
-                    "(durata prevista: ~92 s = stabilizzazione + 3 finestre "
-                    "da 30 s; altri ~92 s se c'e' una GPU da calibrare; "
-                    "progressivo sotto)",
+                    f"Calibrazione idle {calibration_mode}: NON generare carico "
+                    f"sul PC… (circa {_format_duration(estimated_s)} per la CPU; "
+                    "eventuale baseline GPU eseguita separatamente; progressivo "
+                    "sotto)",
                 ))
-                pw = SESSION.calibrate_idle()
+                pw = SESSION.calibrate_idle(
+                    config.IDLE_CALIBRATION_WINDOW_S,
+                    extended=(calibration_mode == "extended"))
                 # FIX: il campo 'Potenza idle calibrata (W)' non si aggiornava
                 # perche' il poller della coda veniva fermato appena la
                 # calibrazione terminava prima che il messaggio ("idle", W)
@@ -718,7 +971,8 @@ class BenchmarkPanel(ttk.Frame):
                 self._q.put((
                     "log",
                     f"P_idle = {pw:.2f} W misurata a riposo "
-                    f"(mediana di 3 ripetizioni; contatore: "
+                    f"(mediana di {mode_spec['repetitions']} ripetizioni, "
+                    f"CV massimo {mode_spec['cv_max_pct']}%; contatore: "
                     f"{SESSION.source_method}){det}{camp_txt} — campo GUI aggiornato",
                 ))
                 # Baseline idle della GPU: la riga la legge
@@ -777,16 +1031,31 @@ class BenchmarkPanel(ttk.Frame):
             finally:
                 if not was_running:
                     SESSION.stop()
+                try:
+                    self.after(0, self._calibration_finished)
+                except Exception:
+                    self._calibrating = False
 
         t = threading.Thread(target=worker, daemon=True, name="cw-idle-calib")
         t.start()
         self._ensure_poller()
 
+    def _calibration_finished(self):
+        self._calibrating = False
+        self._set_running(False)
 
-def SESSION_has_idle() -> bool:
+
+def SESSION_has_idle(calibration_mode: str = "standard") -> bool:
     try:
         from energy.energy_session import SESSION
 
-        return SESSION.idle_power_w is not None
+        if SESSION.idle_power_w is None:
+            return False
+        if SESSION.idle_provenance == "manual_override":
+            return True
+        actual_mode = getattr(SESSION, "idle_calibration_mode", None)
+        if actual_mode is None and SESSION.idle_provenance == "calibrated":
+            actual_mode = "standard"
+        return actual_mode == calibration_mode
     except Exception:
         return False

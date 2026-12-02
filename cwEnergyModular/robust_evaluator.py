@@ -37,7 +37,10 @@ from dataclasses import asdict, dataclass, field
 from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
-from numeric_answers import extract_numeric_answer, parse_numeric_literal
+if __package__:
+    from .numeric_answers import extract_numeric_answer, parse_numeric_literal
+else:
+    from numeric_answers import extract_numeric_answer, parse_numeric_literal
 
 
 VERDICTS = ("correct", "incorrect", "indeterminate")

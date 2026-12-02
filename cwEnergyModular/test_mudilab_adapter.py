@@ -1,4 +1,4 @@
-from mudilab_adapter import evaluate_case, load_case
+from cwEnergyModular.correctness import evaluate_case, load_case
 
 
 def _case(task_type="cond_prob", expected_decision=""):

@@ -307,15 +307,11 @@ def test_percorso_misura_copre_runner_e_catena():
 # 5. pre-flight REALE del piano congelato della terza campagna
 # ---------------------------------------------------------------------------
 def test_preflight_reale_piano_terza_campagna(monkeypatch, tmp_path):
-    """Ancoraggio all'artefatto tracciato: il piano congelato
-    ``experiment_results/p44_gate_20261109/plan.json`` (commit f9bcb5916)
-    passa le QUATTRO guardie reali sull'albero corrente — data 20261109, 24
-    blocchi / 12 coppie, quorum derivato 8, quiete 3/600, SHA del runner
-    uguale a quello registrato, git_head dell'emenda antenato di HEAD con
-    percorso di misura invariato — e la verifica completa LO BLOCCA: il
-    piano precede i parametri di warm-up e della procedura di budget, che
-    il tool vuole dichiarati prima di misurare. Nessuna misura: sola
-    lettura. Il rifiuto e' l'esito atteso, non un difetto della guardia."""
+    """Il piano congelato resta intatto e la pre-verifica rifiuta l'archivio
+    storico che non conserva la caratterizzazione idle richiesta oggi. Lo
+    SHA-256 del runner diverge e Git rileva modifiche nel percorso di misura:
+    nessuna campagna puo' partire usando questo piano. La copia sintetica
+    sotto verifica separatamente il rifiuto dei parametri warm-up mancanti."""
     # I globali vanno impostati PRIMA delle guardie git reali, perche'
     # _git_percorso_misura_mutato esegue git con cwd=REPO_ROOT e
     # _sha256 legge benchmark_v4.py da MODULE_DIR. Un test precedente
@@ -334,39 +330,32 @@ def test_preflight_reale_piano_terza_campagna(monkeypatch, tmp_path):
     # la guardia reale verifica che sia antenato di HEAD (vedi sotto)
     assert piano["runner_sha256"] == \
         "de4cba7b8eb401d0318fe44e71f7ca9c54369d7903e778c95a9b493412bd151d"
-    # le guardie reali, senza fake: SHA del runner sul file vero e git vero
-    assert rg._sha256(REPO / "cwEnergyModular" / "benchmark_v4.py") == \
+    # Il piano e' congelato: non si riscrive il suo SHA per farlo coincidere
+    # col runner evoluto. La divergenza deve restare visibile e bloccante.
+    assert rg._sha256(REPO / "cwEnergyModular" / "benchmark_v4.py") != \
         piano["runner_sha256"]
-    # Le due asserzioni sotto aprono un processo git. Su questo host, dentro
-    # la cattura di pytest, la CreateProcess di Windows a volte non fa
-    # partire affatto il figlio (OSError errno 22 winerror 50, oppure errno 6
-    # winerror 6) e il fenomeno e' di SESSIONE, non di chiamata: misurato
-    # l'09-11-2026 in 10 tentativi consecutivi, o falliscono tutti o non ne
-    # fallisce nessuno, quindi un ritentare non c'entra niente. Nel frattempo
-    # git, invocato da terminale, risponde rc=0 che 498021d6 e' antenato di
-    # HEAD: il fatto ancorato e' vero, e' l'esecuzione dal processo figlio di
-    # pytest a non essere disponibile. Quando non lo e' si dichiara il salto
-    # con la sua ragione (stessa convenzione dei tre salti che chiedono un
-    # host Linux in tests/test_rapl.py); quando lo e', l'asserzione corre e
-    # coglie una storia riscritta o un piano di un altro repository.
+    # Le guardie git reali confermano che il commit del piano e' antenato e
+    # che il percorso di misura e' cambiato. Se git non e' eseguibile dal
+    # processo di test, la ragione viene dichiarata come skip; altrimenti
+    # entrambe le proprieta' sono verificate sul repository corrente.
     antenato, ragione = rg._git_antenato_con_ragione(piano["git_head"])
     if ragione.startswith("git non eseguibile"):
         pytest.skip(f"git non eseguibile dal processo di test: {ragione}")
     assert antenato is True
-    assert rg._git_percorso_misura_mutato(piano["git_head"]) is False
+    assert rg._git_percorso_misura_mutato(piano["git_head"]) is True
     # la verifica completa, sull'albero VERO: i globali sono gia' impostati
     # sopra, prima delle guardie git.
     monkeypatch.setattr(rg, "P44_DATE", "20261109")
     monkeypatch.setattr(rg, "N_COPPIE", 12)
     monkeypatch.setattr(rg, "N_BLOCCHI", 24)
     monkeypatch.setattr(rg, "SEED", piano["order_seed"])
+    monkeypatch.setattr(rg, "ARCHIVE_DIR", path.parent)
+    assert not (path.parent / "idle_characterization.json").exists()
+    with pytest.raises(SystemExit, match="idle_characterization.json assente"):
+        rg._verifica_piano()
 
-    # Il piano congelato del 20261109 contiene gia' i parametri di warm-up e
-    # budget: sulla copia sul disco la guardia passa. Qui si verifica invece
-    # che la guardia BLOCCA quando quei parametri mancano, costruendo un
-    # piano incompleto in tmp_path (il congelato non si tocca).
-    # Serve anche copiare idle_characterization.json perche' _verifica_piano
-    # ora verifica la catena di provenienza piano -> caratterizzazione idle.
+    # La copia sintetica supera la guardia di provenienza con una
+    # caratterizzazione minimale e si ferma sui parametri warm-up rimossi.
     incompleto = {k: v for k, v in piano.items()
                   if k not in ("warmup_tolerance_w", "warmup_cpu_max_pct",
                                "warmup_sustain_s", "warmup_cap_s",

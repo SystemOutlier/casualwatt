@@ -385,8 +385,32 @@ DEFAULT_NUM_PROMPTS = int(os.getenv("CW_NUM_PROMPTS", "3"))
 DEFAULT_TEMPERATURE = float(os.getenv("CW_TEMPERATURE", "0.2"))
 DEFAULT_TIMEOUT_S = float(os.getenv("CW_TIMEOUT_S", "60"))
 IDLE_CALIBRATION_SECONDS = float(os.getenv("CW_IDLE_CALIBRATION_SECONDS", "10"))
-# Calibrazione idle puramente empirica: finestra di riposo consigliata 10 s
-# (delta Joule reali del contatore package / durata). Configurabile via env.
+IDLE_CALIBRATION_WINDOW_S = 30.0
+# Modalita' di calibrazione package CPU: conteggio finestre e criterio CV.
+IDLE_CALIBRATION_MODES = {
+    "standard": {"repetitions": 3, "cv_max_pct": 10.0},
+    "extended": {"repetitions": 10, "cv_max_pct": 5.0},
+}
+IDLE_CALIBRATION_PREPARATION_S = 5.0
+
+
+def idle_calibration_window_s(requested_window_s=None) -> float:
+    """Durata effettiva richiesta a ogni finestra, incluso il floor d'ambiente."""
+    requested = float(requested_window_s or IDLE_CALIBRATION_WINDOW_S)
+    return max(requested, env_float("CW_IDLE_WINDOW_S", 30.0))
+
+
+def idle_calibration_estimate_s(mode: str, requested_window_s=None) -> float:
+    """Stima nominale della sola calibrazione CPU, senza settling o GPU."""
+    if mode not in IDLE_CALIBRATION_MODES:
+        raise ValueError(f"modalita' di calibrazione non valida: {mode!r}")
+    spec = IDLE_CALIBRATION_MODES[mode]
+    return (
+        IDLE_CALIBRATION_PREPARATION_S
+        + spec["repetitions"] * idle_calibration_window_s(requested_window_s)
+    )
+
+
 MONITOR_INTERVAL_S = 0.5  # frequenza campionamento energy tracker
 
 # ---------------------------------------------------------------------------

@@ -42,7 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest  # noqa: E402
 
-from tools import dump_tests_latex as gen  # noqa: E402
+from cwEnergyModular.tools import dump_tests_latex as gen  # noqa: E402
 
 
 # ------------------------------------------------------------------ forma

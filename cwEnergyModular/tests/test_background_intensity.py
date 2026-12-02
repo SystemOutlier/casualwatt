@@ -181,7 +181,7 @@ class TestWarmUpBackgroundControlled:
         import sys
         from types import ModuleType
         sys.modules["gate_uncertainty"] = ModuleType("gate_uncertainty")
-        from tools.run_gate_p44 import _stabilizza_post_carico
+        from cwEnergyModular.tools.run_gate_p44 import _stabilizza_post_carico
         return _stabilizza_post_carico
 
     def test_wu01_potenza_stabile_cpu_stabile(self):

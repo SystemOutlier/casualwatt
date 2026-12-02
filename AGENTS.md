@@ -265,6 +265,28 @@ Se un ancoraggio non torna, il file e' stantio: va corretto, non ignorato.
 
 **Riverifica del 13-11-2026**: l'albero è avanzato a `5a8cc07cd` (commit docs `VALUTAZIONE_CORRETTEZZA.md` dell'altra sessione). Suite: **1457 raccolti = 1453 passati + 5 saltati + 0 falliti** (3 RAPL, 1 `ecologits` assente, 1 guardia git non eseguibile). L'unico fallito precedente (`test_preflight_reale_piano_terza_campagna`) è ora verde: il commit `5a8cc07cd` ha reso il percorso di misura invariato rispetto al `git_head` del piano P4.4 (`e070a16db`), e la guardia `_git_percorso_misura_mutato` passa. `CSV_COLUMNS` su HEAD resta **174** nomi (le 8 colonne TTFT sono nel working tree non committato, portano lo schema a 182). `experiment_results/` tracciato: **275** file (radice 0 + sottocartelle incluse 4 campagne P4.4 + additivity + P2.9 + codecarbon). Script `.py` tracciati alla radice: **36**. `cwEnergyModular/tools/`: **18** file. Appendice D rigenerata: 1457 node id, copertura docstring 1445/1457.
 
+**Riverifica del 21-11-2026** (Fase 4 della modularizzazione, albero a
+`e5cb622f1`): il motore energetico e' separato in due layer —
+`energy/acquisition.py` (acquisizione: canali, contatori, campioni, monitor GPU)
+e `energy/calculation.py` (calcolo: `LocalEnergyResult` e
+`CasualWattLocalEnergyProfiler`, con la logica scientifica identica all'originale
+recuperato da `aa41ad643` e conservato in `energy/local_energy.py.orig`).
+`calculation.py` non parla piu' con il singleton `SESSION` ma con il protocollo
+`AcquisitionProvider` (`core/contracts/acquisition.py`), adattato da
+`_EnergySessionAsProvider`; `energy/energy_session.py` e `energy/local_energy.py`
+restano thin re-export di `acquisition` per compatibilita'. Suite: **2069 raccolti
+= 2064 passati + 1 fallito + 4 saltati** (3 RAPL, 1 `ecologits` assente). Il
+fallito e' `test_preflight_reale_piano_terza_campagna`, che confronta lo SHA-256
+di `benchmark_v4.py` con quello del piano congelato
+`experiment_results/p44_gate_20261109/plan.json`: la Fase 4 ha aggiornato gli
+import del runner, quindi la guardia dichiara il percorso di misura mutato —
+funziona come progettato, e il piano non si riscrive a mano. L'equivalenza
+numerica fra vecchia e nuova implementazione e' verificata su **8 scenari** e
+**520 campi** con **0 differenze** (note di riga incluse). Il delta dai **1457**
+del 13-11 e' **+612** node id, entrati con il lavoro delle sessioni precedenti
+(`warmup_convergent` e i tre file di test corrispondenti, fra gli altri): non e'
+stato prodotto da questa migrazione, che non aggiunge ne' rimuove test.
+
 Fonti primarie, in ordine di autorita':
 
 1. `experiment_results/protocollo_v4_20261024.md` — decisioni congelate P1-P4,
@@ -707,11 +729,20 @@ stanno solo le regole che un agente puo' violare senza accorgersene.
 ## Comandi di verifica
 
 ```
-pytest cwEnergyModular          # 1457 raccolti: 1453 passati, 5 saltati, 0 falliti
-                                # (13-11, albero a 5a8cc07cd; 3 RAPL, 1 ecologits,
-                                # 1 guardia git non eseguibile; eseguito 1458 per
-                                # lo skip di modulo). Precedente 13-11 (albero a
-                                # 91e856185): 1437 passati, 4 saltati, 1 fallito
+py -3.15 -m pytest cwEnergyModular -q # 2234 passati, 4 saltati, 0 falliti
+                                     # verificato il 2026-12-02 sul worktree aggiornato.
+                                     # Fotografia storica del 21-11, albero a e5cb622f1:
+                                     # 2069 raccolti, 2064 passati, 1 fallito, 4 saltati.
+                                     # Il fallito era test_preflight_reale_piano_terza_campagna:
+                                     # la guardia P4.4 confrontava lo SHA-256 di
+                                     # benchmark_v4.py col piano congelato
+                                     # p44_gate_20261109/plan.json dopo la modularizzazione.
+                                     # Il test e' stato riallineato al rifiuto fail-closed;
+                                     # il piano non si riscrive a mano.
+                                # Precedente 13-11 (albero a 5a8cc07cd): 1457
+                                # raccolti, 1453 passati, 5 saltati, 0 falliti.
+                                # Precedente ancora 13-11 (albero a 91e856185):
+                                # 1437 passati, 4 saltati, 1 fallito
                                 # (test_preflight_reale_piano_terza_campagna) —
                                 # la guardia `_git_percorso_misura_mutato`
                                 # rilevava mutazione del percorso di misura
@@ -785,6 +816,19 @@ controllo segue un run.
   PawnIO: sonda del driver e del modulo, unita' derivata, fallback dichiarato di
   EMI), `energy/energy_session.py` (canali, integrazione di
   finestra, interpolazione ai bordi), `energy/local_energy.py` (campi per riga),
+  Dal 21-11-2026 i due ultimi moduli sono thin re-export di
+  `energy/acquisition.py`, che porta il layer di acquisizione (canali,
+  contatori, campioni `SystemSample`, monitor GPU, `EnergySession` e
+  l'adapter `_EnergySessionAsProvider`), mentre il calcolo sta in
+  `energy/calculation.py` (`LocalEnergyResult` e
+  `CasualWattLocalEnergyProfiler`, con la logica scientifica identica
+  all'originale recuperato da `aa41ad643` e conservato in
+  `energy/local_energy.py.orig`). `calculation.py` non parla piu' con il
+  singleton `SESSION` ma con il protocollo `AcquisitionProvider`
+  (`core/contracts/acquisition.py`), adattato da `_EnergySessionAsProvider`:
+  e' una separazione architetturale, non una revisione di metodo, e non tocca
+  lo schema CSV. L'equivalenza numerica e' verificata su 8 scenari e 520 campi
+  con 0 differenze.
   `casualwatt_csv_export.py` (`CSV_COLUMNS`, righe 17-204 — 174 nomi;
   `BLOCK_SUMMARY_COLUMNS`, 212-227 — **36** nomi; `POINT_SUMMARY_COLUMNS`,
   229-237 — **19** nomi;

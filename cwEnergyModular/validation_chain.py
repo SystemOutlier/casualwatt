@@ -304,6 +304,10 @@ def background_monitor(
     Non sostituisce baseline_stability() (che valuta la qualità statistica
     della baseline): i due anelli sono complementari.
 
+    Accetta sia i verdetti grezzi storici ("stable", "unstable", "insufficient_data")
+    sia i token canonici BACKGROUND_* ("background_unstable", "background_insufficient",
+    "stable") per retrocompatibilità con gli artefatti storici.
+
     Restituisce:
         - None: l'anello passa (background stabile o monitoraggio non attivo)
         - BACKGROUND_LOCAL_UNSTABLE: instabilità nel singolo blocco
@@ -314,31 +318,54 @@ def background_monitor(
     instabile localmente è più grave di una deriva globale graduale.
     Se entrambi sono None, il monitoraggio non era attivo: l'anello passa.
     """
+    # Normalizza i verdetti in ingresso (retrocompatibilità)
+    def _normalize(v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        # Token canonici già normalizzati
+        if v in ("background_unstable", "background_insufficient", "stable"):
+            return v
+        # Verdetti grezzi storici
+        if v == "unstable":
+            return "background_unstable"
+        if v == "insufficient_data":
+            return "background_insufficient"
+        if v == "stable":
+            return "stable"
+        raise ValueError(
+            f"verdict={v!r} non riconosciuto. "
+            f"Vocabolario ammesso: stable, unstable, insufficient_data, "
+            f"background_unstable, background_insufficient."
+        )
+
+    local_verdict = _normalize(local_verdict)
+    global_verdict = _normalize(global_verdict)
+
     # Locale ha la precedenza: un blocco instabile localmente è più grave
     if local_verdict is not None:
-        if local_verdict == "unstable":
+        if local_verdict == "background_unstable":
             return BACKGROUND_LOCAL_UNSTABLE
-        if local_verdict == "insufficient_data":
+        if local_verdict == "background_insufficient":
             return BACKGROUND_INSUFFICIENT
         if local_verdict == "stable":
             pass  # passa, controlla globale
         else:
             raise ValueError(
-                f"local_verdict={local_verdict!r} non riconosciuto. "
-                f"Vocabolario chiuso: stable, unstable, insufficient_data."
+                f"local_verdict={local_verdict!r} non riconosciuto dopo normalizzazione. "
+                f"Valori attesi: stable, background_unstable, background_insufficient."
             )
     # Globale: deriva rispetto al riferimento iniziale
     if global_verdict is not None:
-        if global_verdict == "unstable":
+        if global_verdict == "background_unstable":
             return BACKGROUND_GLOBAL_UNSTABLE
-        if global_verdict == "insufficient_data":
+        if global_verdict == "background_insufficient":
             return BACKGROUND_INSUFFICIENT
         if global_verdict == "stable":
             pass  # passa
         else:
             raise ValueError(
-                f"global_verdict={global_verdict!r} non riconosciuto. "
-                f"Vocabolario chiuso: stable, unstable, insufficient_data."
+                f"global_verdict={global_verdict!r} non riconosciuto dopo normalizzazione. "
+                f"Valori attesi: stable, background_unstable, background_insufficient."
             )
     return None
 

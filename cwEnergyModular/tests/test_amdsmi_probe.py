@@ -9,9 +9,7 @@ import sys
 import types
 import pytest
 
-sys.path.insert(0, "C:\\Users\\Massimo\\Documents\\CasualWatt\\CWProject\\cwEnergyModular")
-
-from tools.amdsmi_probe import _probe_amd_backend, _probe_nvml_precedence  # noqa: E402
+from cwEnergyModular.tools.amdsmi_probe import _probe_amd_backend, _probe_nvml_precedence
 
 
 def _fake_amdsmi(monkeypatch, *, accumulator=1_000_000, resolution=1.0,

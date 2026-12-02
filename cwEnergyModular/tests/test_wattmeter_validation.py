@@ -15,7 +15,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from tools.wattmeter_validation import (
+from cwEnergyModular.tools.wattmeter_validation import (
     PASS_LEVEL_W,
     CADENCE_TOL,
     EMI_TICK_S,
@@ -68,7 +68,7 @@ def test_soglie_congelate_non_modificabili():
     assert MIN_WINDOW_S == 300.0
 
 
-@patch("tools.wattmeter_validation.serial.Serial")
+@patch("cwEnergyModular.tools.wattmeter_validation.serial.Serial")
 def test_scpi_wattmeter_apre_e_chiude(mock_serial):
     """SCPIWattmeter apre connessione, identifica modello, chiude."""
     mock_conn = MagicMock()
@@ -91,7 +91,7 @@ def test_scpi_wattmeter_apre_e_chiude(mock_serial):
     mock_conn.close.assert_called_once()
 
 
-@patch("tools.wattmeter_validation.serial.Serial")
+@patch("cwEnergyModular.tools.wattmeter_validation.serial.Serial")
 def test_scpi_wattmeter_comando_alternativo_se_primo_fallisce(mock_serial):
     """Se MEAS:POW? fallisce, prova MEAS:POW:AC?."""
     mock_conn = MagicMock()
@@ -112,8 +112,8 @@ def test_scpi_wattmeter_comando_alternativo_se_primo_fallisce(mock_serial):
     assert power == 150.0
 
 
-@patch("tools.wattmeter_validation.EMICounterBackend")
-@patch("tools.wattmeter_validation.SCPIWattmeter")
+@patch("cwEnergyModular.tools.wattmeter_validation.EMICounterBackend")
+@patch("cwEnergyModular.tools.wattmeter_validation.SCPIWattmeter")
 def test_run_validation_emi_non_disponibile_fallisce(mock_wm_class, mock_emi_class):
     """Se EMI non disponibile, validazione fallisce con verdetto chiaro."""
     mock_wm = MagicMock()
@@ -130,8 +130,8 @@ def test_run_validation_emi_non_disponibile_fallisce(mock_wm_class, mock_emi_cla
     mock_wm.close.assert_called_once()
 
 
-@patch("tools.wattmeter_validation.EMICounterBackend")
-@patch("tools.wattmeter_validation.SCPIWattmeter")
+@patch("cwEnergyModular.tools.wattmeter_validation.EMICounterBackend")
+@patch("cwEnergyModular.tools.wattmeter_validation.SCPIWattmeter")
 def test_run_validation_wattmetro_non_apribile_fallisce(mock_wm_class, mock_emi_class):
     """Se wattmetro non apribile, validazione fallisce."""
     mock_wm = MagicMock()

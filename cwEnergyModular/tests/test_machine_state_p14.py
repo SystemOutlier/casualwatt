@@ -436,7 +436,10 @@ def test_il_runner_attraversa_i_tre_punti_e_li_dichiara_nel_metadata(monkeypatch
     assert "P1.4 top-5 prima" in notes
     assert "P1.4 top-5 dopo" in notes
     assert "background_load=False" in notes
-    assert f"tre finestre consecutive da {v4.IDLE_WINDOW_S:.0f} s" in notes
+    assert (
+        f"mode=standard, 3 finestre consecutive da "
+        f"{v4.IDLE_WINDOW_S:.0f} s"
+    ) in notes
 
 
 def test_lo_stato_del_modello_e_per_modello_e_una_volta_sola(monkeypatch):

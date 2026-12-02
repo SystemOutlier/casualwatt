@@ -37,7 +37,10 @@ import pytest  # noqa: E402
 from casualwatt_csv_export import (  # noqa: E402
     CSV_COLUMNS, ensure_header, export_results_csv,
 )
-from energy.energy_session import EnergySession, SystemSample  # noqa: E402
+from energy.energy_session import (  # noqa: E402
+    EnergySession, SystemSample, _DefaultEnergyCounter,
+    _EnergySessionAsProvider,
+)
 from energy.local_energy import CasualWattLocalEnergyProfiler  # noqa: E402
 
 T0 = 1000.0
@@ -51,6 +54,13 @@ def _session(src, samples=None):
     sess._samples = list(samples or [])
     sess._igpu_none_reason = None
     return sess
+
+
+def _wrapped_source(src):
+    """Wrapper di produzione senza inizializzare backend o hardware."""
+    wrapper = object.__new__(_DefaultEnergyCounter)
+    wrapper._source = src
+    return wrapper
 
 
 class _SoloSorgente:
@@ -147,6 +157,89 @@ def test_rapl_grezzi_in_microjoule_unwrapped():
     assert prov["raw_end"] == pytest.approx(3_000_000)
     assert prov["sampling_interval_observed_s"] == pytest.approx(1.0)
     assert "6.8.0" in prov["backend_version"]
+
+
+# --------------------------------------------- wrapper di produzione
+def test_wrapper_default_emi_svolge_la_sorgente_concreta(monkeypatch):
+    """Il wrapper EMI restituisce gli stessi sei campi della sorgente diretta."""
+    from test_emi_backend import _make_source
+
+    src, _ = _make_source(monkeypatch)
+    with src._emi_lock:
+        src._emi_samples = [
+            (1000.0, 0.0, 0),
+            (1002.0, 3.6, 1_000_000),
+            (1004.0, 7.2, 2_000_000),
+        ]
+    expected = _session(src).window_counter_provenance(1001.0, 1004.0)
+    prov = _session(_wrapped_source(src)).window_counter_provenance(1001.0, 1004.0)
+
+    assert prov == expected
+    assert set(prov) == {
+        "raw_start", "raw_end", "raw_unit", "domain",
+        "sampling_interval_observed_s", "backend_version",
+    }
+    assert prov["raw_start"] == pytest.approx(500_000)
+    assert prov["raw_end"] == pytest.approx(2_000_000)
+    assert prov["raw_unit"] == "pWh" and prov["domain"] == "PKG"
+    assert prov["sampling_interval_observed_s"] == pytest.approx(2.0)
+    assert prov["backend_version"].startswith("emi-reader/2")
+
+
+def test_wrapper_default_pawnio_svolge_la_sorgente_concreta(monkeypatch):
+    """Il wrapper PawnIO conserva conteggi, quantum e versione senza accessi mancanti."""
+    from test_pawnio_selezione import FakePawnio, QUANTUM, _seed, _source
+
+    src = _source(monkeypatch, emi=False, pawnio=FakePawnio())
+    _seed(src, [(1000.0, 0.0, 1000.0), (1002.0, 0.2, 4276.8),
+                (1004.0, 0.4, 7553.6)])
+    expected = _session(src).window_counter_provenance(1000.0, 1004.0)
+    prov = _session(_wrapped_source(src)).window_counter_provenance(1000.0, 1004.0)
+
+    assert prov == expected
+    assert prov["raw_start"] == pytest.approx(1000.0)
+    assert prov["raw_end"] == pytest.approx(7553.6)
+    assert prov["raw_unit"].startswith("counts")
+    assert f"{QUANTUM:.9g}" in prov["raw_unit"]
+    assert prov["domain"] == "PKG"
+    assert prov["sampling_interval_observed_s"] == pytest.approx(2.0)
+    assert "pawnio" in prov["backend_version"]
+    assert "2.0.0" in prov["backend_version"]
+
+
+def test_wrapper_default_rapl_attraverso_il_provider():
+    """Il provider raggiunge la sorgente RAPL dentro al wrapper e ne copia i grezzi."""
+    src = _SoloSorgente("rapl", "linux-rapl (kernel 6.8.0)")
+    samples = [
+        SystemSample(t=T0 + i, wall=0.0, package_energy_j=1.0 + i,
+                     cpu_busy_seconds=1.0 * i, cpu_percent=0.0)
+        for i in range(3)
+    ]
+    expected = _session(src, samples).window_counter_provenance(T0, T0 + 2.0)
+    sess = _session(_wrapped_source(src), samples)
+    provider = _EnergySessionAsProvider(lambda: sess)
+    prov = provider.window_counter_provenance(T0, T0 + 2.0)
+
+    assert prov == expected
+    assert prov["raw_unit"] == "uJ (unwrapped)"
+    assert prov["raw_start"] == pytest.approx(1_000_000)
+    assert prov["raw_end"] == pytest.approx(3_000_000)
+    assert prov["domain"] == "PKG"
+    assert prov["sampling_interval_observed_s"] == pytest.approx(1.0)
+    assert "6.8.0" in prov["backend_version"]
+
+
+def test_wrapper_default_unavailable_conserva_i_campi_vuoti():
+    """Senza contatore il wrapper non inventa grezzi e conserva la versione vuota."""
+    src = _SoloSorgente("unavailable", "")
+    expected = {
+        "raw_start": None, "raw_end": None, "raw_unit": "", "domain": "",
+        "sampling_interval_observed_s": None, "backend_version": "",
+    }
+
+    assert _session(src).window_counter_provenance(T0, T0 + 1.0) == expected
+    assert _session(_wrapped_source(src)).window_counter_provenance(
+        T0, T0 + 1.0) == expected
 
 
 # ------------------------------------------------------------- wiring

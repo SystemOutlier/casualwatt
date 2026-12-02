@@ -194,6 +194,7 @@ class TestCalibrateIdleUnstable:
         assert session.baseline_stats is not None
         assert session.baseline_stats.window_count == 10
         assert session.baseline_stats.cv_pct < 5.0
+        assert session.idle_calibration_mode == "extended"
 
 
 class TestCalibrateIdleEffectiveDurations:
@@ -256,5 +257,6 @@ class TestCalibrateIdleEffectiveDurations:
         assert session.baseline_stats is not None
         # idle_power_w = mediana([98.0, 100.0, 102.0]) = 100.0W
         assert session.idle_power_w == pytest.approx(100.0, abs=0.1)
+        assert session.idle_calibration_mode == "standard"
         # La media delle potenze calcolate con dt effettivi
         assert session.baseline_stats.power_mean_w == pytest.approx(100.0, abs=0.1)
