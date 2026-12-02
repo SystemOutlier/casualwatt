@@ -197,10 +197,14 @@ riparati automaticamente. Dettagli:
 
 ### Fase 4 — Validazione metrologica e provider aggiuntivi
 
-**Stato:** da pianificare dopo la vertical slice EMI.
+**Stato:** supporto software iniziale implementato; prova fisica e provider
+aggiuntivi ancora aperti.
 
-1. Caratterizzare EMI contro riferimento indipendente sullo stesso boundary:
-   risoluzione, intervallo, lag, identità, reset, bias, ripetibilità e incertezza.
+1. [~] Aggiungere il confronto descrittivo di intervalli su boundary comune,
+   con differenza firmata, offset temporale e propagazione esplicita
+   dell’incertezza; nessuna soglia decisionale. La caratterizzazione EMI contro
+   riferimento indipendente (risoluzione, intervallo, lag, identità, reset,
+   bias, ripetibilità e incertezza) richiede ancora un wattmetro indipendente.
 2. Aggiungere RAPL Linux con test di contratto e matrice delle zone incluse.
 3. Aggiungere provider GPU solo con identità dispositivo e boundary non
    sovrapposti; mantenere distinte energia a contatore e integrazione di potenza.
@@ -208,6 +212,7 @@ riparati automaticamente. Dettagli:
 
 **Gate:** report per hardware/provider e protocollo; nessuna affermazione di
 accuratezza universale da una singola macchina o dai soli test software.
+Dettagli del comparatore software: `SOURCE_VALIDATION_V2.md`.
 
 ### Fase 5 — Valutazione workload e reporting
 
