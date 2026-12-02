@@ -30,10 +30,11 @@ def rows():
 
 class PairedStatisticsTests(unittest.TestCase):
     def compare(self, observations=None, **kwargs):
+        options = {"resamples": 500, "seed": 19}
+        options.update(kwargs)
         return compare_paired_candidates(
             rows() if observations is None else observations,
-            candidate_id="model-a", reference_id="model-b",
-            resamples=500, seed=19, **kwargs,
+            candidate_id="model-a", reference_id="model-b", **options,
         )
 
     def test_paired_results_include_accuracy_coverage_and_energy(self):
