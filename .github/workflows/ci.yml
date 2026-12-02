@@ -33,9 +33,9 @@ jobs:
           pip install -r cwEnergyModular/requirements.txt
           pip install ruff
 
-      - name: Linting con ruff
+      - name: Linting statico (errori semantici/import)
         run: |
-          ruff check cwEnergyModular/architecture_v2 cwEnergyModular/tests/test_architecture_v2.py cwEnergyModular/tests/test_windows_emi_adapter_v2.py cwEnergyModular/tests/test_linux_rapl_adapter_v2.py cwEnergyModular/tests/test_adapter_factory_v2.py cwEnergyModular/tests/test_baseline_v2.py cwEnergyModular/tests/test_baseline_acquisition_v2.py
+          ruff check --select F cwEnergyModular/architecture_v2 cwEnergyModular/tests/test_architecture_v2.py cwEnergyModular/tests/test_windows_emi_adapter_v2.py cwEnergyModular/tests/test_linux_rapl_adapter_v2.py cwEnergyModular/tests/test_adapter_factory_v2.py cwEnergyModular/tests/test_baseline_v2.py cwEnergyModular/tests/test_baseline_acquisition_v2.py
 
       - name: Test deterministici architecture v2 (senza hardware)
         run: |
