@@ -113,9 +113,11 @@ modifiche non supportate. Non modificare la logica scientifica in questa fase.
    misura tramite `BaselineSessionEvidence`, invece di collocarla in `metadata`.
 2. [x] Conservare campioni grezzi, diagnostica del collector e analisi derivata;
    `MeasurementResult.as_dict()` li serializza separatamente.
-3. Definire stati ed esiti quando falliscono pre-acquisition, lettura contatore,
-   workload, post-acquisition o observer; non perdere una finestra già acquisita
-   e non restituire `complete` se la baseline manca o è instabile.
+3. [~] Definire stati ed esiti quando falliscono pre-acquisition, lettura
+   contatore, workload, post-acquisition o observer. Il collector ora restituisce
+   `failed` con causa e campioni parziali; il workflow omette l’analisi e il
+   servizio non ripiega su un’altra baseline quando la sessione esplicita fallisce.
+   Restano da coprire lettura del contatore principale, observer e workload.
 4. Specificare se `BaselineProvider` rimane per baseline già persistite, se è
    sostituito dal workflow per la misura session-matched, o se entrambi i modi
    sono supportati con provenienza distinta.
