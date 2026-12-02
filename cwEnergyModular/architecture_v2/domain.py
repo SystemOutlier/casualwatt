@@ -100,6 +100,79 @@ class BaselineSnapshot:
             raise ValueError("baseline identity fields are required")
 
 @dataclass(frozen=True, slots=True)
+class BaselineSample:
+    monotonic_s: float
+    power_w: float
+    def __post_init__(self):
+        object.__setattr__(self, "monotonic_s", finite(self.monotonic_s, "monotonic_s"))
+        power = finite(self.power_w, "power_w")
+        if power < 0: raise ValueError("power_w must be non-negative")
+        object.__setattr__(self, "power_w", power)
+
+@dataclass(frozen=True, slots=True)
+class BaselineWindowEvidence:
+    window_id: str
+    start_monotonic_s: float
+    end_monotonic_s: float
+    acquisition_status: str
+    samples: tuple[BaselineSample, ...]
+    tail_cv_percent: float | None = None
+    reasons: tuple[str, ...] = ()
+    def __post_init__(self):
+        if not self.window_id.strip() or not self.acquisition_status.strip():
+            raise ValueError("window_id and acquisition_status are required")
+        start = finite(self.start_monotonic_s, "start_monotonic_s")
+        end = finite(self.end_monotonic_s, "end_monotonic_s")
+        if end <= start: raise ValueError("window bounds must be ordered")
+        if not self.samples: raise ValueError("baseline window evidence needs at least one sample")
+        if any(s.monotonic_s < start or s.monotonic_s > end for s in self.samples):
+            raise ValueError("baseline sample lies outside window bounds")
+        if any(b.monotonic_s <= a.monotonic_s for a, b in zip(self.samples, self.samples[1:])):
+            raise ValueError("baseline sample timestamps must be strictly increasing")
+        object.__setattr__(self, "start_monotonic_s", start)
+        object.__setattr__(self, "end_monotonic_s", end)
+        if self.tail_cv_percent is not None:
+            cv = finite(self.tail_cv_percent, "tail_cv_percent")
+            if cv < 0: raise ValueError("tail_cv_percent must be non-negative")
+            object.__setattr__(self, "tail_cv_percent", cv)
+
+@dataclass(frozen=True, slots=True)
+class BaselineAnalysisEvidence:
+    pre_median_w: float | None
+    post_median_w: float | None
+    pre_cv_percent: float | None
+    post_cv_percent: float | None
+    pre_post_drift_percent: float | None
+    estimator_standard_error_w: float | None
+    reasons: tuple[str, ...] = ()
+    def __post_init__(self):
+        for name in ("pre_median_w", "post_median_w", "pre_cv_percent", "post_cv_percent",
+                     "pre_post_drift_percent", "estimator_standard_error_w"):
+            value = getattr(self, name)
+            if value is not None:
+                value = finite(value, name)
+                if name != "pre_median_w" and name != "post_median_w" and value < 0:
+                    raise ValueError(f"{name} must be non-negative")
+                if name in ("pre_median_w", "post_median_w") and value < 0:
+                    raise ValueError(f"{name} must be non-negative")
+                object.__setattr__(self, name, value)
+
+@dataclass(frozen=True, slots=True)
+class BaselineSessionEvidence:
+    session_id: str
+    profile_id: str
+    pre_window: BaselineWindowEvidence
+    post_window: BaselineWindowEvidence
+    analysis: BaselineAnalysisEvidence
+    def __post_init__(self):
+        if not self.session_id.strip() or not self.profile_id.strip():
+            raise ValueError("baseline session_id and profile_id are required")
+        if self.pre_window.window_id == self.post_window.window_id:
+            raise ValueError("baseline pre and post windows need distinct IDs")
+        if self.post_window.start_monotonic_s < self.pre_window.end_monotonic_s:
+            raise ValueError("baseline post window overlaps pre window")
+
+@dataclass(frozen=True, slots=True)
 class WorkloadUsage:
     workload_cpu_s: float | None
     system_busy_cpu_s: float | None
@@ -142,6 +215,7 @@ class MeasurementResult:
     reasons: tuple[str, ...] = ()
     workload_error: str | None = None
     metadata: Mapping[str, Any] = field(default_factory=dict)
+    baseline_session: BaselineSessionEvidence | None = None
     def as_dict(self) -> dict[str, Any]:
         def q(x):
             if x is None: return None
@@ -150,6 +224,26 @@ class MeasurementResult:
         interval = None if self.interval is None else {
             "start_monotonic_s": self.interval.start_monotonic_s,
             "end_monotonic_s": self.interval.end_monotonic_s, "duration_s": self.interval.duration_s}
+        def baseline_window(x):
+            if x is None: return None
+            return {"window_id": x.window_id, "start_monotonic_s": x.start_monotonic_s,
+                    "end_monotonic_s": x.end_monotonic_s, "acquisition_status": x.acquisition_status,
+                    "tail_cv_percent": x.tail_cv_percent,
+                    "samples": [{"monotonic_s": s.monotonic_s, "power_w": s.power_w} for s in x.samples],
+                    "reasons": list(x.reasons)}
+        baseline_session = None
+        if self.baseline_session is not None:
+            b = self.baseline_session
+            a = b.analysis
+            baseline_session = {
+                "session_id": b.session_id, "profile_id": b.profile_id,
+                "pre_window": baseline_window(b.pre_window), "post_window": baseline_window(b.post_window),
+                "analysis": {"pre_median_w": a.pre_median_w, "post_median_w": a.post_median_w,
+                    "pre_cv_percent": a.pre_cv_percent, "post_cv_percent": a.post_cv_percent,
+                    "pre_post_drift_percent": a.pre_post_drift_percent,
+                    "estimator_standard_error_w": a.estimator_standard_error_w,
+                    "reasons": list(a.reasons)},
+            }
         return {
             "result_id": self.result_id, "status": self.status.value, "interval": interval,
             "gross_energy": q(self.gross_energy), "baseline_energy": q(self.baseline_energy),
@@ -172,4 +266,5 @@ class MeasurementResult:
                 "workload_cpu_s": self.workload_usage.workload_cpu_s,
                 "system_busy_cpu_s": self.workload_usage.system_busy_cpu_s,
                 "process_identity": self.workload_usage.process_identity, "provenance": self.workload_usage.provenance},
+            "baseline_session": baseline_session,
             "reasons": list(self.reasons), "workload_error": self.workload_error, "metadata": dict(self.metadata)}

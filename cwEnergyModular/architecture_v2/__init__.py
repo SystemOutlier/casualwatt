@@ -15,14 +15,16 @@ from .baseline_session import (
     BaselineSessionResult, BaselineSessionState, BaselineSessionWorkflow,
 )
 from .domain import (
-    Attribution, BaselineSnapshot, EnergyKind, EnergyQuantity, EnergyReading,
+    Attribution, BaselineAnalysisEvidence, BaselineSample, BaselineSessionEvidence,
+    BaselineSnapshot, BaselineWindowEvidence, EnergyKind, EnergyQuantity, EnergyReading,
     MeasurementResult, MeasurementStatus, TimeInterval, WorkloadUsage,
 )
 from .ports import BaselineProvider, Clock, EnergySource, WorkloadObserver
 from .service import MeasurementRequest, MeasurementService
 
 __all__ = [
-    "Attribution", "BaselineSnapshot", "EnergyKind", "EnergyQuantity",
+    "Attribution", "BaselineSnapshot", "BaselineSample", "BaselineWindowEvidence",
+    "BaselineAnalysisEvidence", "BaselineSessionEvidence", "EnergyKind", "EnergyQuantity",
     "EnergyReading", "MeasurementResult", "MeasurementStatus", "TimeInterval",
     "WorkloadUsage", "BaselineProvider", "Clock", "EnergySource",
     "WorkloadObserver", "MeasurementRequest", "MeasurementService",

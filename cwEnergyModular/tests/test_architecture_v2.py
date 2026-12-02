@@ -22,13 +22,14 @@ class BaselineWorkflow:
     def begin(self): self.events.append("pre")
     def finish(self):
         self.events.append("post")
-        window = SimpleNamespace(
-            window_id="baseline-window", start_monotonic_s=0.0, end_monotonic_s=1.0,
-            observations=(SimpleNamespace(monotonic_s=0.5, power_w=10.0),),
-        )
-        acquisition = SimpleNamespace(
-            window=window, acquisition_status="locally_stable", tail_cv_percent=0.0, reasons=(),
-        )
+        def acquisition(window_id, start, end):
+            window = SimpleNamespace(
+                window_id=window_id, start_monotonic_s=start, end_monotonic_s=end,
+                observations=(SimpleNamespace(monotonic_s=(start + end) / 2, power_w=10.0),),
+            )
+            return SimpleNamespace(
+                window=window, acquisition_status="locally_stable", tail_cv_percent=0.0, reasons=(),
+            )
         analysis = SimpleNamespace(
             snapshot=self.snapshot, pre_median_w=10.0, post_median_w=10.0,
             pre_cv_percent=0.0, post_cv_percent=0.0, pre_post_drift_percent=0.0,
@@ -36,7 +37,9 @@ class BaselineWorkflow:
         )
         return SimpleNamespace(
             session_id=self.session_id, profile_id="profile-session",
-            pre_acquisition=acquisition, post_acquisition=acquisition, analysis=analysis,
+            pre_acquisition=acquisition("session-1:pre", 0.0, 1.0),
+            post_acquisition=acquisition("session-1:post", 1.0, 2.0),
+            analysis=analysis,
         )
 def reading(value, timestamp, counter="pkg0"):
     return EnergyReading(value, timestamp, "emi-counter", "cpu_package", counter, uncertainty_j=0.1)
@@ -109,7 +112,12 @@ class MeasurementServiceTests(unittest.TestCase):
         self.assertEqual(events, ["pre", "workload", "post"])
         self.assertEqual(result.baseline, b)
         self.assertEqual(result.incremental_energy.joules, 30)
-        self.assertEqual(result.metadata["baseline_session"]["pre_window"]["samples"][0]["power_w"], 10.0)
+        self.assertEqual(result.baseline_session.pre_window.samples[0].power_w, 10.0)
+        self.assertNotIn("baseline_session", result.metadata)
+        self.assertEqual(
+            result.as_dict()["baseline_session"]["pre_window"]["samples"][0]["power_w"],
+            10.0,
+        )
     def test_session_workflow_unstable_snapshot_is_not_used(self):
         events = []
         b = BaselineSnapshot(10, "emi-counter", "cpu_package", "session-1", "profile-session", stability="unstable")
@@ -121,6 +129,17 @@ class MeasurementServiceTests(unittest.TestCase):
         self.assertIsNone(result.baseline_energy)
         self.assertIsNone(result.incremental_energy)
         self.assertIn("baseline_not_stable", result.reasons)
+        self.assertEqual(result.baseline_session.analysis.reasons, ())
+    def test_invalid_counter_still_retains_baseline_session_evidence(self):
+        events = []
+        b = BaselineSnapshot(10, "emi-counter", "cpu_package", "session-1", "profile-session", stability="stable")
+        result = self.make_service([reading(100, 1, "counter-a"), reading(160, 4, "counter-b")]).execute(
+            self.request(), lambda: events.append("workload"),
+            baseline_session=BaselineWorkflow(b, events),
+        )
+        self.assertEqual(result.status, MeasurementStatus.INVALID)
+        self.assertEqual(result.baseline_session.pre_window.window_id, "session-1:pre")
+        self.assertIsNotNone(result.as_dict()["baseline_session"])
     def test_session_workflow_identity_must_match_request(self):
         events = []
         b = BaselineSnapshot(10, "emi-counter", "cpu_package", "other-session", "profile-session", stability="stable")
@@ -129,6 +148,13 @@ class MeasurementServiceTests(unittest.TestCase):
                 self.request(), lambda: None, baseline_session=BaselineWorkflow(b, events),
             )
         self.assertEqual(events, [])
+    def test_baseline_window_evidence_rejects_out_of_window_sample(self):
+        from cwEnergyModular.architecture_v2 import BaselineSample, BaselineWindowEvidence
+        with self.assertRaises(ValueError):
+            BaselineWindowEvidence(
+                "pre", 1.0, 3.0, "locally_stable",
+                (BaselineSample(3.1, 10.0),),
+            )
     def test_domain_rejects_nonfinite_and_negative_uncertainty(self):
         with self.assertRaises(ValueError): EnergyReading(float("nan"), 1, "m", "d", "c")
         with self.assertRaises(ValueError): BaselineSnapshot(1, "m", "d", "s", "p", uncertainty_w=-1)
