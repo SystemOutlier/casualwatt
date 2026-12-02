@@ -11,6 +11,9 @@ from .baseline import (
     BaselineAnalysis, BaselineProtocolConfig, BaselineWindow,
     PowerObservation, SessionBaselineAnalyzer,
 )
+from .baseline_session import (
+    BaselineSessionResult, BaselineSessionState, BaselineSessionWorkflow,
+)
 from .domain import (
     Attribution, BaselineSnapshot, EnergyKind, EnergyQuantity, EnergyReading,
     MeasurementResult, MeasurementStatus, TimeInterval, WorkloadUsage,
@@ -27,6 +30,7 @@ __all__ = [
     "PowerObservation", "SessionBaselineAnalyzer",
     "AdaptiveBaselineWindowCollector", "AdaptiveWindowConfig",
     "CumulativeCounterPowerSampler", "WindowAcquisition",
+    "BaselineSessionResult", "BaselineSessionState", "BaselineSessionWorkflow",
     "EnergySourceUnavailable", "LinuxRAPLEnergySource",
     "UnsupportedEnergyPlatform", "WindowsEMIEnergySource",
     "create_energy_source",
