@@ -1,5 +1,6 @@
 """Deterministic tests for the v2 domain/application slice; no hardware required."""
 import unittest
+from types import SimpleNamespace
 from cwEnergyModular.architecture_v2 import (
     BaselineSnapshot, EnergyKind, EnergyReading, MeasurementRequest,
     MeasurementService, MeasurementStatus, WorkloadUsage,
@@ -14,6 +15,29 @@ class Observer:
     def __init__(self, usage): self.usage = usage
     def begin(self, workload_id): return {"workload_id": workload_id}
     def finish(self, observation): return self.usage
+class BaselineWorkflow:
+    def __init__(self, snapshot, events):
+        self.session_id, self.method, self.domain = snapshot.session_id, "emi-counter", "cpu_package"
+        self.snapshot, self.events = snapshot, events
+    def begin(self): self.events.append("pre")
+    def finish(self):
+        self.events.append("post")
+        window = SimpleNamespace(
+            window_id="baseline-window", start_monotonic_s=0.0, end_monotonic_s=1.0,
+            observations=(SimpleNamespace(monotonic_s=0.5, power_w=10.0),),
+        )
+        acquisition = SimpleNamespace(
+            window=window, acquisition_status="locally_stable", tail_cv_percent=0.0, reasons=(),
+        )
+        analysis = SimpleNamespace(
+            snapshot=self.snapshot, pre_median_w=10.0, post_median_w=10.0,
+            pre_cv_percent=0.0, post_cv_percent=0.0, pre_post_drift_percent=0.0,
+            estimator_standard_error_w=0.0, reasons=(),
+        )
+        return SimpleNamespace(
+            session_id=self.session_id, profile_id="profile-session",
+            pre_acquisition=acquisition, post_acquisition=acquisition, analysis=analysis,
+        )
 def reading(value, timestamp, counter="pkg0"):
     return EnergyReading(value, timestamp, "emi-counter", "cpu_package", counter, uncertainty_j=0.1)
 class MeasurementServiceTests(unittest.TestCase):
@@ -74,6 +98,37 @@ class MeasurementServiceTests(unittest.TestCase):
         r = self.make_service([reading(0, 1), reading(10, 2)], b).execute(self.request(), lambda: None)
         self.assertIsNone(r.incremental_energy)
         self.assertIn("baseline_not_stable", r.reasons)
+    def test_session_workflow_brackets_workload_and_stable_snapshot_is_used(self):
+        events = []
+        b = BaselineSnapshot(10, "emi-counter", "cpu_package", "session-1", "profile-session", stability="stable")
+        service = self.make_service([reading(100, 1), reading(160, 4)])
+        result = service.execute(
+            self.request(), lambda: events.append("workload"),
+            baseline_session=BaselineWorkflow(b, events),
+        )
+        self.assertEqual(events, ["pre", "workload", "post"])
+        self.assertEqual(result.baseline, b)
+        self.assertEqual(result.incremental_energy.joules, 30)
+        self.assertEqual(result.metadata["baseline_session"]["pre_window"]["samples"][0]["power_w"], 10.0)
+    def test_session_workflow_unstable_snapshot_is_not_used(self):
+        events = []
+        b = BaselineSnapshot(10, "emi-counter", "cpu_package", "session-1", "profile-session", stability="unstable")
+        result = self.make_service([reading(100, 1), reading(160, 4)]).execute(
+            self.request(), lambda: events.append("workload"),
+            baseline_session=BaselineWorkflow(b, events),
+        )
+        self.assertEqual(result.status, MeasurementStatus.INCOMPLETE)
+        self.assertIsNone(result.baseline_energy)
+        self.assertIsNone(result.incremental_energy)
+        self.assertIn("baseline_not_stable", result.reasons)
+    def test_session_workflow_identity_must_match_request(self):
+        events = []
+        b = BaselineSnapshot(10, "emi-counter", "cpu_package", "other-session", "profile-session", stability="stable")
+        with self.assertRaises(ValueError):
+            self.make_service([reading(100, 1), reading(160, 4)]).execute(
+                self.request(), lambda: None, baseline_session=BaselineWorkflow(b, events),
+            )
+        self.assertEqual(events, [])
     def test_domain_rejects_nonfinite_and_negative_uncertainty(self):
         with self.assertRaises(ValueError): EnergyReading(float("nan"), 1, "m", "d", "c")
         with self.assertRaises(ValueError): BaselineSnapshot(1, "m", "d", "s", "p", uncertainty_w=-1)

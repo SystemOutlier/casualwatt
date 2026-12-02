@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from math import hypot
 from typing import Callable
 from uuid import uuid4
+from .baseline_session import BaselineSessionWorkflow
 from .domain import Attribution, EnergyKind, EnergyQuantity, MeasurementResult, MeasurementStatus, TimeInterval
 from .ports import BaselineProvider, EnergySource, WorkloadObserver
 
@@ -27,7 +28,21 @@ class MeasurementService:
     def __init__(self, source: EnergySource, baselines: BaselineProvider, observer: WorkloadObserver):
         self._source, self._baselines, self._observer = source, baselines, observer
 
-    def execute(self, request: MeasurementRequest, workload: Callable[[], object]) -> MeasurementResult:
+    def execute(
+        self,
+        request: MeasurementRequest,
+        workload: Callable[[], object],
+        *,
+        baseline_session: BaselineSessionWorkflow | None = None,
+    ) -> MeasurementResult:
+        if baseline_session is not None and (
+            baseline_session.session_id != request.session_id
+            or baseline_session.method != request.method
+            or baseline_session.domain != request.domain
+        ):
+            raise ValueError("baseline session does not match measurement session/method/domain")
+        if baseline_session is not None:
+            baseline_session.begin()
         observation = self._observer.begin(request.workload_id)
         start = self._source.read()
         if (start.method, start.domain) != (request.method, request.domain):
@@ -39,19 +54,27 @@ class MeasurementService:
             workload_error = f"{type(exc).__name__}: {exc}"
         end = self._source.read()
         usage = self._observer.finish(observation)
+        baseline_session_result = baseline_session.finish() if baseline_session is not None else None
         result_id, reasons = request.result_id or str(uuid4()), []
+        metadata = dict(request.metadata or {})
+        if baseline_session_result is not None:
+            metadata["baseline_session"] = self._serialize_baseline_session(baseline_session_result)
         identity_ok = start.counter_id == end.counter_id and start.method == end.method and start.domain == end.domain
         monotonic_ok = end.value_j >= start.value_j and end.monotonic_s > start.monotonic_s
         if not identity_ok or not monotonic_ok:
             if not identity_ok: reasons.append("counter_identity_changed")
             if not monotonic_ok: reasons.append("counter_reset_or_nonmonotonic")
             return MeasurementResult(result_id, None, MeasurementStatus.INVALID, None, None, None,
-                None, None, start, end, usage, tuple(reasons), workload_error, request.metadata or {})
+                None, None, start, end, usage, tuple(reasons), workload_error, metadata)
         interval = TimeInterval(start.monotonic_s, end.monotonic_s)
         gross_u = hypot(start.uncertainty_j, end.uncertainty_j) if start.uncertainty_j is not None and end.uncertainty_j is not None else None
         gross = EnergyQuantity(end.value_j-start.value_j, EnergyKind.MEASURED, start.method, start.domain,
                                gross_u, ("counter_start", "counter_end"))
-        baseline = self._baselines.current(session_id=request.session_id, method=start.method, domain=start.domain)
+        baseline = (
+            baseline_session_result.analysis.snapshot
+            if baseline_session_result is not None
+            else self._baselines.current(session_id=request.session_id, method=start.method, domain=start.domain)
+        )
         if baseline is not None and (
             baseline.method != start.method or baseline.domain != start.domain or baseline.session_id != request.session_id
         ):
@@ -80,7 +103,42 @@ class MeasurementService:
         status = MeasurementStatus.WORKLOAD_FAILED if workload_error else (
             MeasurementStatus.COMPLETE if baseline is not None else MeasurementStatus.INCOMPLETE)
         return MeasurementResult(result_id, interval, status, gross, baseline_energy, incremental,
-            attribution, baseline, start, end, usage, tuple(reasons), workload_error, request.metadata or {})
+            attribution, baseline, start, end, usage, tuple(reasons), workload_error, metadata)
+
+    @classmethod
+    def _serialize_baseline_session(cls, result):
+        analysis = result.analysis
+        return {
+            "session_id": result.session_id,
+            "profile_id": result.profile_id,
+            "pre_window": cls._serialize_acquisition(result.pre_acquisition),
+            "post_window": cls._serialize_acquisition(result.post_acquisition),
+            "analysis": {
+                "pre_median_w": analysis.pre_median_w,
+                "post_median_w": analysis.post_median_w,
+                "pre_cv_percent": analysis.pre_cv_percent,
+                "post_cv_percent": analysis.post_cv_percent,
+                "pre_post_drift_percent": analysis.pre_post_drift_percent,
+                "estimator_standard_error_w": analysis.estimator_standard_error_w,
+                "reasons": list(analysis.reasons),
+            },
+        }
+
+    @staticmethod
+    def _serialize_acquisition(acquisition):
+        window = acquisition.window
+        return {
+            "window_id": window.window_id,
+            "start_monotonic_s": window.start_monotonic_s,
+            "end_monotonic_s": window.end_monotonic_s,
+            "acquisition_status": acquisition.acquisition_status,
+            "tail_cv_percent": acquisition.tail_cv_percent,
+            "samples": [
+                {"monotonic_s": item.monotonic_s, "power_w": item.power_w}
+                for item in window.observations
+            ],
+            "reasons": list(acquisition.reasons),
+        }
 
     @staticmethod
     def _attribute(incremental, usage, reasons):
