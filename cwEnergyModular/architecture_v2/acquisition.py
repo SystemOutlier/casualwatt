@@ -54,7 +54,12 @@ class WindowAcquisition:
 
 
 class AdaptiveBaselineWindowCollector:
-    """Collect until local tail stability or the configured hard time limit."""
+    """Collect until local tail stability or the configured hard time limit.
+
+    sample_interval_s is a target period between sample timestamps. Time spent
+    inside the sampler is included; the collector sleeps only the remaining
+    period, avoiding systematic period inflation from IO latency.
+    """
 
     def __init__(
         self,
@@ -75,6 +80,7 @@ class AdaptiveBaselineWindowCollector:
         observations: list[PowerObservation] = []
         tail_cv: float | None = None
         stable_tail = False
+        status = "max_duration_reached"
 
         while True:
             power = float(self._sampler())
@@ -97,15 +103,15 @@ class AdaptiveBaselineWindowCollector:
                 status = "locally_stable"
                 break
             if elapsed >= cfg.max_duration_s:
-                status = "max_duration_reached"
                 break
 
             remaining = cfg.max_duration_s - elapsed
-            self._sleep(min(cfg.sample_interval_s, remaining))
+            period_remaining = cfg.sample_interval_s - (self._clock() - sampled_at)
+            delay = min(max(0.0, period_remaining), remaining)
+            if delay > 0:
+                self._sleep(delay)
 
         ended = observations[-1].monotonic_s
-        # The sample sequence itself defines the observed bounds; guarantee a
-        # positive interval for the first instantaneous sample via one clock read.
         if ended <= started:
             ended = self._clock()
         if ended <= started:
