@@ -6,7 +6,7 @@ from enum import StrEnum
 import math
 from typing import Any, Iterable
 
-from .domain import MeasurementResult
+from .domain import MeasurementResult, MeasurementStatus
 
 
 class EvaluationOutcome(StrEnum):
@@ -170,7 +170,13 @@ def summarize_evaluations(
     quantities = []
     for row in included:
         measurement = measurement_by_workload.get((row.run_id, row.workload_id))
-        quantity = getattr(measurement, energy_basis, None) if measurement is not None else None
+        # Partial/invalid records may retain diagnostic energy, but must not
+        # silently enter benchmark cost aggregates as if the run were complete.
+        quantity = (
+            getattr(measurement, energy_basis, None)
+            if measurement is not None and measurement.status is MeasurementStatus.COMPLETE
+            else None
+        )
         quantities.append(quantity)
     available = tuple(quantity for quantity in quantities if quantity is not None)
     identities = {(quantity.method, quantity.domain) for quantity in available}
