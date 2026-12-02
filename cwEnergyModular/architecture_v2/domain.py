@@ -112,8 +112,8 @@ class BaselineSample:
 @dataclass(frozen=True, slots=True)
 class BaselineWindowEvidence:
     window_id: str
-    start_monotonic_s: float
-    end_monotonic_s: float
+    start_monotonic_s: float | None
+    end_monotonic_s: float | None
     acquisition_status: str
     samples: tuple[BaselineSample, ...]
     tail_cv_percent: float | None = None
@@ -121,16 +121,25 @@ class BaselineWindowEvidence:
     def __post_init__(self):
         if not self.window_id.strip() or not self.acquisition_status.strip():
             raise ValueError("window_id and acquisition_status are required")
-        start = finite(self.start_monotonic_s, "start_monotonic_s")
-        end = finite(self.end_monotonic_s, "end_monotonic_s")
-        if end <= start: raise ValueError("window bounds must be ordered")
-        if not self.samples: raise ValueError("baseline window evidence needs at least one sample")
-        if any(s.monotonic_s < start or s.monotonic_s > end for s in self.samples):
-            raise ValueError("baseline sample lies outside window bounds")
+        if (self.start_monotonic_s is None) != (self.end_monotonic_s is None):
+            raise ValueError("window bounds must both be present or both absent")
+        if self.start_monotonic_s is None:
+            if self.acquisition_status != "failed" or self.samples:
+                raise ValueError("missing window bounds are allowed only for a sampleless failure")
+        else:
+            start = finite(self.start_monotonic_s, "start_monotonic_s")
+            end = finite(self.end_monotonic_s, "end_monotonic_s")
+            if end < start:
+                raise ValueError("window bounds must be ordered around samples")
+            if any(s.monotonic_s < start or s.monotonic_s > end for s in self.samples):
+                raise ValueError("baseline sample lies outside window bounds")
         if any(b.monotonic_s <= a.monotonic_s for a, b in zip(self.samples, self.samples[1:])):
             raise ValueError("baseline sample timestamps must be strictly increasing")
-        object.__setattr__(self, "start_monotonic_s", start)
-        object.__setattr__(self, "end_monotonic_s", end)
+        if not self.samples and self.acquisition_status != "failed":
+            raise ValueError("empty window evidence requires failed acquisition status")
+        if self.start_monotonic_s is not None:
+            object.__setattr__(self, "start_monotonic_s", start)
+            object.__setattr__(self, "end_monotonic_s", end)
         if self.tail_cv_percent is not None:
             cv = finite(self.tail_cv_percent, "tail_cv_percent")
             if cv < 0: raise ValueError("tail_cv_percent must be non-negative")
@@ -163,13 +172,15 @@ class BaselineSessionEvidence:
     profile_id: str
     pre_window: BaselineWindowEvidence
     post_window: BaselineWindowEvidence
-    analysis: BaselineAnalysisEvidence
+    analysis: BaselineAnalysisEvidence | None
     def __post_init__(self):
         if not self.session_id.strip() or not self.profile_id.strip():
             raise ValueError("baseline session_id and profile_id are required")
         if self.pre_window.window_id == self.post_window.window_id:
             raise ValueError("baseline pre and post windows need distinct IDs")
-        if self.post_window.start_monotonic_s < self.pre_window.end_monotonic_s:
+        if (self.pre_window.end_monotonic_s is not None
+                and self.post_window.start_monotonic_s is not None
+                and self.post_window.start_monotonic_s < self.pre_window.end_monotonic_s):
             raise ValueError("baseline post window overlaps pre window")
 
 @dataclass(frozen=True, slots=True)
@@ -238,7 +249,7 @@ class MeasurementResult:
             baseline_session = {
                 "session_id": b.session_id, "profile_id": b.profile_id,
                 "pre_window": baseline_window(b.pre_window), "post_window": baseline_window(b.post_window),
-                "analysis": {"pre_median_w": a.pre_median_w, "post_median_w": a.post_median_w,
+                "analysis": None if a is None else {"pre_median_w": a.pre_median_w, "post_median_w": a.post_median_w,
                     "pre_cv_percent": a.pre_cv_percent, "post_cv_percent": a.post_cv_percent,
                     "pre_post_drift_percent": a.pre_post_drift_percent,
                     "estimator_standard_error_w": a.estimator_standard_error_w,

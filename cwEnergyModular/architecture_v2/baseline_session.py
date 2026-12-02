@@ -25,7 +25,7 @@ class BaselineSessionResult:
     profile_id: str
     pre_acquisition: WindowAcquisition
     post_acquisition: WindowAcquisition
-    analysis: BaselineAnalysis
+    analysis: BaselineAnalysis | None
 
 
 class BaselineSessionWorkflow:
@@ -69,16 +69,19 @@ class BaselineSessionWorkflow:
             raise RuntimeError(f"finish() invalid in state {self._state.value}")
         post = self._collector.collect(window_id=f"{self.session_id}:post")
         pre = self._pre.window
-        if post.window.start_monotonic_s < pre.end_monotonic_s:
-            raise ValueError("post-workload baseline window overlaps pre-window")
-        analysis = self._analyzer.analyze(
-            pre=pre,
-            post=post.window,
-            method=self.method,
-            domain=self.domain,
-            session_id=self.session_id,
-            profile_id=self.profile_id,
-        )
+        analysis = None
+        if pre is not None and post.window is not None:
+            if post.window.start_monotonic_s < pre.end_monotonic_s:
+                raise ValueError("post-workload baseline window overlaps pre-window")
+            if self._pre.acquisition_status != "failed" and post.acquisition_status != "failed":
+                analysis = self._analyzer.analyze(
+                    pre=pre,
+                    post=post.window,
+                    method=self.method,
+                    domain=self.domain,
+                    session_id=self.session_id,
+                    profile_id=self.profile_id,
+                )
         self._state = BaselineSessionState.COMPLETE
         return BaselineSessionResult(
             session_id=self.session_id,

@@ -52,6 +52,46 @@ def make_workflow(clock):
 
 
 class BaselineSessionWorkflowTests(unittest.TestCase):
+    def test_failed_windows_are_retained_without_baseline_analysis(self):
+        clock = VirtualClock()
+
+        samples = iter([10.0])
+
+        def disconnected_counter():
+            try:
+                return next(samples)
+            except StopIteration:
+                raise OSError("counter disconnected")
+
+        collector = AdaptiveBaselineWindowCollector(
+            disconnected_counter,
+            AdaptiveWindowConfig(
+                min_duration_s=3.0, max_duration_s=6.0,
+                sample_interval_s=1.0, min_samples=4,
+                stability_tail_samples=3, max_tail_cv_percent=1.0,
+            ),
+            clock=clock.clock, sleeper=clock.sleep,
+        )
+        workflow = BaselineSessionWorkflow(
+            session_id="run-failed", profile_id="cpu-idle-v1",
+            method="test-counter", domain="cpu_package", collector=collector,
+            analyzer=SessionBaselineAnalyzer(BaselineProtocolConfig(
+                protocol_version="session-baseline-v2",
+                min_samples_per_window=4, min_window_duration_s=3.0,
+                max_cv_percent=2.0, max_pre_post_drift_percent=5.0,
+                relative_drift_floor_w=1.0,
+            )),
+        )
+        pre = workflow.begin()
+        self.assertEqual(pre.acquisition_status, "failed")
+        clock.sleep(1.0)
+        result = workflow.finish()
+        self.assertEqual(result.post_acquisition.acquisition_status, "failed")
+        self.assertIsNone(result.analysis)
+        self.assertEqual(result.pre_acquisition.failure, "OSError: counter disconnected")
+        self.assertEqual(result.post_acquisition.failure, "OSError: counter disconnected")
+        self.assertEqual(tuple(x.power_w for x in result.pre_acquisition.observations), (10.0,))
+
     def test_pre_workload_then_post_workload_produces_stable_snapshot(self):
         clock = VirtualClock()
         workflow = make_workflow(clock)

@@ -133,8 +133,45 @@ class AdaptiveCollectorTests(unittest.TestCase):
         timer = FakeTime()
         collector = AdaptiveBaselineWindowCollector(
             lambda: float("nan"), self.config(), clock=timer.clock, sleeper=timer.sleep)
-        with self.assertRaises(ValueError):
-            collector.collect(window_id="bad")
+        result = collector.collect(window_id="bad")
+        self.assertEqual(result.acquisition_status, "failed")
+        self.assertEqual(result.samples, 0)
+        self.assertIn("finite non-negative", result.failure)
+
+    def test_sampler_failure_preserves_partial_observations(self):
+        timer = FakeTime()
+        samples = iter([12.0, 13.0])
+
+        def sampler():
+            try:
+                return next(samples)
+            except StopIteration:
+                raise OSError("counter disconnected")
+
+        result = AdaptiveBaselineWindowCollector(
+            sampler, self.config(), clock=timer.clock, sleeper=timer.sleep,
+        ).collect(window_id="partial")
+        self.assertEqual(result.acquisition_status, "failed")
+        self.assertEqual(result.window, None)
+        self.assertEqual(tuple(x.power_w for x in result.observations), (12.0, 13.0))
+        self.assertEqual(result.samples, 2)
+        self.assertIn("counter disconnected", result.failure)
+
+    def test_prepare_failure_returns_sampleless_failure(self):
+        class BrokenSampler:
+            def prepare(self):
+                raise OSError("counter unavailable")
+
+            def __call__(self):
+                self.fail("sampler should not run after prepare failure")
+
+        timer = FakeTime()
+        result = AdaptiveBaselineWindowCollector(
+            BrokenSampler(), self.config(), clock=timer.clock, sleeper=timer.sleep,
+        ).collect(window_id="prepare-failure")
+        self.assertEqual(result.acquisition_status, "failed")
+        self.assertEqual(result.observations, ())
+        self.assertIn("counter unavailable", result.failure)
 
     def test_invalid_configuration_rejected(self):
         with self.assertRaises(ValueError):

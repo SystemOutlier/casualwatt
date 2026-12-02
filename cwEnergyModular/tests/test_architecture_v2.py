@@ -28,7 +28,9 @@ class BaselineWorkflow:
                 observations=(SimpleNamespace(monotonic_s=(start + end) / 2, power_w=10.0),),
             )
             return SimpleNamespace(
-                window=window, acquisition_status="locally_stable", tail_cv_percent=0.0, reasons=(),
+                window=window, window_id=window_id, acquisition_status="locally_stable",
+                tail_cv_percent=0.0, reasons=(), start_monotonic_s=start,
+                end_monotonic_s=end, observations=window.observations, failure=None,
             )
         analysis = SimpleNamespace(
             snapshot=self.snapshot, pre_median_w=10.0, post_median_w=10.0,
@@ -40,6 +42,23 @@ class BaselineWorkflow:
             pre_acquisition=acquisition("session-1:pre", 0.0, 1.0),
             post_acquisition=acquisition("session-1:post", 1.0, 2.0),
             analysis=analysis,
+        )
+
+class FailedBaselineWorkflow(BaselineWorkflow):
+    def finish(self):
+        self.events.append("post")
+        def failed(window_id, observations=()):
+            return SimpleNamespace(
+                window=None, window_id=window_id, acquisition_status="failed",
+                tail_cv_percent=None, reasons=("acquisition_failed",),
+                start_monotonic_s=0.0, end_monotonic_s=0.0,
+                observations=observations, failure="OSError: counter disconnected",
+            )
+        return SimpleNamespace(
+            session_id=self.session_id, profile_id="profile-session",
+            pre_acquisition=failed(
+                "session-1:pre", (SimpleNamespace(monotonic_s=0.0, power_w=12.0),)),
+            post_acquisition=failed("session-1:post"), analysis=None,
         )
 def reading(value, timestamp, counter="pkg0"):
     return EnergyReading(value, timestamp, "emi-counter", "cpu_package", counter, uncertainty_j=0.1)
@@ -140,6 +159,23 @@ class MeasurementServiceTests(unittest.TestCase):
         self.assertEqual(result.status, MeasurementStatus.INVALID)
         self.assertEqual(result.baseline_session.pre_window.window_id, "session-1:pre")
         self.assertIsNotNone(result.as_dict()["baseline_session"])
+
+    def test_failed_session_baseline_is_retained_and_not_replaced_by_provider(self):
+        events = []
+        provider_baseline = BaselineSnapshot(
+            10, "emi-counter", "cpu_package", "session-1", "profile-session", stability="stable")
+        service = self.make_service([reading(100, 1), reading(160, 4)], baseline=provider_baseline)
+        result = service.execute(
+            self.request(), lambda: events.append("workload"),
+            baseline_session=FailedBaselineWorkflow(provider_baseline, events),
+        )
+        self.assertEqual(result.status, MeasurementStatus.INCOMPLETE)
+        self.assertIsNone(result.baseline)
+        self.assertIsNone(result.baseline_session.analysis)
+        serialized = result.as_dict()["baseline_session"]
+        self.assertEqual(serialized["pre_window"]["acquisition_status"], "failed")
+        self.assertEqual(serialized["pre_window"]["reasons"][-1], "OSError: counter disconnected")
+        self.assertEqual(serialized["pre_window"]["samples"][0]["power_w"], 12.0)
     def test_session_workflow_identity_must_match_request(self):
         events = []
         b = BaselineSnapshot(10, "emi-counter", "cpu_package", "other-session", "profile-session", stability="stable")

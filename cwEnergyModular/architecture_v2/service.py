@@ -79,6 +79,8 @@ class MeasurementService:
                                gross_u, ("counter_start", "counter_end"))
         baseline = (
             baseline_session_result.analysis.snapshot
+            if baseline_session_result is not None and baseline_session_result.analysis is not None
+            else None
             if baseline_session_result is not None
             else self._baselines.current(session_id=request.session_id, method=start.method, domain=start.domain)
         )
@@ -119,14 +121,15 @@ class MeasurementService:
         def window_evidence(acquisition):
             window = acquisition.window
             return BaselineWindowEvidence(
-                window_id=window.window_id,
-                start_monotonic_s=window.start_monotonic_s,
-                end_monotonic_s=window.end_monotonic_s,
+                window_id=window.window_id if window is not None else acquisition.window_id,
+                start_monotonic_s=acquisition.start_monotonic_s,
+                end_monotonic_s=acquisition.end_monotonic_s,
                 acquisition_status=acquisition.acquisition_status,
                 tail_cv_percent=acquisition.tail_cv_percent,
-                samples=tuple(BaselineSample(x.monotonic_s, x.power_w) for x in window.observations),
-                reasons=tuple(acquisition.reasons),
+                samples=tuple(BaselineSample(x.monotonic_s, x.power_w) for x in acquisition.observations),
+                reasons=tuple(acquisition.reasons) + ((acquisition.failure,) if acquisition.failure else ()),
             )
+        analysis = result.analysis
         return BaselineSessionEvidence(
             session_id=result.session_id,
             profile_id=result.profile_id,
@@ -140,7 +143,7 @@ class MeasurementService:
                 pre_post_drift_percent=analysis.pre_post_drift_percent,
                 estimator_standard_error_w=analysis.estimator_standard_error_w,
                 reasons=tuple(analysis.reasons),
-            ),
+            ) if analysis is not None else None,
         )
 
     @staticmethod

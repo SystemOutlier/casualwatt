@@ -107,11 +107,16 @@ class AdaptiveWindowConfig:
 
 @dataclass(frozen=True, slots=True)
 class WindowAcquisition:
-    window: BaselineWindow
+    window_id: str
+    window: BaselineWindow | None
     acquisition_status: str
     tail_cv_percent: float | None
     samples: int
     reasons: tuple[str, ...]
+    start_monotonic_s: float
+    end_monotonic_s: float
+    observations: tuple[PowerObservation, ...]
+    failure: str | None = None
 
 
 class AdaptiveBaselineWindowCollector:
@@ -137,44 +142,57 @@ class AdaptiveBaselineWindowCollector:
 
     def collect(self, *, window_id: str) -> WindowAcquisition:
         cfg = self._config
-        prepare = getattr(self._sampler, "prepare", None)
-        if callable(prepare):
-            prepare()
         started = self._clock()
         observations: list[PowerObservation] = []
         tail_cv: float | None = None
         stable_tail = False
         status = "max_duration_reached"
+        try:
+            prepare = getattr(self._sampler, "prepare", None)
+            if callable(prepare):
+                prepare()
 
-        while True:
-            sample_started_at = self._clock()
-            power = float(self._sampler())
-            sampled_at = self._clock()
-            if not isfinite(power) or power < 0:
-                raise ValueError("sampler must return finite non-negative watts")
-            if observations and sampled_at <= observations[-1].monotonic_s:
-                raise ValueError("monotonic clock did not advance between samples")
-            observations.append(PowerObservation(sampled_at, power))
-            elapsed = sampled_at - started
+            while True:
+                sample_started_at = self._clock()
+                power = float(self._sampler())
+                sampled_at = self._clock()
+                if not isfinite(power) or power < 0:
+                    raise ValueError("sampler must return finite non-negative watts")
+                if observations and sampled_at <= observations[-1].monotonic_s:
+                    raise ValueError("monotonic clock did not advance between samples")
+                observations.append(PowerObservation(sampled_at, power))
+                elapsed = sampled_at - started
 
-            if len(observations) >= cfg.stability_tail_samples:
-                tail = [x.power_w for x in observations[-cfg.stability_tail_samples:]]
-                mean = sum(tail) / len(tail)
-                tail_cv = stdev(tail) / mean * 100.0 if mean > 0 else None
-                stable_tail = tail_cv is not None and tail_cv <= cfg.max_tail_cv_percent
+                if len(observations) >= cfg.stability_tail_samples:
+                    tail = [x.power_w for x in observations[-cfg.stability_tail_samples:]]
+                    mean = sum(tail) / len(tail)
+                    tail_cv = stdev(tail) / mean * 100.0 if mean > 0 else None
+                    stable_tail = tail_cv is not None and tail_cv <= cfg.max_tail_cv_percent
 
-            if (elapsed >= cfg.min_duration_s
-                    and len(observations) >= cfg.min_samples and stable_tail):
-                status = "locally_stable"
-                break
-            if elapsed >= cfg.max_duration_s:
-                break
+                if (elapsed >= cfg.min_duration_s
+                        and len(observations) >= cfg.min_samples and stable_tail):
+                    status = "locally_stable"
+                    break
+                if elapsed >= cfg.max_duration_s:
+                    break
 
-            remaining = cfg.max_duration_s - elapsed
-            period_remaining = cfg.sample_interval_s - (self._clock() - sample_started_at)
-            delay = min(max(0.0, period_remaining), remaining)
-            if delay > 0:
-                self._sleep(delay)
+                remaining = cfg.max_duration_s - elapsed
+                period_remaining = cfg.sample_interval_s - (self._clock() - sample_started_at)
+                delay = min(max(0.0, period_remaining), remaining)
+                if delay > 0:
+                    self._sleep(delay)
+        except Exception as exc:
+            ended = max(
+                self._clock(),
+                observations[-1].monotonic_s if observations else started,
+            )
+            return WindowAcquisition(
+                window_id=window_id, window=None, acquisition_status="failed", tail_cv_percent=tail_cv,
+                samples=len(observations), reasons=("acquisition_failed",),
+                start_monotonic_s=started, end_monotonic_s=ended,
+                observations=tuple(observations),
+                failure=f"{type(exc).__name__}: {exc}",
+            )
 
         ended = observations[-1].monotonic_s
         if ended <= started:
@@ -197,4 +215,7 @@ class AdaptiveBaselineWindowCollector:
             reasons.append("tail_cv_not_stable_or_undefined")
         if status == "max_duration_reached":
             reasons.append("hard_maximum_duration_reached")
-        return WindowAcquisition(window, status, tail_cv, len(observations), tuple(reasons))
+        return WindowAcquisition(
+            window_id, window, status, tail_cv, len(observations), tuple(reasons),
+            started, ended, tuple(observations),
+        )
