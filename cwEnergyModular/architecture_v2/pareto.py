@@ -35,6 +35,10 @@ class ParetoCandidate:
             if name == "energy_per_correct_answer_j" and value < 0.0:
                 raise ValueError(f"{name} must be non-negative")
             object.__setattr__(self, name, value)
+        # With zero correct answers, this ratio has no denominator. A numeric
+        # placeholder (especially 0 J) would incorrectly reward a failed model.
+        if self.accuracy_scored == 0.0:
+            raise ValueError("energy per correct answer is undefined when accuracy is zero")
 
 
 @dataclass(frozen=True, slots=True)
