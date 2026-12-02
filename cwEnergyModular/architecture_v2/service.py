@@ -213,16 +213,23 @@ class MeasurementService:
                 ) for x in acquisition.observations),
                 reasons=tuple(acquisition.reasons) + ((acquisition.failure,) if acquisition.failure else ()),
             )
+        pre_acquisitions = getattr(result, "pre_acquisitions", ()) or (result.pre_acquisition,)
+        post_acquisitions = getattr(result, "post_acquisitions", ()) or (result.post_acquisition,)
         analysis = result.analysis
         return BaselineSessionEvidence(
             session_id=result.session_id,
             profile_id=result.profile_id,
             protocol_config=(asdict(result.protocol_config)
                              if getattr(result, "protocol_config", None) is not None else None),
-            acquisition_config=(asdict(result.acquisition_config)
-                                if getattr(result, "acquisition_config", None) is not None else None),
-            pre_window=window_evidence(result.pre_acquisition),
-            post_window=window_evidence(result.post_acquisition),
+            acquisition_config=({
+                **asdict(result.acquisition_config),
+                "blocks_per_phase": getattr(result, "blocks_per_phase", 1),
+                "max_blocks_per_phase": getattr(result, "max_blocks_per_phase", 1),
+            } if getattr(result, "acquisition_config", None) is not None else None),
+            pre_window=window_evidence(pre_acquisitions[0]),
+            post_window=window_evidence(post_acquisitions[0]),
+            pre_windows=tuple(window_evidence(x) for x in pre_acquisitions),
+            post_windows=tuple(window_evidence(x) for x in post_acquisitions),
             analysis=BaselineAnalysisEvidence(
                 pre_median_w=analysis.pre_median_w,
                 post_median_w=analysis.post_median_w,

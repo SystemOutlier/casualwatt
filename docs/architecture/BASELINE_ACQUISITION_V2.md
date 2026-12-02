@@ -3,10 +3,20 @@
 ## Scope and separation
 
 The collector in cwEnergyModular/architecture_v2/acquisition.py acquires one
-power window. It does not own the platform sensor, start or stop the workload,
-choose the pre/post placement, or declare the complete session baseline stable.
-The caller must acquire a pre-workload window and a post-workload window with
-the same session, method, and domain, then pass both to SessionBaselineAnalyzer.
+power block. `BaselineSessionWorkflow` repeats it for a configured number of
+non-overlapping pre-workload blocks and the same number of post-workload
+blocks; the current research starting configuration is three per phase. That
+count and the collector/analyzer thresholds are explicit settings, not
+validated universal constants. The coordinator does not own the platform
+sensor or start/stop the workload.
+
+After the configured minimum number of blocks, a phase extends one block at a
+time while the analyzer's configured phase variability gate is not met, up to
+`max_blocks_per_phase` (default configuration value 8). Failed acquisition
+stops that phase and leaves its partial raw observations in the result. The
+post phase follows the same minimum/maximum rule. The current gate uses sample
+and duration minima plus CV of block medians; trend, autocorrelation,
+transients, and concurrent activity are not yet part of this v2 gate.
 
 ## Sampling and stopping
 

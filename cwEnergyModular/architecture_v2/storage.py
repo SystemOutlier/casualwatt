@@ -307,10 +307,12 @@ class CanonicalRunStore:
         baseline_analysis = None
         baseline_analysis_replayed = False
         if baseline_config is not None and baseline_session is not None:
-            pre = self._baseline_window(baseline_session["pre_window"])
-            post = self._baseline_window(baseline_session["post_window"])
+            pre_records = baseline_session.get("pre_windows") or [baseline_session["pre_window"]]
+            post_records = baseline_session.get("post_windows") or [baseline_session["post_window"]]
+            pre = tuple(self._baseline_window(window) for window in pre_records)
+            post = tuple(self._baseline_window(window) for window in post_records)
             config = BaselineProtocolConfig(**baseline_config)
-            analysis = SessionBaselineAnalyzer(config).analyze(
+            analysis = SessionBaselineAnalyzer(config).analyze_blocks(
                 pre=pre, post=post, method=result["method"], domain=result["domain"],
                 session_id=baseline_session["session_id"], profile_id=baseline_session["profile_id"],
             )
@@ -443,15 +445,15 @@ class CanonicalRunStore:
             refs.append(f"{result.result_id}:counter-end")
         if result.baseline_session is not None:
             baseline = result.as_dict()["baseline_session"]
-            for phase in ("pre_window", "post_window"):
-                window = baseline[phase]
-                for index, sample in enumerate(window["samples"]):
-                    observation_id = f"{result.result_id}:{window['window_id']}:{index}"
-                    records.append({"record_type": "baseline_power_observation",
-                                    "schema_version": "casualwatt.raw-observation/1",
-                                    "observation_id": observation_id, "window_id": window["window_id"],
-                                    "reading": sample})
-                    refs.append(observation_id)
+            for phase in ("pre_windows", "post_windows"):
+                for window in baseline[phase]:
+                    for index, sample in enumerate(window["samples"]):
+                        observation_id = f"{result.result_id}:{window['window_id']}:{index}"
+                        records.append({"record_type": "baseline_power_observation",
+                                        "schema_version": "casualwatt.raw-observation/1",
+                                        "observation_id": observation_id, "window_id": window["window_id"],
+                                        "reading": sample})
+                        refs.append(observation_id)
         return records, refs
 
     @staticmethod

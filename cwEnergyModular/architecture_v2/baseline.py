@@ -1,4 +1,4 @@
-"""Session-matched pre/post baseline analysis for architecture v2.
+"""Session-matched pre/post block analysis for architecture v2.
 
 This module analyzes already-acquired windows. It does not sample hardware,
 extend windows, or select a platform backend.
@@ -215,6 +215,7 @@ class SessionBaselineAnalyzer:
         def summarize_phase(label, windows):
             centers, standard_errors, within_cvs = [], [], []
             sufficient = True
+            within_stable = True
             for index, window in enumerate(windows):
                 if len(window.observations) < cfg.min_samples_per_window:
                     sufficient = False
@@ -226,6 +227,9 @@ class SessionBaselineAnalyzer:
                 centers.append(center)
                 standard_errors.append(robust_se)
                 within_cvs.append(within_cv)
+                if within_cv is None or within_cv > cfg.max_cv_percent:
+                    within_stable = False
+                    reasons.append(f"{label}_block_{index}_within_window_variability_exceeds_limit_or_undefined")
             phase_center = median(centers)
             if len(centers) == 1:
                 phase_cv = within_cvs[0]
@@ -239,7 +243,8 @@ class SessionBaselineAnalyzer:
                 phase_se = sqrt(between_se * between_se + within_se * within_se)
             if phase_cv is None or phase_cv > cfg.max_cv_percent:
                 reasons.append(f"{label}_between_block_variability_exceeds_limit_or_undefined")
-            return phase_center, phase_cv, phase_se, sufficient, phase_cv is not None and phase_cv <= cfg.max_cv_percent
+            return (phase_center, phase_cv, phase_se, sufficient,
+                    within_stable and phase_cv is not None and phase_cv <= cfg.max_cv_percent)
 
         pre_center, pre_cv, pre_se, pre_enough, pre_stable = summarize_phase("pre", pre)
         post_center, post_cv, post_se, post_enough, post_stable = summarize_phase("post", post)
@@ -264,3 +269,21 @@ class SessionBaselineAnalyzer:
             pre_post_drift_percent=drift, estimator_standard_error_w=standard_error,
             reasons=tuple(reasons),
         )
+
+    def phase_is_stable(self, windows: tuple[BaselineWindow, ...]) -> bool:
+        """Return the configured within-phase gate used for bounded extension."""
+        if not windows:
+            return False
+        cfg = self.config
+        if any(len(window.observations) < cfg.min_samples_per_window
+               or window.duration_s < cfg.min_window_duration_s
+               or self._statistics(window)[1] is None
+               or self._statistics(window)[1] > cfg.max_cv_percent for window in windows):
+            return False
+        centers = [self._statistics(window)[0] for window in windows]
+        if len(centers) == 1:
+            cv = self._statistics(windows[0])[1]
+        else:
+            mean = sum(centers) / len(centers)
+            cv = stdev(centers) / mean * 100.0 if mean > 0 else None
+        return cv is not None and cv <= cfg.max_cv_percent

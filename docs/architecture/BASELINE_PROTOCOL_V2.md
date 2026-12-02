@@ -39,10 +39,10 @@ A single-window candidate is stable only when both windows meet the
 sample/duration minima, both CV values are defined and within the configured
 limit, and pre/post drift is within the configured limit. In block mode, every
 block must meet the minima; phase central values are medians of block medians,
-phase variability is calculated across block medians, and the same configured
-variability and pre/post drift limits are applied. A one-block phase uses its
-within-window CV. A zero-mean window has undefined CV and is not accepted as
-stable by this protocol.
+variability and pre/post drift limits are applied. Every block must also have a
+defined within-window CV within the configured limit. A one-block phase uses
+its within-window CV for the phase gate. A zero-mean window has undefined CV
+and is not accepted as stable by this protocol.
 
 The returned estimator standard error is computed from robust MAD-based
 standard errors. In block mode, within-block and between-block components are

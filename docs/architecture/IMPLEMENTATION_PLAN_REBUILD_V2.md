@@ -170,18 +170,20 @@ del flusso; non è una baseline qualificata né una validazione del contatore.
 
 ### Fase 3 — Persistenza canonica e replay
 
-**Stato:** implementata; verifica CI e gate finale in corso.
+**Stato:** journal, export e replay implementati; blocchi baseline ripetuti ora
+serializzati e rianalizzati nel replay; verifica CI e gate finale in corso.
 
 1. [x] Definire `RunManifest` versionato con software commit, protocollo,
    host fingerprint privacy-safe fornito dal chiamante, sorgente, hardware/OS e
    configurazione.
 2. [x] Scrivere letture contatore e osservazioni di baseline in journal JSONL
    append-only con hash chain; registrare il risultato versionato con riferimenti
-   agli ID raw. I campioni di potenza da contatore conservano anche le due
-   letture sorgente.
+   agli ID raw. Tutti i blocchi pre/post sono conservati, inclusi quelli della
+   fase estesa; i campioni di potenza da contatore conservano le due letture
+   sorgente. Restano anche i campi alias a blocco singolo per compatibilità.
 3. [x] Implementare il replay offline delle letture di bordo e dei campioni
    counter-derived. I parametri effettivi di acquisizione e del protocollo sono
-   serializzati; il replay riesegue l’analisi pre/post, ricalcola
+   serializzati; il replay riesegue l’analisi dei blocchi ripetuti pre/post, ricalcola
    gross/baseline/incremental joules e confronta le decisioni e i valori col
    risultato archiviato. I record precedenti senza configurazione restano
    leggibili ma consentono solo il replay aritmetico.

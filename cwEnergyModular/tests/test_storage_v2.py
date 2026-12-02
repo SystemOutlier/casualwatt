@@ -36,6 +36,8 @@ class CanonicalRunStoreTests(unittest.TestCase):
         start, end = reading(100.0, 10.0, 1000), reading(150.0, 15.0, 1500)
         pre_start, pre_mid, pre_end = reading(10.0, 0.5, 100), reading(20.0, 1.5, 200), reading(30.0, 2.5, 300)
         post_start, post_mid, post_end = reading(20.0, 6.5, 200), reading(30.0, 7.5, 300), reading(40.0, 8.5, 400)
+        pre2_start, pre2_mid, pre2_end = reading(40.0, 3.5, 400), reading(50.0, 4.5, 500), reading(60.0, 5.5, 600)
+        post2_start, post2_mid, post2_end = reading(40.0, 8.6, 400), reading(45.0, 9.1, 450), reading(50.0, 9.6, 500)
         evidence = BaselineSessionEvidence(
             session_id="session-001", profile_id="profile-001",
             protocol_config={
@@ -59,6 +61,22 @@ class CanonicalRunStoreTests(unittest.TestCase):
                  BaselineSample(8.5, 10.0, post_mid, post_end)),
             ),
             analysis=None,
+            pre_windows=(
+                BaselineWindowEvidence("session-001:pre:1", 0.5, 2.5, "locally_stable",
+                    (BaselineSample(1.5, 10.0, pre_start, pre_mid),
+                     BaselineSample(2.5, 10.0, pre_mid, pre_end))),
+                BaselineWindowEvidence("session-001:pre:2", 3.5, 5.5, "locally_stable",
+                    (BaselineSample(4.5, 10.0, pre2_start, pre2_mid),
+                     BaselineSample(5.5, 10.0, pre2_mid, pre2_end))),
+            ),
+            post_windows=(
+                BaselineWindowEvidence("session-001:post:1", 6.5, 8.5, "locally_stable",
+                    (BaselineSample(7.5, 10.0, post_start, post_mid),
+                     BaselineSample(8.5, 10.0, post_mid, post_end))),
+                BaselineWindowEvidence("session-001:post:2", 8.6, 9.6, "locally_stable",
+                    (BaselineSample(9.1, 10.0, post2_start, post2_mid),
+                     BaselineSample(9.6, 10.0, post2_mid, post2_end))),
+            ),
         )
         return MeasurementResult(
             result_id="result-001", interval=TimeInterval(10.0, 15.0), status=MeasurementStatus.COMPLETE,
@@ -89,17 +107,17 @@ class CanonicalRunStoreTests(unittest.TestCase):
                    if record["record_type"] in {"raw_counter_reading", "baseline_power_observation"}]
             derived = next(record for record in records
                            if record.get("record_type") == "measurement_result")
-            self.assertEqual(len(raw), 6)
+            self.assertEqual(len(raw), 10)
             self.assertEqual(derived["result"]["result_id"], result.result_id)
-            pre_raw = next(record for record in raw if record.get("window_id") == "session-001:pre")
+            pre_raw = next(record for record in raw if record.get("window_id") == "session-001:pre:1")
             self.assertEqual(pre_raw["reading"]["counter_start"]["raw_value"], 100)
             self.assertEqual(pre_raw["reading"]["counter_end"]["raw_value"], 200)
-            self.assertEqual(len(derived["raw_observation_refs"]), 6)
+            self.assertEqual(len(derived["raw_observation_refs"]), 10)
             replayed = store.replay_measurement("run-001", "result-001")
             self.assertEqual(replayed["gross_energy_j"], 50.0)
             self.assertEqual(replayed["baseline_energy_j"], 50.0)
             self.assertEqual(replayed["incremental_energy_j"], 0.0)
-            self.assertEqual(replayed["baseline_samples_replayed"], 4)
+            self.assertEqual(replayed["baseline_samples_replayed"], 8)
             self.assertTrue(replayed["baseline_analysis_replayed"])
             self.assertTrue(all(replayed["matches_recorded"].values()))
 

@@ -212,6 +212,8 @@ class BaselineSessionEvidence:
     analysis: BaselineAnalysisEvidence | None
     protocol_config: Mapping[str, Any] | None = None
     acquisition_config: Mapping[str, Any] | None = None
+    pre_windows: tuple[BaselineWindowEvidence, ...] = ()
+    post_windows: tuple[BaselineWindowEvidence, ...] = ()
     def __post_init__(self):
         if not self.session_id.strip() or not self.profile_id.strip():
             raise ValueError("baseline session_id and profile_id are required")
@@ -221,6 +223,26 @@ class BaselineSessionEvidence:
                 and self.post_window.start_monotonic_s is not None
                 and self.post_window.start_monotonic_s < self.pre_window.end_monotonic_s):
             raise ValueError("baseline post window overlaps pre window")
+        pre_windows = self.pre_windows or (self.pre_window,)
+        post_windows = self.post_windows or (self.post_window,)
+        for label, windows in (("pre", pre_windows), ("post", post_windows)):
+            if not windows:
+                raise ValueError(f"baseline {label} phase requires at least one window")
+            if len({window.window_id for window in windows}) != len(windows):
+                raise ValueError(f"baseline {label} window IDs must be unique")
+            if any(left.end_monotonic_s is not None and right.start_monotonic_s is not None
+                   and right.start_monotonic_s < left.end_monotonic_s
+                   for left, right in zip(windows, windows[1:])):
+                raise ValueError(f"baseline {label} windows overlap")
+        all_ids = [window.window_id for window in pre_windows + post_windows]
+        if len(set(all_ids)) != len(all_ids):
+            raise ValueError("all baseline window IDs must be unique")
+        if (pre_windows[-1].end_monotonic_s is not None
+                and post_windows[0].start_monotonic_s is not None
+                and post_windows[0].start_monotonic_s < pre_windows[-1].end_monotonic_s):
+            raise ValueError("baseline post blocks overlap pre blocks")
+        object.__setattr__(self, "pre_windows", tuple(pre_windows))
+        object.__setattr__(self, "post_windows", tuple(post_windows))
 
 @dataclass(frozen=True, slots=True)
 class WorkloadUsage:
@@ -314,6 +336,8 @@ class MeasurementResult:
                 "protocol_config": dict(b.protocol_config) if b.protocol_config is not None else None,
                 "acquisition_config": dict(b.acquisition_config) if b.acquisition_config is not None else None,
                 "pre_window": baseline_window(b.pre_window), "post_window": baseline_window(b.post_window),
+                "pre_windows": [baseline_window(x) for x in b.pre_windows],
+                "post_windows": [baseline_window(x) for x in b.post_windows],
                 "analysis": None if a is None else {"pre_median_w": a.pre_median_w, "post_median_w": a.post_median_w,
                     "pre_cv_percent": a.pre_cv_percent, "post_cv_percent": a.post_cv_percent,
                     "pre_post_drift_percent": a.pre_post_drift_percent,

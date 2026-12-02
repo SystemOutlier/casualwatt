@@ -111,6 +111,17 @@ class SessionBaselineAnalyzerTests(unittest.TestCase):
         self.assertEqual(result.snapshot.stability, "unstable")
         self.assertIn("pre_between_block_variability_exceeds_limit_or_undefined", result.reasons)
 
+    def test_quiet_block_medians_do_not_hide_high_within_block_variability(self):
+        noisy = [8.0, 12.0, 8.0, 12.0]
+        result = self.analyzer.analyze_blocks(
+            pre=(window("pre-1", 1, noisy), window("pre-2", 6, noisy)),
+            post=(window("post-1", 12, noisy), window("post-2", 17, noisy)),
+            method="fake-counter", domain="cpu_package", session_id="session-a",
+            profile_id="profile-a",
+        )
+        self.assertEqual(result.snapshot.stability, "unstable")
+        self.assertIn("pre_block_0_within_window_variability_exceeds_limit_or_undefined", result.reasons)
+
     def test_observation_outside_bounds_is_rejected(self):
         with self.assertRaises(ValueError):
             BaselineWindow("bad", 1.0, 3.0, (
