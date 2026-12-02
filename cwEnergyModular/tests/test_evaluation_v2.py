@@ -62,6 +62,17 @@ class EvaluationV2Tests(unittest.TestCase):
         self.assertIsNone(summary.total_energy_j)
         self.assertEqual(summary.energy_reason, "measurement_missing_or_selected_energy_unavailable")
 
+    def test_incomplete_measurement_is_not_eligible_for_energy_aggregate(self):
+        rows = [evaluation("e1", "t1", "w1", EvaluationOutcome.CORRECT)]
+        partial = replace(
+            measurement("m1", "w1", 10, 4),
+            status=MeasurementStatus.INCOMPLETE,
+        )
+        summary = summarize_evaluations(rows, [partial], energy_basis="gross_energy")
+        self.assertEqual(summary.energy_coverage_count, 0)
+        self.assertIsNone(summary.total_energy_j)
+        self.assertEqual(summary.energy_reason, "measurement_missing_or_selected_energy_unavailable")
+
     def test_join_requires_same_run_and_workload_identity(self):
         rows = [evaluation("e1", "t1", "w1", EvaluationOutcome.CORRECT)]
         wrong_run = measurement("m1", "w1", 10, 4, run_id="other-run")
