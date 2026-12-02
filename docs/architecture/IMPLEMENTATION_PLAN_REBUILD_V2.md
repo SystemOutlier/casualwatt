@@ -128,12 +128,14 @@ acquisito viene scartato silenziosamente; baseline instabile mai sottratta.
 
 ### Fase 2 — Vertical slice EMI end-to-end
 
-**Stato:** in corso; adapter generico di lifecycle aggiunto, restano l’observer di processo e la composizione EMI.
+**Stato:** in corso; lifecycle e observer neutri aggiunti, resta l’adapter di snapshot per il sistema operativo e la composizione EMI.
 
 1. [x] Aggiungere `WorkloadLifecycleAdapter` per prepare, start, completion e
    cleanup senza trasferire ownership dei processi al profiler.
-2. Integrare un observer di processo dietro `WorkloadObserver`; rappresentare
-   chiaramente processi terminati, identità non disponibile e CPU-time mancante.
+2. [x] Aggiungere `ProcessTreeUsageObserver` dietro `WorkloadObserver`, con stati
+   espliciti per processo terminato, identità/provenienza incoerente e CPU-time
+   mancante o non monotono. Il provider di snapshot resta iniettabile e
+   indipendente dalla piattaforma.
 3. Comporre factory EMI + session workflow + workload + service in un entry point
    minimo, senza importare il runner legacy né il singleton globale.
 4. Produrre un singolo record completo con run/session ID, configurazione,
