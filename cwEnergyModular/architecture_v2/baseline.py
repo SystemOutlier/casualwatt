@@ -8,7 +8,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import isfinite, sqrt
 from statistics import median, stdev
-from typing import Sequence
 
 from .domain import BaselineSnapshot
 
