@@ -1,9 +1,11 @@
 """Tests for bounded/adaptive baseline window acquisition."""
 import unittest
 
+from cwEnergyModular.architecture_v2.domain import EnergyReading
 from cwEnergyModular.architecture_v2.acquisition import (
     AdaptiveBaselineWindowCollector,
     AdaptiveWindowConfig,
+    CumulativeCounterPowerSampler,
 )
 
 
@@ -16,6 +18,63 @@ class FakeTime:
 
     def sleep(self, duration):
         self.now += duration
+
+
+class FakeCounterSource:
+    def __init__(self, timer, watts=10.0):
+        self.timer = timer
+        self.watts = watts
+
+    def read(self):
+        return EnergyReading(
+            value_j=self.watts * self.timer.now,
+            monotonic_s=self.timer.now,
+            method="fake-counter", domain="cpu_package",
+            counter_id="fake-cpu0",
+        )
+
+
+class CounterDeltaSamplerTests(unittest.TestCase):
+    def test_derives_average_power_from_energy_delta_and_real_time(self):
+        timer = FakeTime()
+        sampler = CumulativeCounterPowerSampler(
+            FakeCounterSource(timer), minimum_interval_s=1.0,
+            sleeper=timer.sleep)
+        sampler.prepare()
+        self.assertAlmostEqual(sampler(), 10.0)
+        self.assertAlmostEqual(sampler(), 10.0)
+
+    def test_collector_primes_counter_and_records_average_power(self):
+        timer = FakeTime()
+        sampler = CumulativeCounterPowerSampler(
+            FakeCounterSource(timer, watts=32.0), minimum_interval_s=1.0,
+            sleeper=timer.sleep)
+        result = AdaptiveBaselineWindowCollector(
+            sampler, AdaptiveWindowConfig(
+                min_duration_s=3.0, max_duration_s=8.0,
+                sample_interval_s=1.0, min_samples=4,
+                stability_tail_samples=3, max_tail_cv_percent=1.0,
+            ), clock=timer.clock, sleeper=timer.sleep,
+        ).collect(window_id="counter-derived")
+        self.assertEqual(result.acquisition_status, "locally_stable")
+        self.assertTrue(all(abs(x.power_w - 32.0) < 1e-9
+                            for x in result.window.observations))
+
+    def test_counter_reset_is_not_clamped(self):
+        class ResetSource:
+            def __init__(self):
+                self.readings = iter([
+                    EnergyReading(5.0, 1.0, "fake", "pkg", "counter"),
+                    EnergyReading(4.0, 2.0, "fake", "pkg", "counter"),
+                ])
+
+            def read(self):
+                return next(self.readings)
+
+        sampler = CumulativeCounterPowerSampler(ResetSource())
+        sampler.prepare()
+        with self.assertRaisesRegex(ValueError, "decreased"):
+            sampler()
 
 
 class AdaptiveCollectorTests(unittest.TestCase):
