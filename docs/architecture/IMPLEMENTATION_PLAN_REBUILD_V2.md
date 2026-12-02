@@ -227,18 +227,23 @@ run-level e analisi appaiata ancora aperti.
    riferimenti di adjudication; storage append-only separato.
 2. [x] Collegare qualità e misura soltanto tramite `(run_id, workload_id)`;
    l’acquisizione energetica non dipende dal giudice o dal punteggio.
-3. [~] Produrre accuratezza con denominatori espliciti e intervalli di Wilson
-   al 95% (incertezza binomiale per item); energia per richiesta e energia
-   totale per risposta corretta. Latenza, throughput e incertezza fra run/item
-   con disegno gerarchico non sono ancora aggregati dal modulo v2.
-4. [~] Riportare conteggi validi/esclusi e frontiera Pareto su accuratezza,
-   copertura ed energia per corretta senza score composto arbitrario; l'incertezza
-   per run e item con bootstrap/design appaiato resta da implementare.
+3. [x] Produrre accuratezza con denominatori espliciti e intervalli di Wilson
+   al 95% (incertezza binomiale per item); energia per richiesta e per risposta
+   corretta. Le misure incomplete/invalid non entrano negli aggregati energetici;
+   mantengono però l'evidenza diagnostica.
+4. [x] Riportare conteggi validi/esclusi e frontiera Pareto descrittiva su
+   accuratezza, copertura ed energia per corretta senza score composto arbitrario.
+   ECPC con zero risposte corrette è esplicitamente indefinito.
+5. [ ] Implementare confronto appaiato e bootstrap a cluster di task, con
+   intervalli per differenze di accuracy/energia e trattamento esplicito dei
+   bootstrap ECPC senza successi. La specifica metodologica è in
+   `STATISTICAL_COMPARISON_V2.md`; il codice e i test sono ancora da realizzare.
 
 **Gate:** replay completo da artefatti, controlli di eleggibilità e analisi
 appaiata quando il disegno confronta modelli sugli stessi item.
 Dettagli del contratto corrente: `EVALUATION_V2.md`.
 Frontiera descrittiva: `PARETO_V2.md`.
+Protocollo inferenziale pianificato: `STATISTICAL_COMPARISON_V2.md`.
 
 ### Fase 6 — Migrazione e adozione progressiva
 
@@ -264,11 +269,15 @@ Una fase passa a completata solo quando il suo gate è verificato; l’esito vie
 riportato qui con commit e output osservabili. Non si iniziano fasi che dipendono
 da un gate aperto.
 
-## 6. Ordine immediato
+## 6. Ordine immediato (aggiornato)
 
-1. Implementare la Fase 2 come prima vertical slice concreta: un workload
-   controllato, una sorgente EMI, una sessione, un risultato riproducibile.
-2. Solo dopo passare a storage canonico e campagne hardware.
+1. Implementare il modulo di confronto statistico appaiato definito in
+   `STATISTICAL_COMPARISON_V2.md`, con test deterministici e seed riproducibile.
+2. Integrare l'output nel reporting senza score composito; mantenere metriche,
+   coverage, energia e qualità come dimensioni separate.
+3. Eseguire CI sui commit del branch e registrare il risultato reale. Le prove
+   EMI/RAPL, multi-sessione e con riferimento indipendente sono prove locali
+   dell'utente e restano gate scientifici aperti.
 
 Ogni voce che cambia codice deve avere test pertinenti e un commit concettualmente
 unitario. I risultati hardware sono evidenza separata e non vengono simulati nei
@@ -285,3 +294,17 @@ una decisione esplicita di integrazione.
 - qualità workload indipendente dalla misura e collegata tramite identificatori;
 - validazione software, metrologica e scientifica dichiarata a livelli distinti;
 - percorso legacy mantenuto o dismesso con decisione e tracciabilità.
+
+
+## 8. Decisione progettuale — eleggibilità e protocollo statistico (2026-12-02)
+
+La valutazione energetica non aggrega più misure incomplete o invalide. Una
+misura parziale resta nel record per audit e diagnosi, ma non contribuisce a
+energia totale, energia per richiesta o ECPC. Il Pareto rifiuta ECPC quando
+accuracy scored è zero: un rapporto senza risposte corrette non ha denominatore.
+
+La specifica `STATISTICAL_COMPARISON_V2.md` stabilisce il disegno appaiato per
+confronti sul medesimo task set. Non è dichiarata implementata: il passo di
+codice successivo è il bootstrap task-clustered, seguito da CI e verifica locale.
+Questa distinzione evita di presentare una scelta documentata come una capacità
+software già verificata.
