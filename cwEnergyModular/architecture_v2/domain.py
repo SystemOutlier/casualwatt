@@ -245,6 +245,10 @@ class MeasurementResult:
     metadata: Mapping[str, Any] = field(default_factory=dict)
     baseline_session: BaselineSessionEvidence | None = None
     errors: Mapping[str, str] = field(default_factory=dict)
+    session_id: str | None = None
+    workload_id: str | None = None
+    method: str | None = None
+    domain: str | None = None
     def as_dict(self) -> dict[str, Any]:
         def q(x):
             if x is None: return None
@@ -274,7 +278,9 @@ class MeasurementResult:
                     "reasons": list(a.reasons)},
             }
         return {
-            "result_id": self.result_id, "status": self.status.value, "interval": interval,
+            "result_id": self.result_id, "session_id": self.session_id,
+            "workload_id": self.workload_id, "method": self.method,
+            "domain": self.domain, "status": self.status.value, "interval": interval,
             "gross_energy": q(self.gross_energy), "baseline_energy": q(self.baseline_energy),
             "incremental_energy": q(self.incremental_energy),
             "attribution": None if self.attribution is None else {

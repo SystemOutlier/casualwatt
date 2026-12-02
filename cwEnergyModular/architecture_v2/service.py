@@ -1,5 +1,5 @@
 """Framework-independent use case for measuring one bounded workload."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import hypot
 from typing import Callable
 from uuid import uuid4
@@ -105,11 +105,11 @@ class MeasurementService:
 
         if start is None or end is None:
             reasons.append("counter_interval_unavailable")
-            return MeasurementResult(
+            return self._identify(MeasurementResult(
                 result_id, None, MeasurementStatus.INCOMPLETE, None, None, None,
                 None, None, start, end, usage, tuple(reasons), workload_error, metadata,
                 baseline_session=baseline_evidence, errors=errors,
-            )
+            ), request)
 
         identity_ok = (
             start.counter_id == end.counter_id
@@ -121,9 +121,9 @@ class MeasurementService:
         if not identity_ok or not monotonic_ok:
             if not identity_ok: reasons.append("counter_identity_changed")
             if not monotonic_ok: reasons.append("counter_reset_or_nonmonotonic")
-            return MeasurementResult(result_id, None, MeasurementStatus.INVALID, None, None, None,
+            return self._identify(MeasurementResult(result_id, None, MeasurementStatus.INVALID, None, None, None,
                 None, None, start, end, usage, tuple(reasons), workload_error, metadata,
-                baseline_session=baseline_evidence, errors=errors)
+                baseline_session=baseline_evidence, errors=errors), request)
         interval = TimeInterval(start.monotonic_s, end.monotonic_s)
         gross_u = hypot(start.uncertainty_j, end.uncertainty_j) if start.uncertainty_j is not None and end.uncertainty_j is not None else None
         gross = EnergyQuantity(end.value_j-start.value_j, EnergyKind.MEASURED, start.method, start.domain,
@@ -168,9 +168,16 @@ class MeasurementService:
         attribution = self._attribute(incremental, usage, reasons)
         status = MeasurementStatus.WORKLOAD_FAILED if workload_error else (
             MeasurementStatus.COMPLETE if baseline is not None else MeasurementStatus.INCOMPLETE)
-        return MeasurementResult(result_id, interval, status, gross, baseline_energy, incremental,
+        return self._identify(MeasurementResult(result_id, interval, status, gross, baseline_energy, incremental,
             attribution, baseline, start, end, usage, tuple(reasons), workload_error, metadata,
-            baseline_session=baseline_evidence, errors=errors)
+            baseline_session=baseline_evidence, errors=errors), request)
+
+    @staticmethod
+    def _identify(result: MeasurementResult, request: MeasurementRequest) -> MeasurementResult:
+        return replace(
+            result, session_id=request.session_id, workload_id=request.workload_id,
+            method=request.method, domain=request.domain,
+        )
 
     @staticmethod
     def _error_text(exc: Exception) -> str:

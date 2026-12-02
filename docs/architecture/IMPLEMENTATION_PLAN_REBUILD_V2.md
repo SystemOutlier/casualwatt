@@ -4,7 +4,7 @@
 **Aggiornato:** 2 dicembre 2026  
 **Branch di lavoro:** `architecture/rebuild-v2`  
 **Baseline verificata:** `f55ae1ebfbe5e504711d5480c96b4b3bb56bdde9`  
-**Stato al 2 dicembre 2026:** Fasi 0 e 1 chiuse; avvio della Fase 2.
+**Stato al 2 dicembre 2026:** Fasi 0 e 1 chiuse; Fase 2 in corso.
 
 ## 1. Obiettivo
 
@@ -128,7 +128,7 @@ acquisito viene scartato silenziosamente; baseline instabile mai sottratta.
 
 ### Fase 2 — Vertical slice EMI end-to-end
 
-**Stato:** in corso; lifecycle e observer neutri aggiunti, resta l’adapter di snapshot per il sistema operativo e la composizione EMI.
+**Stato:** in corso; lifecycle, observer neutro e runner applicativo aggiunti. Restano la verifica hardware EMI e il completamento del record di run.
 
 1. [x] Aggiungere `WorkloadLifecycleAdapter` per prepare, start, completion e
    cleanup senza trasferire ownership dei processi al profiler.
@@ -136,10 +136,15 @@ acquisito viene scartato silenziosamente; baseline instabile mai sottratta.
    espliciti per processo terminato, identità/provenienza incoerente e CPU-time
    mancante o non monotono. Il provider di snapshot resta iniettabile e
    indipendente dalla piattaforma.
-3. Comporre factory EMI + session workflow + workload + service in un entry point
-   minimo, senza importare il runner legacy né il singleton globale.
+3. [x] Comporre la factory della sorgente + workflow di sessione iniettabile +
+   workload + service con `MeasurementRunner`, senza importare il runner legacy
+   né il singleton globale. Il runner crea e chiude la sorgente per ogni run;
+   gli errori di chiusura restano nel risultato.
 4. Produrre un singolo record completo con run/session ID, configurazione,
-   versione protocollo e provenienza della sorgente.
+   versione protocollo e provenienza della sorgente. Il risultato ora serializza
+   anche `session_id`, `workload_id`, `method` e `domain`; configurazione e
+   provenienza sono conservate nei metadati e nelle letture, ma resta da
+   completare il contratto versionato del record di run.
 
 **Gate:** test end-to-end con fake deterministici; smoke test EMI su Windows
 documentato come prova d’integrazione, separato da una prova metrologica.

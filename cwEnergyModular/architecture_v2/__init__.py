@@ -21,6 +21,7 @@ from .domain import (
 )
 from .ports import BaselineProvider, Clock, EnergySource, WorkloadObserver
 from .service import MeasurementRequest, MeasurementService
+from .runner import MeasurementRunner
 from .observation import ProcessTreeSnapshot, ProcessTreeUsageObserver
 from .workload import WorkloadLifecycleAdapter, WorkloadLifecycleError, WorkloadStageFailure
 
@@ -30,7 +31,7 @@ __all__ = [
     "EnergyReading", "MeasurementResult", "MeasurementStatus", "TimeInterval",
     "WorkloadUsage", "BaselineProvider", "Clock", "EnergySource",
     "WorkloadUsageStatus",
-    "WorkloadObserver", "MeasurementRequest", "MeasurementService",
+    "WorkloadObserver", "MeasurementRequest", "MeasurementService", "MeasurementRunner",
     "BaselineAnalysis", "BaselineProtocolConfig", "BaselineWindow",
     "PowerObservation", "SessionBaselineAnalyzer",
     "AdaptiveBaselineWindowCollector", "AdaptiveWindowConfig",

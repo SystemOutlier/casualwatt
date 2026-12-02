@@ -35,7 +35,7 @@ jobs:
 
       - name: Linting statico (errori semantici/import)
         run: |
-          ruff check --select F cwEnergyModular/architecture_v2 cwEnergyModular/tests/test_architecture_v2.py cwEnergyModular/tests/test_windows_emi_adapter_v2.py cwEnergyModular/tests/test_linux_rapl_adapter_v2.py cwEnergyModular/tests/test_adapter_factory_v2.py cwEnergyModular/tests/test_baseline_v2.py cwEnergyModular/tests/test_baseline_acquisition_v2.py cwEnergyModular/tests/test_baseline_session_v2.py cwEnergyModular/tests/test_workload_lifecycle_v2.py cwEnergyModular/tests/test_process_tree_observer_v2.py
+          ruff check --select F cwEnergyModular/architecture_v2 cwEnergyModular/tests/test_architecture_v2.py cwEnergyModular/tests/test_windows_emi_adapter_v2.py cwEnergyModular/tests/test_linux_rapl_adapter_v2.py cwEnergyModular/tests/test_adapter_factory_v2.py cwEnergyModular/tests/test_baseline_v2.py cwEnergyModular/tests/test_baseline_acquisition_v2.py cwEnergyModular/tests/test_baseline_session_v2.py cwEnergyModular/tests/test_workload_lifecycle_v2.py cwEnergyModular/tests/test_process_tree_observer_v2.py cwEnergyModular/tests/test_measurement_runner_v2.py
 
       - name: Test deterministici architecture v2 (senza hardware)
         run: |
@@ -48,6 +48,7 @@ jobs:
           python -m unittest cwEnergyModular.tests.test_baseline_session_v2
           python -m unittest cwEnergyModular.tests.test_workload_lifecycle_v2
           python -m unittest cwEnergyModular.tests.test_process_tree_observer_v2
+          python -m unittest cwEnergyModular.tests.test_measurement_runner_v2
 
       - name: Self-test legacy (senza hardware)
         run: |
