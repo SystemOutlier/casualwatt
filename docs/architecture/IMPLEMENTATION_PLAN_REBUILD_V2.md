@@ -3,7 +3,7 @@
 **Stato:** piano operativo iniziale  
 **Aggiornato:** 2 dicembre 2026  
 **Branch di lavoro:** `architecture/rebuild-v2`  
-**Baseline verificata:** `9be16ce1125b7b6a7f3b2211b7a821cef44411be`
+**Baseline verificata:** `f55ae1ebfbe5e504711d5480c96b4b3bb56bdde9`
 
 ## 1. Obiettivo
 
@@ -13,11 +13,24 @@ sessione, workload osservato, risultato tipizzato, persistenza con provenienza,
 export e validazione distinta per software, metodo di misura e qualità del
 workload.
 
-Il target architetturale è il blueprint v0.3 in
-`ricerche/CasualWatt_Architecture_Blueprint_v0.3.md`; l’audit che descrive il
-codice di partenza è `ricerche/CasualWatt_Repository_Audit_Architecture_Mapping_2026-12-02.md`.
-Questi file locali sono riferimenti di progetto: questo piano e il codice sul
-branch sono la fonte versionata per avanzamento e criteri di completamento.
+## Fonti e decisioni
+
+Il piano riconcilia quattro livelli di evidenza, in quest’ordine:
+
+1. `ricerche/architettura software.md` — versione 0.1: modular monolith,
+   separazione di provider/workload/valutazione e obiettivo riproducibile.
+2. Le deep research e le revisioni metodologiche salvate in `ricerche/` —
+   definiscono gli stimandi e i limiti della misura; i claim sono stati
+   ricontrollati nell’audit e non sono accettati solo perché presenti nei file.
+3. `ricerche/CasualWatt_Repository_Audit_Architecture_Mapping_2026-12-02.md` —
+   mappa il codice precedente e identifica cosa riusare.
+4. `ricerche/CasualWatt_Architecture_Blueprint_v0.3.md` — target aggiornato
+   dopo ricerca e audit; prevale sulla struttura proposta nella v0.1.
+
+Il codice e i test di `architecture/rebuild-v2` determinano lo stato realizzato;
+questo piano versionato determina l’ordine operativo. Se ricerca, blueprint e
+codice divergono, registrare il punto come decisione aperta e risolverlo prima
+di implementare la parte interessata.
 
 ## 2. Stato osservato
 
@@ -78,23 +91,24 @@ runtime Ollama, GUI o schema CSV storico.
 
 ### Fase 0 — Ripristino della CI e definizione dei contratti
 
-**Stato:** aperta; blocca la dichiarazione di verde del branch.
+**Stato:** aperta; i test v2 passano, il self-test legacy mantiene la CI rossa.
 
 1. Correggere il costrutto incompatibile con Python 3.11 in
    `cwEnergyModular/evaluator.py` mantenendo inalterata la semantica del testo.
 2. Eseguire il self-test legacy e la suite v2 su Python 3.11, 3.12 e 3.13.
-3. Capire perché `cpuepower` è trattato da Git come submodule e riallineare
-   `.gitmodules` o l’indice secondo lo stato intenzionale del repository; non
-   eliminare il contenuto o cambiare il tipo di checkout senza evidenza.
+3. Tenere traccia dell’avviso di cleanup su `cpuepower`: l’indice contiene un
+   gitlink, `.gitmodules` è assente e il clone locale del componente non ha un
+   remote configurato. La destinazione del submodule non è quindi dimostrata;
+   non aggiungere URL o convertire il gitlink per silenziare l’avviso.
 4. Raccogliere una run CI completata e verde, non annullata dalla concorrenza.
 
 **Gate:** self-test legacy e tutti i test v2 passano sulle tre versioni Python;
-cleanup checkout senza errori submodule. Non modificare la logica scientifica in
-questa fase.
+eventuali avvisi non bloccanti di cleanup sono registrati e non aggirati con
+modifiche non supportate. Non modificare la logica scientifica in questa fase.
 
 ### Fase 1 — Contratto del risultato di sessione e gestione dei fallimenti
 
-**Stato:** slice iniziale implementata; serve consolidamento.
+**Stato:** slice iniziale implementata; serve consolidamento dopo la Fase 0.
 
 1. Rendere esplicito il risultato `BaselineSessionResult` nel risultato di
    misura invece di nascondere la provenienza completa in un dizionario
@@ -188,7 +202,16 @@ appaiata quando il disegno confronta modelli sugli stessi item.
 **Gate:** equivalenza dove attesa o differenze spiegate; documentazione utenti e
 rollback al percorso precedente fino all’adozione esplicita.
 
-## 5. Ordine immediato
+## 5. Modalità di esecuzione
+
+Si lavora in ordine, una slice per volta. Ogni ticket ha un solo obiettivo,
+modifica minima, test deterministici, controllo di regressione pertinente e un
+commit autonomo. Il push avviene solo sul branch `architecture/rebuild-v2`.
+Una fase passa a completata solo quando il suo gate è verificato; l’esito viene
+riportato qui con commit e output osservabili. Non si iniziano fasi che dipendono
+da un gate aperto.
+
+## 6. Ordine immediato
 
 1. Chiudere la Fase 0 correggendo il parse error Python 3.11 e chiarendo il
    warning del submodule.
@@ -203,7 +226,7 @@ unitario. I risultati hardware sono evidenza separata e non vengono simulati nei
 test software. I push sono limitati al branch `architecture/rebuild-v2` fino a
 una decisione esplicita di integrazione.
 
-## 6. Criteri di completamento del progetto
+## 7. Criteri di completamento del progetto
 
 - installazione e test deterministici riproducibili su Python 3.11–3.13;
 - vertical slice EMI/workload che conserva raw, derivazioni, diagnostica ed errori;
