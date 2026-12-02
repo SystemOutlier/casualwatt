@@ -154,7 +154,7 @@ class Attribution:
 @dataclass(frozen=True, slots=True)
 class MeasurementResult:
     result_id: str
-    interval: TimeInterval
+    interval: TimeInterval | None
     status: MeasurementStatus
     gross_energy: EnergyQuantity | None
     baseline_energy: EnergyQuantity | None
@@ -175,11 +175,14 @@ class MeasurementResult:
             return {"joules": q.joules, "kind": q.kind.value, "method": q.method,
                     "domain": q.domain, "uncertainty_j": q.uncertainty_j,
                     "inputs": list(q.inputs), "notes": list(q.notes)}
+        interval = None if self.interval is None else {
+            "start_monotonic_s": self.interval.start_monotonic_s,
+            "end_monotonic_s": self.interval.end_monotonic_s,
+            "duration_s": self.interval.duration_s,
+        }
         return {
             "result_id": self.result_id, "status": self.status.value,
-            "interval": {"start_monotonic_s": self.interval.start_monotonic_s,
-                         "end_monotonic_s": self.interval.end_monotonic_s,
-                         "duration_s": self.interval.duration_s},
+            "interval": interval,
             "gross_energy": quantity(self.gross_energy),
             "baseline_energy": quantity(self.baseline_energy),
             "incremental_energy": quantity(self.incremental_energy),

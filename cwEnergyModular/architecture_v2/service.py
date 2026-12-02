@@ -45,14 +45,12 @@ class MeasurementService:
         try:
             workload()
         except Exception as exc:
-            # Still close the energy window: failed workloads can consume energy.
+            # Close the energy window even on failure: failed workloads can consume energy.
             workload_error = f"{type(exc).__name__}: {exc}"
 
         end = self._source.read()
         result_id = request.result_id or str(uuid4())
-        interval = TimeInterval(start.monotonic_s, end.monotonic_s)
         reasons: list[str] = []
-
         identity_ok = (
             start.counter_id == end.counter_id
             and start.method == end.method
@@ -65,11 +63,12 @@ class MeasurementService:
             if not monotonic_ok:
                 reasons.append("counter_reset_or_nonmonotonic")
             return MeasurementResult(
-                result_id, interval, MeasurementStatus.INVALID, None, None, None,
+                result_id, None, MeasurementStatus.INVALID, None, None, None,
                 None, None, start, end, None, tuple(reasons), workload_error,
                 request.metadata or {},
             )
 
+        interval = TimeInterval(start.monotonic_s, end.monotonic_s)
         gross_j = end.value_j - start.value_j
         gross_u = None
         if start.uncertainty_j is not None and end.uncertainty_j is not None:
