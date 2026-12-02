@@ -13,10 +13,66 @@ from time import monotonic, sleep
 from typing import Callable, Protocol
 
 from .baseline import BaselineWindow, PowerObservation
+from .domain import EnergyReading
 
 
 class PowerSampler(Protocol):
     def __call__(self) -> float: ...
+
+
+class CumulativeCounterPowerSampler:
+    """Derive average W from a cumulative energy counter, never from one sample.
+
+    The first reading is primed before the measurement window. Each output is
+    delta-J / actual monotonic delta-seconds. Identity changes, counter resets,
+    and non-positive intervals are errors, not clamped values.
+    """
+
+    def __init__(
+        self, source, *, minimum_interval_s: float = 0.25,
+        sleeper: Callable[[float], None] = sleep,
+    ):
+        value = float(minimum_interval_s)
+        if not isfinite(value) or value <= 0:
+            raise ValueError("minimum_interval_s must be finite and positive")
+        self._source = source
+        self._minimum_interval_s = value
+        self._sleep = sleeper
+        self._previous: EnergyReading | None = None
+
+    def prepare(self) -> None:
+        self._previous = self._source.read()
+
+    def __call__(self) -> float:
+        if self._previous is None:
+            raise RuntimeError("counter sampler must be prepared before collection")
+        previous = self._previous
+        current = self._source.read()
+        self._validate_pair(previous, current)
+        elapsed = current.monotonic_s - previous.monotonic_s
+        if elapsed < self._minimum_interval_s:
+            self._sleep(self._minimum_interval_s - elapsed)
+            current = self._source.read()
+            self._validate_pair(previous, current)
+            elapsed = current.monotonic_s - previous.monotonic_s
+        if elapsed <= 0:
+            raise ValueError("counter sampling interval must be positive")
+        delta_j = current.value_j - previous.value_j
+        if delta_j < 0:
+            raise ValueError("cumulative energy counter decreased (reset/wrap)")
+        self._previous = current
+        return delta_j / elapsed
+
+    @staticmethod
+    def _validate_pair(previous: EnergyReading, current: EnergyReading) -> None:
+        if (previous.counter_id, previous.method, previous.domain) != (
+            current.counter_id, current.method, current.domain
+        ):
+            raise ValueError("counter identity/method/domain changed between samples")
+        if current.monotonic_s <= previous.monotonic_s:
+            raise ValueError("counter timestamps are not strictly increasing")
+        if current.value_j < previous.value_j:
+            raise ValueError("cumulative energy counter decreased (reset/wrap)")
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +132,9 @@ class AdaptiveBaselineWindowCollector:
 
     def collect(self, *, window_id: str) -> WindowAcquisition:
         cfg = self._config
+        prepare = getattr(self._sampler, "prepare", None)
+        if callable(prepare):
+            prepare()
         started = self._clock()
         observations: list[PowerObservation] = []
         tail_cv: float | None = None
