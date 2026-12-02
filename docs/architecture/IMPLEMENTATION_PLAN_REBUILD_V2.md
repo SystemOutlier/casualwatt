@@ -218,8 +218,9 @@ Dettagli del comparatore software: `SOURCE_VALIDATION_V2.md`.
 
 ### Fase 5 — Valutazione workload e reporting
 
-**Stato:** contratto valutazione e join descrittivo implementati; adattatori
-dataset/scorer e reporting statistico ancora aperti.
+**Stato:** contratto valutazione, join, intervalli Wilson per accuracy e
+frontiera Pareto descrittiva implementati; adattatori dataset/scorer, intervalli
+run-level e analisi appaiata ancora aperti.
 
 1. [x] Definire `EvaluationRecord` autonomo con dataset/revisione/split,
    scorer/versione, output raw via artifact ID, astensioni, esclusioni e
@@ -230,12 +231,14 @@ dataset/scorer e reporting statistico ancora aperti.
    al 95% (incertezza binomiale per item); energia per richiesta e energia
    totale per risposta corretta. Latenza, throughput e incertezza fra run/item
    con disegno gerarchico non sono ancora aggregati dal modulo v2.
-4. Riportare conteggi validi/esclusi, incertezza per item e per run, e frontiera
-   Pareto senza score composto arbitrario.
+4. [~] Riportare conteggi validi/esclusi e frontiera Pareto su accuratezza,
+   copertura ed energia per corretta senza score composto arbitrario; l'incertezza
+   per run e item con bootstrap/design appaiato resta da implementare.
 
 **Gate:** replay completo da artefatti, controlli di eleggibilità e analisi
 appaiata quando il disegno confronta modelli sugli stessi item.
 Dettagli del contratto corrente: `EVALUATION_V2.md`.
+Frontiera descrittiva: `PARETO_V2.md`.
 
 ### Fase 6 — Migrazione e adozione progressiva
 
