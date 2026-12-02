@@ -48,7 +48,7 @@ class CumulativeCounterPowerSampler:
             raise RuntimeError("counter sampler must be prepared before collection")
         previous = self._previous
         current = self._source.read()
-        self._validate_pair(previous, current)
+        self._validate_pair(previous, current, allow_equal_timestamp=True)
         elapsed = current.monotonic_s - previous.monotonic_s
         if elapsed < self._minimum_interval_s:
             self._sleep(self._minimum_interval_s - elapsed)
@@ -64,12 +64,17 @@ class CumulativeCounterPowerSampler:
         return delta_j / elapsed
 
     @staticmethod
-    def _validate_pair(previous: EnergyReading, current: EnergyReading) -> None:
+    def _validate_pair(
+        previous: EnergyReading, current: EnergyReading,
+        *, allow_equal_timestamp: bool = False,
+    ) -> None:
         if (previous.counter_id, previous.method, previous.domain) != (
             current.counter_id, current.method, current.domain
         ):
             raise ValueError("counter identity/method/domain changed between samples")
-        if current.monotonic_s <= previous.monotonic_s:
+        if (current.monotonic_s < previous.monotonic_s
+                or (current.monotonic_s == previous.monotonic_s
+                    and not allow_equal_timestamp)):
             raise ValueError("counter timestamps are not strictly increasing")
         if current.value_j < previous.value_j:
             raise ValueError("cumulative energy counter decreased (reset/wrap)")
