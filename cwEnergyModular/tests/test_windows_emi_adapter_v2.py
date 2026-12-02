@@ -29,12 +29,16 @@ class FakeBackend:
 class WindowsEMISourceTests(unittest.TestCase):
     def test_maps_one_atomic_pkg_read_and_preserves_raw_pwh(self):
         backend = FakeBackend({"pkg": (12.5, 987654, 3472222222)})
-        source = WindowsEMIEnergySource(backend, clock=lambda: 50.25)
+        source = WindowsEMIEnergySource(
+            backend, clock=lambda: 50.25,
+            wall_clock=lambda: "2026-12-02T12:00:00Z",
+        )
         reading = source.read()
         self.assertEqual(reading.value_j, 12.5)
         self.assertEqual(reading.raw_value, 3472222222)
         self.assertEqual(reading.raw_unit, "pWh")
         self.assertEqual(reading.monotonic_s, 50.25)
+        self.assertEqual(reading.wall_time_utc, "2026-12-02T12:00:00Z")
         self.assertEqual(reading.method, "emi-counter")
         self.assertEqual(reading.domain, "cpu_package")
         self.assertIn("Package0_PKG", reading.counter_id)

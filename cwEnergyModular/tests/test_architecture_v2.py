@@ -370,5 +370,10 @@ class MeasurementServiceTests(unittest.TestCase):
     def test_domain_rejects_nonfinite_and_negative_uncertainty(self):
         with self.assertRaises(ValueError): EnergyReading(float("nan"), 1, "m", "d", "c")
         with self.assertRaises(ValueError): BaselineSnapshot(1, "m", "d", "s", "p", uncertainty_w=-1)
+    def test_wall_time_utc_requires_explicit_zero_offset(self):
+        with self.assertRaisesRegex(ValueError, "UTC offset"):
+            EnergyReading(1, 1, "m", "d", "c", wall_time_utc="2026-12-02T12:00:00")
+        with self.assertRaisesRegex(ValueError, "expressed in UTC"):
+            EnergyReading(1, 1, "m", "d", "c", wall_time_utc="2026-12-02T13:00:00+01:00")
 if __name__ == "__main__":
     unittest.main()

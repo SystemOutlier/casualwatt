@@ -34,10 +34,14 @@ class FakeRAPLBackend:
 class LinuxRAPLEnergySourceTests(unittest.TestCase):
     def test_maps_cumulative_j_and_discovered_zone_identity(self):
         backend = FakeRAPLBackend(value=18.75)
-        source = LinuxRAPLEnergySource(backend, clock=lambda: 4.5)
+        source = LinuxRAPLEnergySource(
+            backend, clock=lambda: 4.5,
+            wall_clock=lambda: "2026-12-02T12:00:00Z",
+        )
         reading = source.read()
         self.assertEqual(reading.value_j, 18.75)
         self.assertEqual(reading.monotonic_s, 4.5)
+        self.assertEqual(reading.wall_time_utc, "2026-12-02T12:00:00Z")
         self.assertEqual(reading.method, "rapl")
         self.assertEqual(reading.domain, "cpu_package")
         self.assertIn("package-0", reading.counter_id)

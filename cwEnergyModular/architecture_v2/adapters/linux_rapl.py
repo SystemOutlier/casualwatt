@@ -1,6 +1,7 @@
 """Linux powercap RAPL adapter for architecture v2."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from time import monotonic
 from typing import Callable
 
@@ -21,9 +22,11 @@ class LinuxRAPLEnergySource(EnergySource):
     method = "rapl"
     domain = "cpu_package"
 
-    def __init__(self, backend: object, *, clock: Callable[[], float] = monotonic):
+    def __init__(self, backend: object, *, clock: Callable[[], float] = monotonic,
+                 wall_clock: Callable[[], str] | None = None):
         self._backend = backend
         self._clock = clock
+        self._wall_clock = wall_clock or _utc_now
 
     @property
     def available(self) -> bool:
@@ -71,9 +74,14 @@ class LinuxRAPLEnergySource(EnergySource):
             raw_value=None,
             raw_unit=None,
             backend_version="rapl-powercap/2",
+            wall_time_utc=self._wall_clock(),
         )
 
     def close(self) -> None:
         close = getattr(self._backend, "close", None)
         if callable(close):
             close()
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")

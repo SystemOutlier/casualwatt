@@ -13,8 +13,10 @@ boundary readings and baseline power observations are separate records from
 the versioned `measurement_result`; the result references the raw observation
 IDs. For power derived from a cumulative counter, each baseline sample retains
 both source readings (including raw value/unit and backend version) and its
-derived power value. Sampling provenance unavailable from a sampler remains
-absent; storage does not synthesize it.
+derived power value. EMI and RAPL adapters record an ISO-8601 UTC wall-clock
+timestamp beside each host monotonic timestamp; this is a host-clock correlation,
+not the EMI driver's timestamp or proof of clock accuracy. Sampling provenance
+unavailable from a sampler remains absent; storage does not synthesize it.
 
 Every journal record includes the previous record hash and a SHA-256 digest of
 its canonical JSON payload. `replay()` checks line completeness, chain order and
@@ -39,11 +41,10 @@ explicit `measurement_results_csv()` exporter emits schema
 the format does not depend on the historical P5 columns. Replay does not
 reconstruct a typed result. Older records without serialized analyzer
 configuration remain readable but permit only energy arithmetic replay. Hash
-references for external artifacts, wall-clock correlation for each monotonic
-reading, and a transaction marker for interrupted multi-record appends remain
-open. Those gaps must be closed before calling the canonical persistence phase
-complete. The storage format is versioned independently from historical CSV
-schemas.
+references for external artifacts and a transaction marker for interrupted
+multi-record appends remain open. Those gaps must be closed before calling the
+canonical persistence phase complete. The storage format is versioned
+independently from historical CSV schemas.
 
 The unit tests use temporary directories and synthetic records. They establish
 serialization, append behavior, raw-counter provenance retention and tamper

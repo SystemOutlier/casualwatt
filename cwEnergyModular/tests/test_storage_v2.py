@@ -26,7 +26,8 @@ class CanonicalRunStoreTests(unittest.TestCase):
     def result(self):
         def reading(value, timestamp, raw):
             return EnergyReading(value, timestamp, "emi-counter", "cpu_package", "pkg0",
-                                 raw_value=raw, raw_unit="pWh", backend_version="fake/1")
+                                 raw_value=raw, raw_unit="pWh", backend_version="fake/1",
+                                 wall_time_utc=f"2026-12-02T12:00:{int(timestamp):02d}Z")
 
         start, end = reading(100.0, 10.0, 1000), reading(150.0, 15.0, 1500)
         pre_start, pre_mid, pre_end = reading(10.0, 0.5, 100), reading(20.0, 1.5, 200), reading(30.0, 2.5, 300)
@@ -101,6 +102,8 @@ class CanonicalRunStoreTests(unittest.TestCase):
             self.assertEqual(exported[0]["schema_version"], "casualwatt.measurement-result.csv/1")
             self.assertEqual(exported[0]["result_id"], "result-001")
             self.assertEqual(json.loads(exported[0]["start_reading_json"])["raw_unit"], "pWh")
+            self.assertEqual(json.loads(exported[0]["start_reading_json"])["wall_time_utc"],
+                             "2026-12-02T12:00:10Z")
 
     def test_duplicate_result_id_is_rejected_without_appending(self):
         with TemporaryDirectory() as temp_dir:

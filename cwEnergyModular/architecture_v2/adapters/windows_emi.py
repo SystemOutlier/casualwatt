@@ -5,6 +5,7 @@ EMICounterBackend (or a test double).
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from time import monotonic
 from typing import Callable
 
@@ -24,9 +25,11 @@ class WindowsEMIEnergySource(EnergySource):
     method = "emi-counter"
     domain = "cpu_package"
 
-    def __init__(self, backend: object, *, clock: Callable[[], float] = monotonic):
+    def __init__(self, backend: object, *, clock: Callable[[], float] = monotonic,
+                 wall_clock: Callable[[], str] | None = None):
         self._backend = backend
         self._clock = clock
+        self._wall_clock = wall_clock or _utc_now
 
     @property
     def available(self) -> bool:
@@ -60,10 +63,14 @@ class WindowsEMIEnergySource(EnergySource):
             value_j=cumulative_j, monotonic_s=timestamp,
             method=self.method, domain=self.domain, counter_id=self.counter_id,
             uncertainty_j=None, raw_value=raw_pwh, raw_unit="pWh",
-            backend_version="emi-reader/2",
+            backend_version="emi-reader/2", wall_time_utc=self._wall_clock(),
         )
 
     def close(self) -> None:
         close = getattr(self._backend, "close", None)
         if callable(close):
             close()
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")

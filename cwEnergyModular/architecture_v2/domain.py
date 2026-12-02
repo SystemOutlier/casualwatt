@@ -1,6 +1,7 @@
 """Pure, immutable domain types. No platform or runtime dependencies."""
 from __future__ import annotations
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 import math
 from typing import Any, Mapping
@@ -64,6 +65,7 @@ class EnergyReading:
     raw_value: float | None = None
     raw_unit: str | None = None
     backend_version: str | None = None
+    wall_time_utc: str | None = None
     def __post_init__(self):
         for name in ("value_j", "monotonic_s"):
             object.__setattr__(self, name, finite(getattr(self, name), name))
@@ -73,6 +75,17 @@ class EnergyReading:
             object.__setattr__(self, "uncertainty_j", u)
         if self.raw_value is not None:
             object.__setattr__(self, "raw_value", finite(self.raw_value, "raw_value"))
+        if self.wall_time_utc is not None:
+            value = self.wall_time_utc.strip()
+            try:
+                parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise ValueError("wall_time_utc must be an ISO-8601 timestamp") from exc
+            if parsed.tzinfo is None or parsed.utcoffset() is None:
+                raise ValueError("wall_time_utc must include a UTC offset")
+            if parsed.utcoffset().total_seconds() != 0:
+                raise ValueError("wall_time_utc must be expressed in UTC")
+            object.__setattr__(self, "wall_time_utc", value)
         if not all(v.strip() for v in (self.method, self.domain, self.counter_id)):
             raise ValueError("method, domain and counter_id are required")
 
@@ -281,7 +294,8 @@ class MeasurementResult:
             return {"value_j": x.value_j, "monotonic_s": x.monotonic_s,
                     "method": x.method, "domain": x.domain, "counter_id": x.counter_id,
                     "uncertainty_j": x.uncertainty_j, "raw_value": x.raw_value,
-                    "raw_unit": x.raw_unit, "backend_version": x.backend_version}
+                    "raw_unit": x.raw_unit, "backend_version": x.backend_version,
+                    "wall_time_utc": x.wall_time_utc}
         def baseline_window(x):
             if x is None: return None
             return {"window_id": x.window_id, "start_monotonic_s": x.start_monotonic_s,
