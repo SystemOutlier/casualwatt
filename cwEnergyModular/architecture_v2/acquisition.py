@@ -83,6 +83,7 @@ class AdaptiveBaselineWindowCollector:
         status = "max_duration_reached"
 
         while True:
+            sample_started_at = self._clock()
             power = float(self._sampler())
             sampled_at = self._clock()
             if not isfinite(power) or power < 0:
@@ -106,7 +107,7 @@ class AdaptiveBaselineWindowCollector:
                 break
 
             remaining = cfg.max_duration_s - elapsed
-            period_remaining = cfg.sample_interval_s - (self._clock() - sampled_at)
+            period_remaining = cfg.sample_interval_s - (self._clock() - sample_started_at)
             delay = min(max(0.0, period_remaining), remaining)
             if delay > 0:
                 self._sleep(delay)
