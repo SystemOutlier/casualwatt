@@ -1,4 +1,7 @@
 """CasualWatt v2 scientific domain and application layer."""
+from .acquisition import (
+    AdaptiveBaselineWindowCollector, AdaptiveWindowConfig, WindowAcquisition,
+)
 from .baseline import (
     BaselineAnalysis, BaselineProtocolConfig, BaselineWindow,
     PowerObservation, SessionBaselineAnalyzer,
@@ -17,4 +20,6 @@ __all__ = [
     "WorkloadObserver", "MeasurementRequest", "MeasurementService",
     "BaselineAnalysis", "BaselineProtocolConfig", "BaselineWindow",
     "PowerObservation", "SessionBaselineAnalyzer",
+    "AdaptiveBaselineWindowCollector", "AdaptiveWindowConfig",
+    "WindowAcquisition",
 ]
