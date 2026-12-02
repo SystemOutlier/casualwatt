@@ -21,12 +21,14 @@ class MeasurementRequest:
 class MeasurementService:
     """Capture gross energy, derive baseline-adjusted energy and qualify allocation.
 
-    The caller owns workload lifecycle. This service never spawns or kills processes.
+    The caller owns workload lifecycle. The observer brackets execution to capture
+    process-tree CPU-time deltas even when the workload exits before the final read.
     """
     def __init__(self, source: EnergySource, baselines: BaselineProvider, observer: WorkloadObserver):
         self._source, self._baselines, self._observer = source, baselines, observer
 
     def execute(self, request: MeasurementRequest, workload: Callable[[], object]) -> MeasurementResult:
+        observation = self._observer.begin(request.workload_id)
         start = self._source.read()
         if (start.method, start.domain) != (request.method, request.domain):
             raise ValueError("energy source does not match requested method/domain")
@@ -34,9 +36,9 @@ class MeasurementService:
         try:
             workload()
         except Exception as exc:
-            # Close the energy window even on failure: failed workloads can consume energy.
             workload_error = f"{type(exc).__name__}: {exc}"
         end = self._source.read()
+        usage = self._observer.finish(observation)
         result_id, reasons = request.result_id or str(uuid4()), []
         identity_ok = start.counter_id == end.counter_id and start.method == end.method and start.domain == end.domain
         monotonic_ok = end.value_j >= start.value_j and end.monotonic_s > start.monotonic_s
@@ -44,7 +46,7 @@ class MeasurementService:
             if not identity_ok: reasons.append("counter_identity_changed")
             if not monotonic_ok: reasons.append("counter_reset_or_nonmonotonic")
             return MeasurementResult(result_id, None, MeasurementStatus.INVALID, None, None, None,
-                None, None, start, end, None, tuple(reasons), workload_error, request.metadata or {})
+                None, None, start, end, usage, tuple(reasons), workload_error, request.metadata or {})
         interval = TimeInterval(start.monotonic_s, end.monotonic_s)
         gross_u = hypot(start.uncertainty_j, end.uncertainty_j) if start.uncertainty_j is not None and end.uncertainty_j is not None else None
         gross = EnergyQuantity(end.value_j-start.value_j, EnergyKind.MEASURED, start.method, start.domain,
@@ -74,7 +76,6 @@ class MeasurementService:
                 "gross_minus_session_baseline", start.domain, incremental_u,
                 ("gross_energy", "baseline_energy"),
                 ("signed value retained; uncertainty assumes independent inputs",))
-        usage = self._observer.observe(request.workload_id)
         attribution = self._attribute(incremental, usage, reasons)
         status = MeasurementStatus.WORKLOAD_FAILED if workload_error else (
             MeasurementStatus.COMPLETE if baseline is not None else MeasurementStatus.INCOMPLETE)
