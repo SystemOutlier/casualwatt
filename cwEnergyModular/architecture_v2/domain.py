@@ -227,6 +227,7 @@ class MeasurementResult:
     workload_error: str | None = None
     metadata: Mapping[str, Any] = field(default_factory=dict)
     baseline_session: BaselineSessionEvidence | None = None
+    errors: Mapping[str, str] = field(default_factory=dict)
     def as_dict(self) -> dict[str, Any]:
         def q(x):
             if x is None: return None
@@ -278,4 +279,5 @@ class MeasurementResult:
                 "system_busy_cpu_s": self.workload_usage.system_busy_cpu_s,
                 "process_identity": self.workload_usage.process_identity, "provenance": self.workload_usage.provenance},
             "baseline_session": baseline_session,
-            "reasons": list(self.reasons), "workload_error": self.workload_error, "metadata": dict(self.metadata)}
+            "reasons": list(self.reasons), "workload_error": self.workload_error,
+            "errors": dict(self.errors), "metadata": dict(self.metadata)}

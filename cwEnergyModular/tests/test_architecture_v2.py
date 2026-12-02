@@ -11,10 +11,41 @@ class Counter:
 class Baselines:
     def __init__(self, value): self.value = value
     def current(self, *, session_id, method, domain): return self.value
+class FailingBaselines:
+    def current(self, *, session_id, method, domain):
+        raise OSError("baseline store unavailable")
+class CountingBaselines(Baselines):
+    def __init__(self, value):
+        super().__init__(value)
+        self.calls = 0
+    def current(self, *, session_id, method, domain):
+        self.calls += 1
+        return super().current(session_id=session_id, method=method, domain=domain)
 class Observer:
     def __init__(self, usage): self.usage = usage
     def begin(self, workload_id): return {"workload_id": workload_id}
     def finish(self, observation): return self.usage
+class FailingObserver(Observer):
+    def __init__(self, usage, *, fail_at):
+        super().__init__(usage)
+        self.fail_at = fail_at
+        self.finish_called = False
+    def begin(self, workload_id):
+        if self.fail_at == "begin": raise OSError("observer start failed")
+        return super().begin(workload_id)
+    def finish(self, observation):
+        self.finish_called = True
+        if self.fail_at == "finish": raise OSError("observer finish failed")
+        return super().finish(observation)
+class FailingReadCounter:
+    def __init__(self, readings, *, fail_at):
+        self.readings = iter(readings)
+        self.fail_at = fail_at
+        self.calls = 0
+    def read(self):
+        self.calls += 1
+        if self.calls == self.fail_at: raise OSError(f"counter read {self.calls} failed")
+        return next(self.readings)
 class BaselineWorkflow:
     def __init__(self, snapshot, events):
         self.session_id, self.method, self.domain = snapshot.session_id, "emi-counter", "cpu_package"
@@ -176,6 +207,94 @@ class MeasurementServiceTests(unittest.TestCase):
         self.assertEqual(serialized["pre_window"]["acquisition_status"], "failed")
         self.assertEqual(serialized["pre_window"]["reasons"][-1], "OSError: counter disconnected")
         self.assertEqual(serialized["pre_window"]["samples"][0]["power_w"], 12.0)
+
+    def test_counter_start_failure_still_runs_workload_and_retains_end_read(self):
+        events = []
+        observer = Observer(WorkloadUsage(2.0, 4.0))
+        service = MeasurementService(
+            FailingReadCounter([reading(160, 4)], fail_at=1),
+            Baselines(None), observer,
+        )
+        result = service.execute(self.request(), lambda: events.append("workload"))
+        self.assertEqual(events, ["workload"])
+        self.assertEqual(result.status, MeasurementStatus.INCOMPLETE)
+        self.assertIsNone(result.start_reading)
+        self.assertEqual(result.end_reading.value_j, 160)
+        self.assertEqual(result.errors["counter_start"], "OSError: counter read 1 failed")
+        self.assertEqual(result.as_dict()["errors"], dict(result.errors))
+
+    def test_counter_end_failure_retains_start_read_and_finishes_observer(self):
+        observer = Observer(WorkloadUsage(2.0, 4.0))
+        service = MeasurementService(
+            FailingReadCounter([reading(100, 1)], fail_at=2), Baselines(None), observer)
+        result = service.execute(self.request(), lambda: None)
+        self.assertEqual(result.status, MeasurementStatus.INCOMPLETE)
+        self.assertEqual(result.start_reading.value_j, 100)
+        self.assertIsNone(result.end_reading)
+        self.assertEqual(result.errors["counter_end"], "OSError: counter read 2 failed")
+        self.assertIsNotNone(result.workload_usage)
+
+    def test_observer_failures_do_not_discard_valid_energy_measurement(self):
+        baseline = BaselineSnapshot(
+            10, "emi-counter", "cpu_package", "session-1", "profile-1", stability="stable")
+        for fail_at in ("begin", "finish"):
+            with self.subTest(fail_at=fail_at):
+                observer = FailingObserver(WorkloadUsage(2.0, 4.0), fail_at=fail_at)
+                service = MeasurementService(Counter([reading(100, 1), reading(160, 4)]),
+                                             Baselines(baseline), observer)
+                result = service.execute(self.request(), lambda: None)
+                self.assertEqual(result.status, MeasurementStatus.COMPLETE)
+                self.assertIsNotNone(result.gross_energy)
+                self.assertIsNone(result.attribution)
+                self.assertIn(f"observer_{fail_at}", result.errors)
+                self.assertEqual(observer.finish_called, fail_at == "finish")
+
+    def test_workload_failure_is_reported_with_counter_evidence(self):
+        baseline = BaselineSnapshot(
+            10, "emi-counter", "cpu_package", "session-1", "profile-1", stability="stable")
+        def workload():
+            raise RuntimeError("model process failed")
+        result = self.make_service(
+            [reading(100, 1), reading(160, 4)], baseline).execute(self.request(), workload)
+        self.assertEqual(result.status, MeasurementStatus.WORKLOAD_FAILED)
+        self.assertEqual(result.workload_error, "RuntimeError: model process failed")
+        self.assertEqual(result.gross_energy.joules, 60)
+        self.assertIsNotNone(result.end_reading)
+
+    def test_baseline_provider_failure_leaves_gross_energy_unadjusted(self):
+        service = MeasurementService(
+            Counter([reading(100, 1), reading(160, 4)]),
+            FailingBaselines(), Observer(WorkloadUsage(2.0, 4.0)),
+        )
+        result = service.execute(self.request(), lambda: None)
+        self.assertEqual(result.status, MeasurementStatus.INCOMPLETE)
+        self.assertEqual(result.gross_energy.joules, 60)
+        self.assertIsNone(result.incremental_energy)
+        self.assertEqual(result.errors["baseline_provider"], "OSError: baseline store unavailable")
+
+    def test_explicit_session_failure_does_not_fall_back_to_provider(self):
+        provider_baseline = BaselineSnapshot(
+            10, "emi-counter", "cpu_package", "session-1", "profile-1", stability="stable")
+        provider = CountingBaselines(provider_baseline)
+        service = MeasurementService(
+            Counter([reading(100, 1), reading(160, 4)]), provider,
+            Observer(WorkloadUsage(2.0, 4.0)),
+        )
+
+        class BrokenBaselineWorkflow:
+            session_id = "session-1"
+            method = "emi-counter"
+            domain = "cpu_package"
+            def begin(self): raise OSError("pre baseline unavailable")
+            def finish(self): raise RuntimeError("session never started")
+
+        result = service.execute(
+            self.request(), lambda: None, baseline_session=BrokenBaselineWorkflow())
+        self.assertEqual(result.status, MeasurementStatus.INCOMPLETE)
+        self.assertIsNone(result.baseline)
+        self.assertEqual(provider.calls, 0)
+        self.assertEqual(result.errors["baseline_pre"], "OSError: pre baseline unavailable")
+        self.assertEqual(result.errors["baseline_post"], "RuntimeError: session never started")
     def test_session_workflow_identity_must_match_request(self):
         events = []
         b = BaselineSnapshot(10, "emi-counter", "cpu_package", "other-session", "profile-session", stability="stable")

@@ -28,6 +28,8 @@ class MeasurementService:
 
     The caller owns workload lifecycle. The observer brackets execution to capture
     process-tree CPU-time deltas even when the workload exits before the final read.
+    An explicit session workflow takes precedence over BaselineProvider; the provider
+    is queried only when no session workflow was supplied.
     """
     def __init__(self, source: EnergySource, baselines: BaselineProvider, observer: WorkloadObserver):
         self._source, self._baselines, self._observer = source, baselines, observer
@@ -45,45 +47,100 @@ class MeasurementService:
             or baseline_session.domain != request.domain
         ):
             raise ValueError("baseline session does not match measurement session/method/domain")
+        result_id = request.result_id or str(uuid4())
+        reasons: list[str] = []
+        errors: dict[str, str] = {}
+        metadata = dict(request.metadata or {})
         if baseline_session is not None:
-            baseline_session.begin()
-        observation = self._observer.begin(request.workload_id)
-        start = self._source.read()
-        if (start.method, start.domain) != (request.method, request.domain):
-            raise ValueError("energy source does not match requested method/domain")
+            try:
+                baseline_session.begin()
+            except Exception as exc:
+                errors["baseline_pre"] = self._error_text(exc)
+
+        observation = None
+        observer_started = False
+        try:
+            observation = self._observer.begin(request.workload_id)
+            observer_started = True
+        except Exception as exc:
+            errors["observer_begin"] = self._error_text(exc)
+
+        start = None
+        try:
+            start = self._source.read()
+        except Exception as exc:
+            errors["counter_start"] = self._error_text(exc)
+        if start is not None and (start.method, start.domain) != (request.method, request.domain):
+            reasons.append("counter_start_method_or_domain_mismatch")
+
         workload_error = None
         try:
             workload()
         except Exception as exc:
-            workload_error = f"{type(exc).__name__}: {exc}"
-        end = self._source.read()
-        usage = self._observer.finish(observation)
-        baseline_session_result = baseline_session.finish() if baseline_session is not None else None
-        result_id, reasons = request.result_id or str(uuid4()), []
-        metadata = dict(request.metadata or {})
+            workload_error = self._error_text(exc)
+
+        end = None
+        try:
+            end = self._source.read()
+        except Exception as exc:
+            errors["counter_end"] = self._error_text(exc)
+
+        usage = None
+        if observer_started:
+            try:
+                usage = self._observer.finish(observation)
+            except Exception as exc:
+                errors["observer_finish"] = self._error_text(exc)
+
+        baseline_session_result = None
+        if baseline_session is not None:
+            try:
+                baseline_session_result = baseline_session.finish()
+            except Exception as exc:
+                errors["baseline_post"] = self._error_text(exc)
         baseline_evidence = (
             self._baseline_session_evidence(baseline_session_result)
             if baseline_session_result is not None else None
         )
-        identity_ok = start.counter_id == end.counter_id and start.method == end.method and start.domain == end.domain
+
+        if start is None or end is None:
+            reasons.append("counter_interval_unavailable")
+            return MeasurementResult(
+                result_id, None, MeasurementStatus.INCOMPLETE, None, None, None,
+                None, None, start, end, usage, tuple(reasons), workload_error, metadata,
+                baseline_session=baseline_evidence, errors=errors,
+            )
+
+        identity_ok = (
+            start.counter_id == end.counter_id
+            and start.method == end.method
+            and start.domain == end.domain
+            and (start.method, start.domain) == (request.method, request.domain)
+        )
         monotonic_ok = end.value_j >= start.value_j and end.monotonic_s > start.monotonic_s
         if not identity_ok or not monotonic_ok:
             if not identity_ok: reasons.append("counter_identity_changed")
             if not monotonic_ok: reasons.append("counter_reset_or_nonmonotonic")
             return MeasurementResult(result_id, None, MeasurementStatus.INVALID, None, None, None,
                 None, None, start, end, usage, tuple(reasons), workload_error, metadata,
-                baseline_session=baseline_evidence)
+                baseline_session=baseline_evidence, errors=errors)
         interval = TimeInterval(start.monotonic_s, end.monotonic_s)
         gross_u = hypot(start.uncertainty_j, end.uncertainty_j) if start.uncertainty_j is not None and end.uncertainty_j is not None else None
         gross = EnergyQuantity(end.value_j-start.value_j, EnergyKind.MEASURED, start.method, start.domain,
                                gross_u, ("counter_start", "counter_end"))
-        baseline = (
-            baseline_session_result.analysis.snapshot
-            if baseline_session_result is not None and baseline_session_result.analysis is not None
-            else None
-            if baseline_session_result is not None
-            else self._baselines.current(session_id=request.session_id, method=start.method, domain=start.domain)
-        )
+        if baseline_session is None:
+            try:
+                baseline = self._baselines.current(
+                    session_id=request.session_id, method=start.method, domain=start.domain)
+            except Exception as exc:
+                baseline = None
+                errors["baseline_provider"] = self._error_text(exc)
+        else:
+            baseline = (
+                baseline_session_result.analysis.snapshot
+                if baseline_session_result is not None and baseline_session_result.analysis is not None
+                else None
+            )
         if baseline is not None and (
             baseline.method != start.method or baseline.domain != start.domain or baseline.session_id != request.session_id
         ):
@@ -113,11 +170,14 @@ class MeasurementService:
             MeasurementStatus.COMPLETE if baseline is not None else MeasurementStatus.INCOMPLETE)
         return MeasurementResult(result_id, interval, status, gross, baseline_energy, incremental,
             attribution, baseline, start, end, usage, tuple(reasons), workload_error, metadata,
-            baseline_session=baseline_evidence)
+            baseline_session=baseline_evidence, errors=errors)
+
+    @staticmethod
+    def _error_text(exc: Exception) -> str:
+        return f"{type(exc).__name__}: {exc}"
 
     @staticmethod
     def _baseline_session_evidence(result):
-        analysis = result.analysis
         def window_evidence(acquisition):
             window = acquisition.window
             return BaselineWindowEvidence(
@@ -150,6 +210,9 @@ class MeasurementService:
     def _attribute(incremental, usage, reasons):
         if incremental is None:
             reasons.append("attribution_requires_incremental_energy")
+            return None
+        if usage is None:
+            reasons.append("workload_usage_unavailable")
             return None
         w, busy = usage.workload_cpu_s, usage.system_busy_cpu_s
         if w is None or busy is None or busy <= 0:
