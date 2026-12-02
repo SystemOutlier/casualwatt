@@ -145,7 +145,6 @@ def compare_paired_candidates(
     # aggregate, never from ratios or per-item energy/correct values.
     metric_names = ("accuracy_scored", "accuracy_all", "scoring_coverage", "mean_energy", "ecpc")
     distributions: dict[str, list[float]] = {name: [] for name in metric_names}
-    undefined_ecpc = 0
     rng = random.Random(seed)
     for _ in range(resamples):
         sampled = [rng.choice(task_ids) for _ in task_ids]
@@ -155,8 +154,6 @@ def compare_paired_candidates(
         for name in metric_names:
             cv, rv = c_boot[name], r_boot[name]
             if cv is None or rv is None:
-                if name == "ecpc":
-                    undefined_ecpc += 1
                 continue
             distributions[name].append(cv - rv)
 
