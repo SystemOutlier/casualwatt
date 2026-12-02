@@ -38,6 +38,20 @@ class AdaptiveCollectorTests(unittest.TestCase):
         self.assertLess(result.window.duration_s, 8.0)
         self.assertEqual(result.samples, 4)
 
+    def test_sampler_latency_is_subtracted_from_target_period(self):
+        timer = FakeTime()
+
+        def slow_sample():
+            timer.now += 0.4
+            return 25.0
+
+        collector = AdaptiveBaselineWindowCollector(
+            slow_sample, self.config(), clock=timer.clock, sleeper=timer.sleep)
+        result = collector.collect(window_id="latency")
+        timestamps = [sample.monotonic_s for sample in result.window.observations]
+        self.assertAlmostEqual(timestamps[1] - timestamps[0], 1.0)
+        self.assertEqual(result.acquisition_status, "locally_stable")
+
     def test_unstable_power_runs_to_hard_limit(self):
         timer = FakeTime()
         values = iter([10.0, 20.0] * 10)
