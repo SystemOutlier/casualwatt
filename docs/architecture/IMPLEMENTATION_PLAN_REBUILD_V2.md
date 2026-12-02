@@ -128,10 +128,10 @@ acquisito viene scartato silenziosamente; baseline instabile mai sottratta.
 
 ### Fase 2 — Vertical slice EMI end-to-end
 
-**Stato:** adapter e servizio presenti; orchestrazione di workload reale assente.
+**Stato:** in corso; adapter generico di lifecycle aggiunto, restano l’observer di processo e la composizione EMI.
 
-1. Aggiungere un adapter workload generico che definisce prepare, start,
-   completion e cleanup senza trasferire ownership dei processi al profiler.
+1. [x] Aggiungere `WorkloadLifecycleAdapter` per prepare, start, completion e
+   cleanup senza trasferire ownership dei processi al profiler.
 2. Integrare un observer di processo dietro `WorkloadObserver`; rappresentare
    chiaramente processi terminati, identità non disponibile e CPU-time mancante.
 3. Comporre factory EMI + session workflow + workload + service in un entry point
