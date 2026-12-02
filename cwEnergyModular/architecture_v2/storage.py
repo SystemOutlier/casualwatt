@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -149,6 +150,92 @@ class CanonicalRunStore:
                 previous_hash = claimed_hash
                 records.append(record)
         return tuple(records)
+
+    def replay_measurement(self, run_id: str, result_id: str) -> dict[str, Any]:
+        """Recalculate counter-window energy arithmetic from journal readings.
+
+        Baseline eligibility and its pre/post estimator remain the recorded
+        protocol decision; this method replays the energy derivation that uses
+        that snapshot and the original counter boundaries.
+        """
+        records = self.replay(run_id)
+        measurement = next((record for record in records
+                            if record.get("record_type") == "measurement_result"
+                            and record.get("result_id") == result_id), None)
+        if measurement is None:
+            raise KeyError(f"measurement result not found: {result_id}")
+        by_id = {record.get("observation_id"): record for record in records}
+        refs = measurement["raw_observation_refs"]
+        start = next((by_id[ref]["reading"] for ref in refs
+                      if ref in by_id and by_id[ref].get("role") == "counter_start"), None)
+        end = next((by_id[ref]["reading"] for ref in refs
+                    if ref in by_id and by_id[ref].get("role") == "counter_end"), None)
+        if start is None or end is None:
+            raise ValueError("counter boundary observations are unavailable for replay")
+        if (start["counter_id"], start["method"], start["domain"]) != (
+            end["counter_id"], end["method"], end["domain"]
+        ):
+            raise ValueError("counter identity changed in stored observations")
+        duration_s = end["monotonic_s"] - start["monotonic_s"]
+        delta_j = end["value_j"] - start["value_j"]
+        if duration_s <= 0 or delta_j < 0:
+            raise ValueError("stored counter interval is non-monotonic")
+
+        replayed_baseline_samples = 0
+        for ref in refs:
+            observation = by_id.get(ref)
+            if observation is None or observation.get("record_type") != "baseline_power_observation":
+                continue
+            sample = observation["reading"]
+            first, last = sample.get("counter_start"), sample.get("counter_end")
+            if first is None and last is None:
+                continue
+            if first is None or last is None:
+                raise ValueError("baseline sample has an incomplete counter interval")
+            if (first["counter_id"], first["method"], first["domain"]) != (
+                last["counter_id"], last["method"], last["domain"]
+            ):
+                raise ValueError("baseline sample counter identity changed")
+            sample_duration = last["monotonic_s"] - first["monotonic_s"]
+            sample_delta = last["value_j"] - first["value_j"]
+            if sample_duration <= 0 or sample_delta < 0:
+                raise ValueError("stored baseline counter interval is non-monotonic")
+            sampled_power = sample_delta / sample_duration
+            if not math.isclose(sampled_power, sample["power_w"], rel_tol=1e-12, abs_tol=1e-12):
+                raise ValueError("stored baseline power does not match its counter readings")
+            replayed_baseline_samples += 1
+
+        result = measurement["result"]
+        baseline = result.get("baseline")
+        baseline_j = baseline["power_w"] * duration_s if baseline is not None else None
+        incremental_j = delta_j - baseline_j if baseline_j is not None else None
+        values = {
+            "gross_energy_j": delta_j,
+            "baseline_energy_j": baseline_j,
+            "incremental_energy_j": incremental_j,
+        }
+        recorded = {
+            "gross_energy_j": self._quantity_value(result.get("gross_energy")),
+            "baseline_energy_j": self._quantity_value(result.get("baseline_energy")),
+            "incremental_energy_j": self._quantity_value(result.get("incremental_energy")),
+        }
+        matches = {
+            name: (value is None and recorded[name] is None)
+            or (value is not None and recorded[name] is not None
+                and math.isclose(value, recorded[name], rel_tol=1e-12, abs_tol=1e-12))
+            for name, value in values.items()
+        }
+        return {
+            "result_id": result_id,
+            "duration_s": duration_s,
+            "baseline_samples_replayed": replayed_baseline_samples,
+            **values,
+            "matches_recorded": matches,
+        }
+
+    @staticmethod
+    def _quantity_value(quantity):
+        return None if quantity is None else quantity["joules"]
 
     @staticmethod
     def _raw_events(result: MeasurementResult):

@@ -179,14 +179,16 @@ del flusso; non è una baseline qualificata né una validazione del contatore.
    append-only con hash chain; registrare il risultato versionato con riferimenti
    agli ID raw. I campioni di potenza da contatore conservano anche le due
    letture sorgente.
-3. [ ] Implementare lettura e replay offline delle osservazioni per rieseguire
-   derivazioni senza sensore; ora il replay verifica integrità e restituisce i
-   record serializzati, senza ricalcolare i joule.
+3. [x] Implementare il replay offline delle letture di bordo e dei campioni
+   counter-derived: il sistema ricalcola gross/baseline/incremental joules e li
+   confronta con il risultato archiviato. La qualificazione pre/post resta la
+   decisione registrata; non è ancora rieseguita da una config di protocollo.
 4. Generare CSV compatibile come export esplicito; non usare il CSV storico come
    modello interno.
 
-**Gate parziale:** round-trip serializzato, hash verificati, duplicati rifiutati
-e test di alterazione rilevata. Il gate resta aperto per ricalcolo offline,
+**Gate parziale:** round-trip serializzato, hash verificati, duplicati rifiutati,
+alterazione rilevata e ricalcolo aritmetico dai raw. Il gate resta aperto per
+replay dell’analisi pre/post con soglie/config di protocollo versionate,
 correlazione monotona/UTC, riferimenti agli artefatti e semantica di recupero da
 append multi-record interrotto. Dettagli: `CANONICAL_STORAGE_V2.md`.
 
