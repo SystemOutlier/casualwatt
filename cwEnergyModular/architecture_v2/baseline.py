@@ -9,19 +9,32 @@ from dataclasses import dataclass
 from math import isfinite, sqrt
 from statistics import median, stdev
 
-from .domain import BaselineSnapshot
+from .domain import BaselineSnapshot, EnergyReading
 
 
 @dataclass(frozen=True, slots=True)
 class PowerObservation:
     monotonic_s: float
     power_w: float
+    counter_start: EnergyReading | None = None
+    counter_end: EnergyReading | None = None
 
     def __post_init__(self):
         if not isfinite(float(self.monotonic_s)):
             raise ValueError("monotonic_s must be finite")
         if not isfinite(float(self.power_w)) or self.power_w < 0:
             raise ValueError("power_w must be finite and non-negative")
+        if (self.counter_start is None) != (self.counter_end is None):
+            raise ValueError("counter interval readings must both be present or absent")
+        if self.counter_start is not None:
+            if (self.counter_start.counter_id, self.counter_start.method, self.counter_start.domain) != (
+                self.counter_end.counter_id, self.counter_end.method, self.counter_end.domain
+            ):
+                raise ValueError("counter interval identity changed")
+            if self.counter_end.monotonic_s <= self.counter_start.monotonic_s:
+                raise ValueError("counter interval timestamps must increase")
+            if self.counter_end.value_j < self.counter_start.value_j:
+                raise ValueError("counter interval energy must not decrease")
 
 
 @dataclass(frozen=True, slots=True)

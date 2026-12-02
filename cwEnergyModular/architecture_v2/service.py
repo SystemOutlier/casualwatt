@@ -207,7 +207,10 @@ class MeasurementService:
                 end_monotonic_s=acquisition.end_monotonic_s,
                 acquisition_status=acquisition.acquisition_status,
                 tail_cv_percent=acquisition.tail_cv_percent,
-                samples=tuple(BaselineSample(x.monotonic_s, x.power_w) for x in acquisition.observations),
+                samples=tuple(BaselineSample(
+                    x.monotonic_s, x.power_w,
+                    getattr(x, "counter_start", None), getattr(x, "counter_end", None),
+                ) for x in acquisition.observations),
                 reasons=tuple(acquisition.reasons) + ((acquisition.failure,) if acquisition.failure else ()),
             )
         analysis = result.analysis

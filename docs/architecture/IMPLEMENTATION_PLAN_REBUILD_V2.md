@@ -128,7 +128,7 @@ acquisito viene scartato silenziosamente; baseline instabile mai sottratta.
 
 ### Fase 2 — Vertical slice EMI end-to-end
 
-**Stato:** in corso; lifecycle, observer neutro, provider di snapshot Windows, runner e record identificato sono implementati. Resta lo smoke test EMI reale su Windows.
+**Stato:** completata come smoke diagnostico; lifecycle, observer neutro, provider Windows, runner e record identificato sono implementati.
 
 1. [x] Aggiungere `WorkloadLifecycleAdapter` per prepare, start, completion e
    cleanup senza trasferire ownership dei processi al profiler.
@@ -154,27 +154,41 @@ acquisito viene scartato silenziosamente; baseline instabile mai sottratta.
    attestare validazione metrologica.
 
 **Gate software:** test end-to-end con fake deterministici superati su Python
-3.11–3.13 e self-test legacy verde. **Gate hardware ancora aperto:** smoke test
-EMI su Windows da documentare come prova d’integrazione, separato da una prova
-metrologica. Il process tree resta un canale di osservazione/attribuzione
+3.11–3.13 e self-test legacy verde. **Gate hardware d’integrazione:** smoke test
+EMI diagnostico eseguito e documentato qui sotto; la baseline breve non è
+ammissibile. Il process tree resta un canale di osservazione/attribuzione
 distinto dall’energia EMI del package, come indicato dall’audit e dal Blueprint
-v0.3.
+v0.3. La caratterizzazione metrologica resta aperta in Fase 4.
+
+La prova hardware diagnostica del 02-12-2026 ha eseguito il runner con EMI reale
+su Windows (`emi-counter`, `cpu_package`), il process observer e le finestre
+pre/post. Entrambe le letture di bordo del contatore sono arrivate; il risultato
+è `incomplete` perché le finestre di circa 4 s non soddisfano i minimi di
+durata e stabilità del profilo di prova. Il sistema non ha calcolato energia
+incrementale né attribuzione. La prova verifica il collegamento e il fail-closed
+del flusso; non è una baseline qualificata né una validazione del contatore.
 
 ### Fase 3 — Persistenza canonica e replay
 
-**Stato:** non implementata.
+**Stato:** prima slice implementata; replay di derivazione ancora aperto.
 
-1. Definire manifest versionato con software commit, schema, protocollo, sorgente,
-   hardware/OS e configurazione del workload.
-2. Scrivere osservazioni raw in journal append-only; memorizzare risultati derivati
-   e riferimenti/hash agli artefatti.
-3. Implementare lettura e replay offline delle osservazioni per rieseguire
-   derivazioni senza sensore.
+1. [x] Definire `RunManifest` versionato con software commit, protocollo,
+   host fingerprint privacy-safe fornito dal chiamante, hardware/OS e
+   configurazione.
+2. [x] Scrivere letture contatore e osservazioni di baseline in journal JSONL
+   append-only con hash chain; registrare il risultato versionato con riferimenti
+   agli ID raw. I campioni di potenza da contatore conservano anche le due
+   letture sorgente.
+3. [ ] Implementare lettura e replay offline delle osservazioni per rieseguire
+   derivazioni senza sensore; ora il replay verifica integrità e restituisce i
+   record serializzati, senza ricalcolare i joule.
 4. Generare CSV compatibile come export esplicito; non usare il CSV storico come
    modello interno.
 
-**Gate:** round-trip, replay deterministico, hash verificati e nessuna mutazione
-del raw da parte dell’analisi.
+**Gate parziale:** round-trip serializzato, hash verificati, duplicati rifiutati
+e test di alterazione rilevata. Il gate resta aperto per ricalcolo offline,
+correlazione monotona/UTC, riferimenti agli artefatti e semantica di recupero da
+append multi-record interrotto. Dettagli: `CANONICAL_STORAGE_V2.md`.
 
 ### Fase 4 — Validazione metrologica e provider aggiuntivi
 

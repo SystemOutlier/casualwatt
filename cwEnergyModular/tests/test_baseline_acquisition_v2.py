@@ -59,6 +59,10 @@ class CounterDeltaSamplerTests(unittest.TestCase):
         self.assertEqual(result.acquisition_status, "locally_stable")
         self.assertTrue(all(abs(x.power_w - 32.0) < 1e-9
                             for x in result.window.observations))
+        first = result.window.observations[0]
+        self.assertIsNotNone(first.counter_start)
+        self.assertIsNotNone(first.counter_end)
+        self.assertEqual(first.counter_end.value_j - first.counter_start.value_j, 32.0)
 
     def test_counter_reset_is_not_clamped(self):
         class ResetSource:

@@ -39,6 +39,7 @@ class CumulativeCounterPowerSampler:
         self._minimum_interval_s = value
         self._sleep = sleeper
         self._previous: EnergyReading | None = None
+        self.last_interval: tuple[EnergyReading, EnergyReading] | None = None
 
     def prepare(self) -> None:
         self._previous = self._source.read()
@@ -61,6 +62,7 @@ class CumulativeCounterPowerSampler:
         if delta_j < 0:
             raise ValueError("cumulative energy counter decreased (reset/wrap)")
         self._previous = current
+        self.last_interval = (previous, current)
         return delta_j / elapsed
 
     @staticmethod
@@ -160,7 +162,12 @@ class AdaptiveBaselineWindowCollector:
                     raise ValueError("sampler must return finite non-negative watts")
                 if observations and sampled_at <= observations[-1].monotonic_s:
                     raise ValueError("monotonic clock did not advance between samples")
-                observations.append(PowerObservation(sampled_at, power))
+                counter_interval = getattr(self._sampler, "last_interval", None)
+                if counter_interval is None:
+                    observations.append(PowerObservation(sampled_at, power))
+                else:
+                    observations.append(PowerObservation(
+                        sampled_at, power, counter_interval[0], counter_interval[1]))
                 elapsed = sampled_at - started
 
                 if len(observations) >= cfg.stability_tail_samples:

@@ -114,11 +114,24 @@ class BaselineSnapshot:
 class BaselineSample:
     monotonic_s: float
     power_w: float
+    counter_start: EnergyReading | None = None
+    counter_end: EnergyReading | None = None
     def __post_init__(self):
         object.__setattr__(self, "monotonic_s", finite(self.monotonic_s, "monotonic_s"))
         power = finite(self.power_w, "power_w")
         if power < 0: raise ValueError("power_w must be non-negative")
         object.__setattr__(self, "power_w", power)
+        if (self.counter_start is None) != (self.counter_end is None):
+            raise ValueError("counter interval readings must both be present or absent")
+        if self.counter_start is not None:
+            if (self.counter_start.counter_id, self.counter_start.method, self.counter_start.domain) != (
+                self.counter_end.counter_id, self.counter_end.method, self.counter_end.domain
+            ):
+                raise ValueError("counter interval identity changed")
+            if self.counter_end.monotonic_s <= self.counter_start.monotonic_s:
+                raise ValueError("counter interval timestamps must increase")
+            if self.counter_end.value_j < self.counter_start.value_j:
+                raise ValueError("counter interval energy must not decrease")
 
 @dataclass(frozen=True, slots=True)
 class BaselineWindowEvidence:
@@ -261,12 +274,20 @@ class MeasurementResult:
         interval = None if self.interval is None else {
             "start_monotonic_s": self.interval.start_monotonic_s,
             "end_monotonic_s": self.interval.end_monotonic_s, "duration_s": self.interval.duration_s}
+        def reading(x):
+            if x is None: return None
+            return {"value_j": x.value_j, "monotonic_s": x.monotonic_s,
+                    "method": x.method, "domain": x.domain, "counter_id": x.counter_id,
+                    "uncertainty_j": x.uncertainty_j, "raw_value": x.raw_value,
+                    "raw_unit": x.raw_unit, "backend_version": x.backend_version}
         def baseline_window(x):
             if x is None: return None
             return {"window_id": x.window_id, "start_monotonic_s": x.start_monotonic_s,
                     "end_monotonic_s": x.end_monotonic_s, "acquisition_status": x.acquisition_status,
                     "tail_cv_percent": x.tail_cv_percent,
-                    "samples": [{"monotonic_s": s.monotonic_s, "power_w": s.power_w} for s in x.samples],
+                    "samples": [{"monotonic_s": s.monotonic_s, "power_w": s.power_w,
+                                 "counter_start": reading(s.counter_start),
+                                 "counter_end": reading(s.counter_end)} for s in x.samples],
                     "reasons": list(x.reasons)}
         baseline_session = None
         if self.baseline_session is not None:
@@ -298,18 +319,8 @@ class MeasurementResult:
                 "session_id": self.baseline.session_id, "profile_id": self.baseline.profile_id,
                 "uncertainty_w": self.baseline.uncertainty_w, "stability": self.baseline.stability,
                 "protocol_version": self.baseline.protocol_version},
-            "start_reading": None if self.start_reading is None else {
-                "value_j": self.start_reading.value_j, "monotonic_s": self.start_reading.monotonic_s,
-                "counter_id": self.start_reading.counter_id, "method": self.start_reading.method,
-                "domain": self.start_reading.domain, "raw_value": self.start_reading.raw_value,
-                "raw_unit": self.start_reading.raw_unit,
-                "backend_version": self.start_reading.backend_version},
-            "end_reading": None if self.end_reading is None else {
-                "value_j": self.end_reading.value_j, "monotonic_s": self.end_reading.monotonic_s,
-                "counter_id": self.end_reading.counter_id, "method": self.end_reading.method,
-                "domain": self.end_reading.domain, "raw_value": self.end_reading.raw_value,
-                "raw_unit": self.end_reading.raw_unit,
-                "backend_version": self.end_reading.backend_version},
+            "start_reading": reading(self.start_reading),
+            "end_reading": reading(self.end_reading),
             "workload_usage": None if self.workload_usage is None else {
                 "workload_cpu_s": self.workload_usage.workload_cpu_s,
                 "system_busy_cpu_s": self.workload_usage.system_busy_cpu_s,

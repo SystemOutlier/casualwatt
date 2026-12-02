@@ -1,0 +1,39 @@
+# Canonical run storage v2 — first slice
+
+## Contract
+
+`RunManifest` is supplied by the caller and written once to `manifest.json`.
+It carries the run, experiment, protocol, software revision, platform,
+hardware description, configuration and a privacy-safe host fingerprint. The
+storage adapter never discovers or records machine identifiers on its own.
+`run_id` is restricted to a single safe path component.
+
+`CanonicalRunStore` writes structured records to `journal.jsonl`. Counter
+boundary readings and baseline power observations are separate records from
+the versioned `measurement_result`; the result references the raw observation
+IDs. For power derived from a cumulative counter, each baseline sample retains
+both source readings (including raw value/unit and backend version) and its
+derived power value. Sampling provenance unavailable from a sampler remains
+absent; storage does not synthesize it.
+
+Every journal record includes the previous record hash and a SHA-256 digest of
+its canonical JSON payload. `replay()` checks line completeness, chain order and
+record digests before returning records. This detects content changes when the
+journal is checked; it is not a signature, identity proof, or protection against
+an attacker who can rewrite the whole journal and recompute its hashes. The API
+exposes append and verified replay, not update or delete. A result ID cannot be
+appended twice to the same run.
+
+## Limits and next slice
+
+The current replay verifies and returns stored observations and result
+snapshots; it does not yet reconstruct typed domain objects or rerun energy
+derivations from raw inputs. Hash references for external artifacts, wall-clock
+correlation for each monotonic reading, a transaction marker for interrupted
+multi-record appends, and an export adapter remain open. Those gaps must be
+closed before calling the canonical persistence phase complete. The storage
+format is versioned independently from historical CSV schemas.
+
+The unit tests use temporary directories and synthetic records. They establish
+serialization, append behavior, raw-counter provenance retention and tamper
+detection only; they do not validate hardware or metrological accuracy.
