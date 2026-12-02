@@ -9,8 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .acquisition import AdaptiveBaselineWindowCollector, WindowAcquisition
-from .baseline import BaselineAnalysis, SessionBaselineAnalyzer
+from .acquisition import AdaptiveBaselineWindowCollector, AdaptiveWindowConfig, WindowAcquisition
+from .baseline import BaselineAnalysis, BaselineProtocolConfig, SessionBaselineAnalyzer
 
 
 class BaselineSessionState(StrEnum):
@@ -26,6 +26,8 @@ class BaselineSessionResult:
     pre_acquisition: WindowAcquisition
     post_acquisition: WindowAcquisition
     analysis: BaselineAnalysis | None
+    protocol_config: BaselineProtocolConfig
+    acquisition_config: AdaptiveWindowConfig
 
 
 class BaselineSessionWorkflow:
@@ -89,4 +91,6 @@ class BaselineSessionWorkflow:
             pre_acquisition=self._pre,
             post_acquisition=post,
             analysis=analysis,
+            protocol_config=self._analyzer.config,
+            acquisition_config=self._collector.config,
         )

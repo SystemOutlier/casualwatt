@@ -12,6 +12,7 @@ from threading import RLock
 from typing import Any, Mapping
 
 from .domain import MeasurementResult
+from .baseline import BaselineProtocolConfig, BaselineWindow, PowerObservation, SessionBaselineAnalyzer
 from .export import measurement_results_csv
 
 
@@ -208,6 +209,45 @@ class CanonicalRunStore:
 
         result = measurement["result"]
         baseline = result.get("baseline")
+        baseline_session = result.get("baseline_session")
+        baseline_config = baseline_session.get("protocol_config") if baseline_session else None
+        replayed_baseline = None
+        baseline_analysis = None
+        baseline_analysis_replayed = False
+        if baseline_config is not None and baseline_session is not None:
+            pre = self._baseline_window(baseline_session["pre_window"])
+            post = self._baseline_window(baseline_session["post_window"])
+            config = BaselineProtocolConfig(**baseline_config)
+            analysis = SessionBaselineAnalyzer(config).analyze(
+                pre=pre, post=post, method=result["method"], domain=result["domain"],
+                session_id=baseline_session["session_id"], profile_id=baseline_session["profile_id"],
+            )
+            replayed_baseline = analysis.snapshot
+            baseline_analysis = {
+                "pre_median_w": analysis.pre_median_w,
+                "post_median_w": analysis.post_median_w,
+                "pre_cv_percent": analysis.pre_cv_percent,
+                "post_cv_percent": analysis.post_cv_percent,
+                "pre_post_drift_percent": analysis.pre_post_drift_percent,
+                "estimator_standard_error_w": analysis.estimator_standard_error_w,
+                "stability": analysis.snapshot.stability,
+                "reasons": list(analysis.reasons),
+            }
+            baseline_analysis_replayed = True
+            if baseline is not None and analysis.snapshot.stability != "stable":
+                raise ValueError("replayed baseline is unstable but stored result used it")
+            if baseline is None and analysis.snapshot.stability == "stable":
+                raise ValueError("replayed baseline is stable but stored result omitted it")
+            if baseline is not None and not math.isclose(
+                analysis.snapshot.power_w, baseline["power_w"], rel_tol=1e-12, abs_tol=1e-12
+            ):
+                raise ValueError("replayed baseline estimate does not match stored snapshot")
+            baseline = ({"power_w": analysis.snapshot.power_w,
+                         "stability": analysis.snapshot.stability}
+                        if analysis.snapshot.stability == "stable" else None)
+        else:
+            # Older/provider-backed records have no serialized analyzer config.
+            baseline = baseline if baseline is not None and baseline.get("stability") == "stable" else None
         baseline_j = baseline["power_w"] * duration_s if baseline is not None else None
         incremental_j = delta_j - baseline_j if baseline_j is not None else None
         values = {
@@ -226,10 +266,20 @@ class CanonicalRunStore:
                 and math.isclose(value, recorded[name], rel_tol=1e-12, abs_tol=1e-12))
             for name, value in values.items()
         }
+        if baseline_analysis_replayed:
+            stored_baseline = result.get("baseline")
+            matches["baseline_snapshot"] = (
+                replayed_baseline.stability == (stored_baseline or {}).get("stability")
+                and (replayed_baseline.stability != "stable"
+                     or math.isclose(replayed_baseline.power_w,
+                                     stored_baseline["power_w"], rel_tol=1e-12, abs_tol=1e-12))
+            )
         return {
             "result_id": result_id,
             "duration_s": duration_s,
             "baseline_samples_replayed": replayed_baseline_samples,
+            "baseline_analysis_replayed": baseline_analysis_replayed,
+            "baseline_analysis": baseline_analysis,
             **values,
             "matches_recorded": matches,
         }
@@ -243,6 +293,15 @@ class CanonicalRunStore:
     @staticmethod
     def _quantity_value(quantity):
         return None if quantity is None else quantity["joules"]
+
+    @staticmethod
+    def _baseline_window(window):
+        if window["start_monotonic_s"] is None or window["end_monotonic_s"] is None:
+            raise ValueError("baseline window bounds are unavailable for replay")
+        observations = tuple(PowerObservation(sample["monotonic_s"], sample["power_w"])
+                             for sample in window["samples"])
+        return BaselineWindow(window["window_id"], window["start_monotonic_s"],
+                              window["end_monotonic_s"], observations)
 
     @staticmethod
     def _raw_events(result: MeasurementResult):

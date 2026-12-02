@@ -1,5 +1,5 @@
 """Framework-independent use case for measuring one bounded workload."""
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
 from math import hypot
 from typing import Callable
 from collections.abc import Mapping
@@ -217,6 +217,10 @@ class MeasurementService:
         return BaselineSessionEvidence(
             session_id=result.session_id,
             profile_id=result.profile_id,
+            protocol_config=(asdict(result.protocol_config)
+                             if getattr(result, "protocol_config", None) is not None else None),
+            acquisition_config=(asdict(result.acquisition_config)
+                                if getattr(result, "acquisition_config", None) is not None else None),
             pre_window=window_evidence(result.pre_acquisition),
             post_window=window_evidence(result.post_acquisition),
             analysis=BaselineAnalysisEvidence(

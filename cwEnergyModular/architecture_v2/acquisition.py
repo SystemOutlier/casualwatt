@@ -142,6 +142,10 @@ class AdaptiveBaselineWindowCollector:
         self._clock = clock
         self._sleep = sleeper
 
+    @property
+    def config(self) -> AdaptiveWindowConfig:
+        return self._config
+
     def collect(self, *, window_id: str) -> WindowAcquisition:
         cfg = self._config
         started = self._clock()

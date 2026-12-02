@@ -29,17 +29,29 @@ class CanonicalRunStoreTests(unittest.TestCase):
                                  raw_value=raw, raw_unit="pWh", backend_version="fake/1")
 
         start, end = reading(100.0, 10.0, 1000), reading(150.0, 15.0, 1500)
-        pre_start, pre_end = reading(10.0, 1.0, 100), reading(20.0, 2.0, 200)
-        post_start, post_end = reading(20.0, 7.0, 200), reading(30.0, 8.0, 300)
+        pre_start, pre_mid, pre_end = reading(10.0, 0.5, 100), reading(20.0, 1.5, 200), reading(30.0, 2.5, 300)
+        post_start, post_mid, post_end = reading(20.0, 6.5, 200), reading(30.0, 7.5, 300), reading(40.0, 8.5, 400)
         evidence = BaselineSessionEvidence(
             session_id="session-001", profile_id="profile-001",
+            protocol_config={
+                "protocol_version": "protocol-v2-test", "min_samples_per_window": 2,
+                "min_window_duration_s": 1.0, "max_cv_percent": 1.0,
+                "max_pre_post_drift_percent": 1.0, "relative_drift_floor_w": 1.0,
+            },
+            acquisition_config={
+                "min_duration_s": 1.0, "max_duration_s": 2.0,
+                "sample_interval_s": 1.0, "min_samples": 2,
+                "stability_tail_samples": 2, "max_tail_cv_percent": 1.0,
+            },
             pre_window=BaselineWindowEvidence(
-                "session-001:pre", 0.5, 2.0, "locally_stable",
-                (BaselineSample(2.0, 10.0, pre_start, pre_end),),
+                "session-001:pre", 0.5, 2.5, "locally_stable",
+                (BaselineSample(1.5, 10.0, pre_start, pre_mid),
+                 BaselineSample(2.5, 10.0, pre_mid, pre_end)),
             ),
             post_window=BaselineWindowEvidence(
-                "session-001:post", 6.5, 8.0, "locally_stable",
-                (BaselineSample(8.0, 10.0, post_start, post_end),),
+                "session-001:post", 6.5, 8.5, "locally_stable",
+                (BaselineSample(7.5, 10.0, post_start, post_mid),
+                 BaselineSample(8.5, 10.0, post_mid, post_end)),
             ),
             analysis=None,
         )
@@ -70,17 +82,18 @@ class CanonicalRunStoreTests(unittest.TestCase):
             records = store.replay("run-001")
             raw = [record for record in records if record["record_type"] != "measurement_result"]
             derived = records[-1]
-            self.assertEqual(len(raw), 4)
+            self.assertEqual(len(raw), 6)
             self.assertEqual(derived["result"]["result_id"], result.result_id)
             pre_raw = next(record for record in raw if record.get("window_id") == "session-001:pre")
             self.assertEqual(pre_raw["reading"]["counter_start"]["raw_value"], 100)
             self.assertEqual(pre_raw["reading"]["counter_end"]["raw_value"], 200)
-            self.assertEqual(len(derived["raw_observation_refs"]), 4)
+            self.assertEqual(len(derived["raw_observation_refs"]), 6)
             replayed = store.replay_measurement("run-001", "result-001")
             self.assertEqual(replayed["gross_energy_j"], 50.0)
             self.assertEqual(replayed["baseline_energy_j"], 50.0)
             self.assertEqual(replayed["incremental_energy_j"], 0.0)
-            self.assertEqual(replayed["baseline_samples_replayed"], 2)
+            self.assertEqual(replayed["baseline_samples_replayed"], 4)
+            self.assertTrue(replayed["baseline_analysis_replayed"])
             self.assertTrue(all(replayed["matches_recorded"].values()))
 
             exported = list(csv.DictReader(store.export_csv("run-001").splitlines()))

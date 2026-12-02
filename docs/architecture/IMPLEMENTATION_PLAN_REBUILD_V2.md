@@ -180,17 +180,19 @@ del flusso; non è una baseline qualificata né una validazione del contatore.
    agli ID raw. I campioni di potenza da contatore conservano anche le due
    letture sorgente.
 3. [x] Implementare il replay offline delle letture di bordo e dei campioni
-   counter-derived: il sistema ricalcola gross/baseline/incremental joules e li
-   confronta con il risultato archiviato. La qualificazione pre/post resta la
-   decisione registrata; non è ancora rieseguita da una config di protocollo.
+   counter-derived. I parametri effettivi di acquisizione e del protocollo sono
+   serializzati; il replay riesegue l’analisi pre/post, ricalcola
+   gross/baseline/incremental joules e confronta le decisioni e i valori col
+   risultato archiviato. I record precedenti senza configurazione restano
+   leggibili ma consentono solo il replay aritmetico.
 4. [x] Generare CSV v2 come export esplicito e versionato; il CSV storico non è
    usato come modello interno.
 
 **Gate parziale:** round-trip serializzato, hash verificati, duplicati rifiutati,
 alterazione rilevata, ricalcolo aritmetico dai raw e export CSV. Il gate resta
-aperto per replay dell’analisi pre/post con soglie/config di protocollo
-versionate, correlazione monotona/UTC, riferimenti agli artefatti e semantica di
-recupero da append multi-record interrotto. Dettagli: `CANONICAL_STORAGE_V2.md`.
+aperto per correlazione monotona/UTC, riferimenti agli artefatti e semantica di
+recupero da append multi-record interrotto. Dettagli:
+`CANONICAL_STORAGE_V2.md`.
 
 ### Fase 4 — Validazione metrologica e provider aggiuntivi
 

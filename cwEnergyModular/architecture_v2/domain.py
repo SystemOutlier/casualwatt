@@ -197,6 +197,8 @@ class BaselineSessionEvidence:
     pre_window: BaselineWindowEvidence
     post_window: BaselineWindowEvidence
     analysis: BaselineAnalysisEvidence | None
+    protocol_config: Mapping[str, Any] | None = None
+    acquisition_config: Mapping[str, Any] | None = None
     def __post_init__(self):
         if not self.session_id.strip() or not self.profile_id.strip():
             raise ValueError("baseline session_id and profile_id are required")
@@ -295,6 +297,8 @@ class MeasurementResult:
             a = b.analysis
             baseline_session = {
                 "session_id": b.session_id, "profile_id": b.profile_id,
+                "protocol_config": dict(b.protocol_config) if b.protocol_config is not None else None,
+                "acquisition_config": dict(b.acquisition_config) if b.acquisition_config is not None else None,
                 "pre_window": baseline_window(b.pre_window), "post_window": baseline_window(b.post_window),
                 "analysis": None if a is None else {"pre_median_w": a.pre_median_w, "post_median_w": a.post_median_w,
                     "pre_cv_percent": a.pre_cv_percent, "post_cv_percent": a.post_cv_percent,
