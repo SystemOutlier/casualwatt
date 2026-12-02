@@ -1,4 +1,8 @@
 """CasualWatt v2 scientific domain and application layer."""
+from .baseline import (
+    BaselineAnalysis, BaselineProtocolConfig, BaselineWindow,
+    PowerObservation, SessionBaselineAnalyzer,
+)
 from .domain import (
     Attribution, BaselineSnapshot, EnergyKind, EnergyQuantity, EnergyReading,
     MeasurementResult, MeasurementStatus, TimeInterval, WorkloadUsage,
@@ -11,4 +15,6 @@ __all__ = [
     "EnergyReading", "MeasurementResult", "MeasurementStatus", "TimeInterval",
     "WorkloadUsage", "BaselineProvider", "Clock", "EnergySource",
     "WorkloadObserver", "MeasurementRequest", "MeasurementService",
+    "BaselineAnalysis", "BaselineProtocolConfig", "BaselineWindow",
+    "PowerObservation", "SessionBaselineAnalyzer",
 ]
