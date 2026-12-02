@@ -87,6 +87,30 @@ class SessionBaselineAnalyzerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.analyze(w, w)
 
+    def test_repeated_blocks_use_phase_medians_and_preserve_between_block_variability(self):
+        result = self.analyzer.analyze_blocks(
+            pre=(window("pre-1", 1, [9.9, 10.0, 10.1, 10.0]),
+                 window("pre-2", 6, [10.0, 10.1, 9.9, 10.0])),
+            post=(window("post-1", 12, [10.0, 10.1, 9.9, 10.0]),
+                  window("post-2", 17, [10.1, 10.0, 9.9, 10.0])),
+            method="fake-counter", domain="cpu_package", session_id="session-a",
+            profile_id="profile-a",
+        )
+        self.assertEqual(result.snapshot.stability, "stable")
+        self.assertAlmostEqual(result.snapshot.power_w, 10.0)
+        self.assertAlmostEqual(result.pre_median_w, 10.0)
+        self.assertEqual(result.reasons, ())
+
+    def test_inconsistent_repeated_blocks_fail_the_phase_stability_gate(self):
+        result = self.analyzer.analyze_blocks(
+            pre=(window("pre-1", 1, [10.0] * 4), window("pre-2", 6, [12.0] * 4)),
+            post=(window("post-1", 12, [10.0] * 4), window("post-2", 17, [12.0] * 4)),
+            method="fake-counter", domain="cpu_package", session_id="session-a",
+            profile_id="profile-a",
+        )
+        self.assertEqual(result.snapshot.stability, "unstable")
+        self.assertIn("pre_between_block_variability_exceeds_limit_or_undefined", result.reasons)
+
     def test_observation_outside_bounds_is_rejected(self):
         with self.assertRaises(ValueError):
             BaselineWindow("bad", 1.0, 3.0, (

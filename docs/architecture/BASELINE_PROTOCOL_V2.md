@@ -3,8 +3,9 @@
 ## Implemented scope
 
 The pure analyzer is implemented in cwEnergyModular/architecture_v2/baseline.py.
-It consumes two already-acquired windows: one immediately pre-workload and one
-post-workload, matched by session, method and energy domain.
+It consumes already-acquired windows matched by session, method and energy
+domain. `analyze()` remains the single-window-per-phase compatibility API;
+`analyze_blocks()` accepts ordered, non-overlapping pre and post block tuples.
 
 The analyzer does not open hardware, collect samples, or extend a window.
 Bounded adaptive collection is a separate acquisition-stage responsibility and
@@ -34,14 +35,18 @@ The session estimate is the arithmetic midpoint of the pre- and post-window
 medians. Pre/post drift is the absolute difference of those medians divided by
 the greater of their absolute midpoint and the configured positive power floor.
 
-A candidate is stable only when both windows meet the sample/duration minima,
-both CV values are defined and within the configured limit, and pre/post drift
-is within the configured limit. Otherwise it is unstable or insufficient_data.
-A zero-mean window has undefined CV and is not accepted as stable by this
-protocol.
+A single-window candidate is stable only when both windows meet the
+sample/duration minima, both CV values are defined and within the configured
+limit, and pre/post drift is within the configured limit. In block mode, every
+block must meet the minima; phase central values are medians of block medians,
+phase variability is calculated across block medians, and the same configured
+variability and pre/post drift limits are applied. A one-block phase uses its
+within-window CV. A zero-mean window has undefined CV and is not accepted as
+stable by this protocol.
 
-The returned estimator standard error is computed from the robust MAD-based
-standard errors of the two window medians and combined for the midpoint.
+The returned estimator standard error is computed from robust MAD-based
+standard errors. In block mode, within-block and between-block components are
+combined for each phase before the pre/post midpoint is formed.
 This is a statistical estimator component only: it is not sensor calibration
 uncertainty, accuracy, or a complete metrological uncertainty budget.
 

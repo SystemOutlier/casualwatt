@@ -183,3 +183,84 @@ class SessionBaselineAnalyzer:
             estimator_standard_error_w=standard_error,
             reasons=tuple(reasons),
         )
+
+    def analyze_blocks(
+        self, *, pre: tuple[BaselineWindow, ...], post: tuple[BaselineWindow, ...],
+        method: str, domain: str, session_id: str, profile_id: str,
+    ) -> BaselineAnalysis:
+        """Analyze repeated, non-overlapping windows without discarding blocks.
+
+        Each phase estimate is the median of its block medians. The CV used by
+        this gate is calculated across block medians, while every block must
+        independently satisfy the configured sample and duration minima. The
+        configured thresholds still require pilot validation.
+        """
+        if not pre or not post:
+            raise ValueError("both baseline phases require at least one block")
+        if not all(v.strip() for v in (method, domain, session_id, profile_id)):
+            raise ValueError("method, domain, session_id and profile_id are required")
+        blocks = tuple(pre) + tuple(post)
+        if len({window.window_id for window in blocks}) != len(blocks):
+            raise ValueError("all baseline blocks must have distinct IDs")
+        for phase in (pre, post):
+            if any(right.start_monotonic_s < left.end_monotonic_s
+                   for left, right in zip(phase, phase[1:])):
+                raise ValueError("baseline blocks within a phase must not overlap")
+        if post[0].start_monotonic_s < pre[-1].end_monotonic_s:
+            raise ValueError("post-workload baseline blocks overlap pre-workload blocks")
+
+        cfg = self.config
+        reasons: list[str] = []
+
+        def summarize_phase(label, windows):
+            centers, standard_errors, within_cvs = [], [], []
+            sufficient = True
+            for index, window in enumerate(windows):
+                if len(window.observations) < cfg.min_samples_per_window:
+                    sufficient = False
+                    reasons.append(f"{label}_block_{index}_insufficient_samples")
+                if window.duration_s < cfg.min_window_duration_s:
+                    sufficient = False
+                    reasons.append(f"{label}_block_{index}_insufficient_duration")
+                center, within_cv, robust_se = self._statistics(window)
+                centers.append(center)
+                standard_errors.append(robust_se)
+                within_cvs.append(within_cv)
+            phase_center = median(centers)
+            if len(centers) == 1:
+                phase_cv = within_cvs[0]
+                phase_se = standard_errors[0]
+            else:
+                phase_cv = (stdev(centers) / (sum(centers) / len(centers)) * 100.0
+                            if sum(centers) > 0 else None)
+                between_se = (1.4826 * median(tuple(abs(x - phase_center) for x in centers))
+                              / sqrt(len(centers)))
+                within_se = sqrt(sum(x * x for x in standard_errors)) / len(standard_errors)
+                phase_se = sqrt(between_se * between_se + within_se * within_se)
+            if phase_cv is None or phase_cv > cfg.max_cv_percent:
+                reasons.append(f"{label}_between_block_variability_exceeds_limit_or_undefined")
+            return phase_center, phase_cv, phase_se, sufficient, phase_cv is not None and phase_cv <= cfg.max_cv_percent
+
+        pre_center, pre_cv, pre_se, pre_enough, pre_stable = summarize_phase("pre", pre)
+        post_center, post_cv, post_se, post_enough, post_stable = summarize_phase("post", post)
+        drift_denominator = max(abs((pre_center + post_center) / 2.0), cfg.relative_drift_floor_w)
+        drift = abs(post_center - pre_center) / drift_denominator * 100.0
+        drift_ok = drift <= cfg.max_pre_post_drift_percent
+        if not drift_ok:
+            reasons.append("pre_post_drift_exceeds_limit")
+        enough = pre_enough and post_enough
+        stable = pre_stable and post_stable and drift_ok
+        stability = "insufficient_data" if not enough else "stable" if stable else "unstable"
+        estimate = (pre_center + post_center) / 2.0
+        standard_error = sqrt(pre_se ** 2 + post_se ** 2) / 2.0
+        snapshot = BaselineSnapshot(
+            power_w=estimate, method=method, domain=domain, session_id=session_id,
+            profile_id=profile_id, uncertainty_w=standard_error, stability=stability,
+            protocol_version=cfg.protocol_version,
+        )
+        return BaselineAnalysis(
+            snapshot=snapshot, pre_median_w=pre_center, post_median_w=post_center,
+            pre_cv_percent=pre_cv, post_cv_percent=post_cv,
+            pre_post_drift_percent=drift, estimator_standard_error_w=standard_error,
+            reasons=tuple(reasons),
+        )
