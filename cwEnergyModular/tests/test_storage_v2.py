@@ -2,6 +2,7 @@
 import json
 import csv
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -11,6 +12,7 @@ from cwEnergyModular.architecture_v2.domain import (
     TimeInterval,
 )
 from cwEnergyModular.architecture_v2.storage import CanonicalRunStore, RunManifest
+from cwEnergyModular.architecture_v2.evaluation import EvaluationOutcome, EvaluationRecord
 
 
 class CanonicalRunStoreTests(unittest.TestCase):
@@ -177,6 +179,40 @@ class CanonicalRunStoreTests(unittest.TestCase):
             self.assertEqual(aborted["record_type"], "transaction_abort")
             self.assertEqual(len(records), 1)
             self.assertEqual(records[0]["record_type"], "transaction_abort")
+
+    def test_evaluation_record_is_append_only_and_requires_output_artifact(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            store = CanonicalRunStore(root / "store")
+            store.create_run(self.manifest())
+            output = root / "output.txt"
+            output.write_text("model output", encoding="utf-8")
+            store.append_artifact("run-001", "output-001", output, media_type="text/plain")
+            evaluation = EvaluationRecord(
+                evaluation_id="evaluation-001", experiment_id="experiment-001",
+                run_id="run-001", workload_id="workload-001", task_id="task-001",
+                dataset_id="dataset-001", dataset_revision="rev-1", split="test",
+                scorer_id="exact-match", scorer_version="1", outcome=EvaluationOutcome.CORRECT,
+                raw_output_artifact_id="output-001",
+            )
+            store.append_evaluation(evaluation)
+            records = store.replay("run-001")
+            stored = next(record for record in records if record["record_type"] == "evaluation_record")
+            self.assertEqual(stored["evaluation"]["raw_output_artifact_id"], "output-001")
+
+            missing = EvaluationRecord(
+                evaluation_id="evaluation-002", experiment_id="experiment-001",
+                run_id="run-001", workload_id="workload-002", task_id="task-002",
+                dataset_id="dataset-001", dataset_revision="rev-1", split="test",
+                scorer_id="exact-match", scorer_version="1", outcome=EvaluationOutcome.INCORRECT,
+                raw_output_artifact_id="not-stored",
+            )
+            with self.assertRaisesRegex(ValueError, "unstored artifact"):
+                store.append_evaluation(missing)
+
+            unsafe = replace(evaluation, evaluation_id="evaluation-unsafe", run_id="../escape")
+            with self.assertRaisesRegex(ValueError, "safe path"):
+                store.append_evaluation(unsafe)
 
 
 if __name__ == "__main__":

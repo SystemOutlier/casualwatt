@@ -25,6 +25,7 @@ from .runner import MeasurementRunner
 from .storage import CanonicalRunStore, RunManifest
 from .export import RESULT_CSV_COLUMNS, measurement_results_csv
 from .validation import CounterInterval, SourceComparison, compare_counter_intervals
+from .evaluation import EvaluationOutcome, EvaluationRecord, EvaluationSummary, summarize_evaluations
 from .observation import ProcessTreeSnapshot, ProcessTreeUsageObserver
 from .workload import WorkloadLifecycleAdapter, WorkloadLifecycleError, WorkloadStageFailure
 
@@ -38,6 +39,7 @@ __all__ = [
     "CanonicalRunStore", "RunManifest",
     "RESULT_CSV_COLUMNS", "measurement_results_csv",
     "CounterInterval", "SourceComparison", "compare_counter_intervals",
+    "EvaluationOutcome", "EvaluationRecord", "EvaluationSummary", "summarize_evaluations",
     "BaselineAnalysis", "BaselineProtocolConfig", "BaselineWindow",
     "PowerObservation", "SessionBaselineAnalyzer",
     "AdaptiveBaselineWindowCollector", "AdaptiveWindowConfig",

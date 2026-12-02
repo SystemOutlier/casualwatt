@@ -15,6 +15,8 @@ from uuid import uuid4
 
 from .domain import MeasurementResult
 from .baseline import BaselineProtocolConfig, BaselineWindow, PowerObservation, SessionBaselineAnalyzer
+from .evaluation import EvaluationRecord
+from .evaluation import EvaluationRecord
 from .export import measurement_results_csv
 
 
@@ -379,6 +381,38 @@ class CanonicalRunStore:
         result_records = (record["result"] for record in self.replay(run_id)
                          if record.get("record_type") == "measurement_result")
         return measurement_results_csv(result_records)
+
+    def append_evaluation(self, evaluation: EvaluationRecord) -> tuple[str, ...]:
+        """Append an independent evaluation record referencing stored artifacts."""
+        run_id = evaluation.run_id
+        if not _RUN_ID.fullmatch(run_id):
+            raise ValueError("evaluation run_id must be a safe path component")
+        run_dir = self.root / run_id
+        manifest_path = run_dir / "manifest.json"
+        if not manifest_path.is_file():
+            raise FileNotFoundError(f"run manifest not found: {run_id}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("experiment_id") != evaluation.experiment_id:
+            raise ValueError("manifest experiment_id does not match evaluation")
+        with self._lock:
+            records = self.replay(run_id)
+            if any(record.get("record_type") == "evaluation_record"
+                   and record.get("evaluation_id") == evaluation.evaluation_id for record in records):
+                raise ValueError(f"evaluation_id already stored: {evaluation.evaluation_id}")
+            artifact_ids = {record.get("artifact_id") for record in records
+                            if record.get("record_type") == "artifact_reference"}
+            references = {evaluation.raw_output_artifact_id, *evaluation.adjudication_artifact_ids}
+            missing = references - artifact_ids
+            if missing:
+                raise ValueError(f"evaluation references unstored artifact(s): {', '.join(sorted(missing))}")
+            previous_hash = records[-1]["record_hash"] if records else _GENESIS
+            payload = {
+                "record_type": "evaluation_record",
+                "schema_version": "casualwatt.evaluation-record/1",
+                "evaluation_id": evaluation.evaluation_id,
+                "evaluation": evaluation.as_dict(),
+            }
+            return self._append_transaction(run_dir / "journal.jsonl", [payload], previous_hash)
 
     @staticmethod
     def _quantity_value(quantity):

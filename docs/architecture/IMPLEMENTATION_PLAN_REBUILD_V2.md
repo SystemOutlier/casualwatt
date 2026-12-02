@@ -216,19 +216,23 @@ Dettagli del comparatore software: `SOURCE_VALIDATION_V2.md`.
 
 ### Fase 5 — Valutazione workload e reporting
 
-**Stato:** non collegata alla nuova slice.
+**Stato:** contratto valutazione e join descrittivo implementati; adattatori
+dataset/scorer e reporting statistico ancora aperti.
 
-1. Definire un contratto di valutazione autonomo con dataset, split, scorer,
-   versione, output raw, astensioni, esclusioni e adjudication.
-2. Collegare qualità e misura solo tramite ID; non far dipendere l’acquisizione
-   energetica dal giudice o dal punteggio.
-3. Produrre metriche preregistrate: gross/incremental/allocated J, latenza,
-   throughput e costo per risposta corretta quando definito.
+1. [x] Definire `EvaluationRecord` autonomo con dataset/revisione/split,
+   scorer/versione, output raw via artifact ID, astensioni, esclusioni e
+   riferimenti di adjudication; storage append-only separato.
+2. [x] Collegare qualità e misura soltanto tramite `(run_id, workload_id)`;
+   l’acquisizione energetica non dipende dal giudice o dal punteggio.
+3. [~] Produrre accuratezza con denominatori espliciti, energia per richiesta e
+   energia totale per risposta corretta; latenza, throughput e intervalli
+   statistici non sono ancora aggregati dal modulo v2.
 4. Riportare conteggi validi/esclusi, incertezza per item e per run, e frontiera
    Pareto senza score composto arbitrario.
 
 **Gate:** replay completo da artefatti, controlli di eleggibilità e analisi
 appaiata quando il disegno confronta modelli sugli stessi item.
+Dettagli del contratto corrente: `EVALUATION_V2.md`.
 
 ### Fase 6 — Migrazione e adozione progressiva
 
