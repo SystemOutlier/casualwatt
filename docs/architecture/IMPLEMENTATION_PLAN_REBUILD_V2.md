@@ -4,7 +4,7 @@
 **Aggiornato:** 2 dicembre 2026  
 **Branch di lavoro:** `architecture/rebuild-v2`  
 **Baseline verificata:** `f55ae1ebfbe5e504711d5480c96b4b3bb56bdde9`  
-**Stato al 2 dicembre 2026:** Fase 0 chiusa; prima slice della Fase 1 implementata localmente.
+**Stato al 2 dicembre 2026:** Fasi 0 e 1 chiuse; avvio della Fase 2.
 
 ## 1. Obiettivo
 
@@ -107,20 +107,21 @@ modifiche non supportate. Non modificare la logica scientifica in questa fase.
 
 ### Fase 1 — Contratto del risultato di sessione e gestione dei fallimenti
 
-**Stato:** aperta; contratto tipizzato e serializzazione implementati, restano i contratti di errore.
+**Stato:** completata; run CI `46905631983` verde su Python 3.11, 3.12 e 3.13.
 
 1. [x] Rendere esplicita l’evidenza `BaselineSessionResult` nel risultato di
    misura tramite `BaselineSessionEvidence`, invece di collocarla in `metadata`.
 2. [x] Conservare campioni grezzi, diagnostica del collector e analisi derivata;
    `MeasurementResult.as_dict()` li serializza separatamente.
-3. [~] Definire stati ed esiti quando falliscono pre-acquisition, lettura
-   contatore, workload, post-acquisition o observer. Il collector ora restituisce
-   `failed` con causa e campioni parziali; il workflow omette l’analisi e il
-   servizio non ripiega su un’altra baseline quando la sessione esplicita fallisce.
-   Restano da coprire lettura del contatore principale, observer e workload.
-4. Specificare se `BaselineProvider` rimane per baseline già persistite, se è
-   sostituito dal workflow per la misura session-matched, o se entrambi i modi
-   sono supportati con provenienza distinta.
+3. [x] Definire esiti per gli errori di pre/post acquisition, contatore,
+   workload, observer e provider. Gli errori sono registrati in `errors`; i
+   campioni parziali restano nell’evidenza; i dati energetici validi sopravvivono
+   agli errori di observer o provider. Una lettura incompleta non produce energia
+   incrementale e la baseline non qualificata non viene sottratta.
+4. [x] Supportare entrambi i percorsi con provenienza distinta: `BaselineProvider`
+   fornisce la baseline solo quando il chiamante non passa un workflow di sessione;
+   una sessione esplicita fallita non attiva il fallback. L’evidenza pre/post è
+   distinta nel campo `baseline_session`.
 
 **Gate:** test di transizione e fault injection per ogni fase; nessun dato grezzo
 acquisito viene scartato silenziosamente; baseline instabile mai sottratta.
@@ -213,11 +214,9 @@ da un gate aperto.
 
 ## 6. Ordine immediato
 
-1. Completare i contratti di errore della Fase 1, incluso il comportamento
-   quando fallisce l’acquisizione post e la conservazione di finestre parziali.
-2. Implementare la Fase 2 come prima vertical slice concreta: un workload
+1. Implementare la Fase 2 come prima vertical slice concreta: un workload
    controllato, una sorgente EMI, una sessione, un risultato riproducibile.
-3. Solo dopo passare a storage canonico e campagne hardware.
+2. Solo dopo passare a storage canonico e campagne hardware.
 
 Ogni voce che cambia codice deve avere test pertinenti e un commit concettualmente
 unitario. I risultati hardware sono evidenza separata e non vengono simulati nei
