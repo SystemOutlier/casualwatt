@@ -1,0 +1,72 @@
+"""Tests for bounded/adaptive baseline window acquisition."""
+import unittest
+
+from cwEnergyModular.architecture_v2.acquisition import (
+    AdaptiveBaselineWindowCollector,
+    AdaptiveWindowConfig,
+)
+
+
+class FakeTime:
+    def __init__(self):
+        self.now = 0.0
+
+    def clock(self):
+        return self.now
+
+    def sleep(self, duration):
+        self.now += duration
+
+
+class AdaptiveCollectorTests(unittest.TestCase):
+    def config(self, **overrides):
+        values = dict(
+            min_duration_s=3.0, max_duration_s=8.0,
+            sample_interval_s=1.0, min_samples=4,
+            stability_tail_samples=3, max_tail_cv_percent=2.0,
+        )
+        values.update(overrides)
+        return AdaptiveWindowConfig(**values)
+
+    def test_quiet_power_stops_after_minimum_not_at_maximum(self):
+        timer = FakeTime()
+        collector = AdaptiveBaselineWindowCollector(
+            lambda: 25.0, self.config(), clock=timer.clock, sleeper=timer.sleep)
+        result = collector.collect(window_id="pre")
+        self.assertEqual(result.acquisition_status, "locally_stable")
+        self.assertGreaterEqual(result.window.duration_s, 3.0)
+        self.assertLess(result.window.duration_s, 8.0)
+        self.assertEqual(result.samples, 4)
+
+    def test_unstable_power_runs_to_hard_limit(self):
+        timer = FakeTime()
+        values = iter([10.0, 20.0] * 10)
+        collector = AdaptiveBaselineWindowCollector(
+            lambda: next(values), self.config(), clock=timer.clock, sleeper=timer.sleep)
+        result = collector.collect(window_id="pre")
+        self.assertEqual(result.acquisition_status, "max_duration_reached")
+        self.assertAlmostEqual(result.window.duration_s, 8.0)
+        self.assertIn("hard_maximum_duration_reached", result.reasons)
+
+    def test_zero_mean_tail_is_not_declared_stable(self):
+        timer = FakeTime()
+        collector = AdaptiveBaselineWindowCollector(
+            lambda: 0.0, self.config(), clock=timer.clock, sleeper=timer.sleep)
+        result = collector.collect(window_id="pre")
+        self.assertEqual(result.acquisition_status, "max_duration_reached")
+        self.assertIn("tail_cv_not_stable_or_undefined", result.reasons)
+
+    def test_bad_power_is_rejected(self):
+        timer = FakeTime()
+        collector = AdaptiveBaselineWindowCollector(
+            lambda: float("nan"), self.config(), clock=timer.clock, sleeper=timer.sleep)
+        with self.assertRaises(ValueError):
+            collector.collect(window_id="bad")
+
+    def test_invalid_configuration_rejected(self):
+        with self.assertRaises(ValueError):
+            self.config(max_duration_s=2.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
