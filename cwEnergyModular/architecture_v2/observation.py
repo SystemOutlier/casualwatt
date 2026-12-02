@@ -17,12 +17,15 @@ class ProcessTreeSnapshot:
     system_busy_cpu_s: float | None
     process_alive: bool | None
     provenance: str
+    process_identities: tuple[str, ...] = ()
 
     def __post_init__(self):
         if self.identity is not None and not self.identity.strip():
             raise ValueError("identity must be non-empty when supplied")
         if not self.provenance.strip():
             raise ValueError("provenance is required")
+        if any(not item.strip() for item in self.process_identities):
+            raise ValueError("process identities must be non-empty")
         if self.process_alive is not None and not isinstance(self.process_alive, bool):
             raise ValueError("process_alive must be bool or None")
         for name in ("workload_cpu_s", "system_busy_cpu_s"):
@@ -84,13 +87,20 @@ class ProcessTreeUsageObserver:
                 identity=before.identity,
             )
 
+        disappeared = set(before.process_identities) - set(after.process_identities)
+
         workload_cpu_s, workload_error = self._delta(
             before.workload_cpu_s, after.workload_cpu_s, "workload_cpu_time")
         system_busy_cpu_s, system_error = self._delta(
             before.system_busy_cpu_s, after.system_busy_cpu_s, "system_busy_cpu_time")
         errors = tuple(error for error in (workload_error, system_error) if error)
+        if disappeared:
+            errors += ("processes_disappeared_between_snapshots",)
         if any("nonmonotonic" in error for error in errors):
             status = WorkloadUsageStatus.CPU_TIME_NONMONOTONIC
+        elif disappeared:
+            status = WorkloadUsageStatus.PROCESS_TREE_INCOMPLETE
+            workload_cpu_s = None
         elif errors:
             status = WorkloadUsageStatus.CPU_TIME_UNAVAILABLE
         elif after.process_alive is False:

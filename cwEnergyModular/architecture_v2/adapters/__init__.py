@@ -3,9 +3,10 @@ from .errors import EnergySourceUnavailable
 from .factory import UnsupportedEnergyPlatform, create_energy_source
 from .linux_rapl import LinuxRAPLEnergySource
 from .windows_emi import WindowsEMIEnergySource
+from .windows_process_tree import WindowsProcessTreeUsageObserver
 
 __all__ = [
     "EnergySourceUnavailable", "LinuxRAPLEnergySource",
     "WindowsEMIEnergySource", "UnsupportedEnergyPlatform",
-    "create_energy_source",
+    "create_energy_source", "WindowsProcessTreeUsageObserver",
 ]

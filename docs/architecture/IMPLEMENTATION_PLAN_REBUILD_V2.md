@@ -128,7 +128,7 @@ acquisito viene scartato silenziosamente; baseline instabile mai sottratta.
 
 ### Fase 2 — Vertical slice EMI end-to-end
 
-**Stato:** in corso; lifecycle, observer neutro e runner applicativo aggiunti. Restano la verifica hardware EMI e il completamento del record di run.
+**Stato:** in corso; lifecycle, observer neutro, provider di snapshot Windows, runner e record identificato sono implementati. Resta lo smoke test EMI reale su Windows.
 
 1. [x] Aggiungere `WorkloadLifecycleAdapter` per prepare, start, completion e
    cleanup senza trasferire ownership dei processi al profiler.
@@ -136,6 +136,13 @@ acquisito viene scartato silenziosamente; baseline instabile mai sottratta.
    espliciti per processo terminato, identità/provenienza incoerente e CPU-time
    mancante o non monotono. Il provider di snapshot resta iniettabile e
    indipendente dalla piattaforma.
+   `WindowsProcessTreeUsageObserver` usa il PID root fornito dal workload,
+   identità `(pid, create_time)` e discendenti ricorsivi, riutilizzando le
+   funzioni testate in `energy/process_tree.py`; `energy/worker_tree.py` resta
+   compatibile e l’import condiviso non inizializza `SESSION`. Se un processo
+   scompare tra i due bordi, il CPU-time del workload è non disponibile e
+   l’attribuzione è bloccata. Un processo nato e terminato fra i bordi non è
+   osservabile con questo campionamento.
 3. [x] Comporre la factory della sorgente + workflow di sessione iniettabile +
    workload + service con `MeasurementRunner`, senza importare il runner legacy
    né il singleton globale. Il runner crea e chiude la sorgente per ogni run;
@@ -146,8 +153,12 @@ acquisito viene scartato silenziosamente; baseline instabile mai sottratta.
    sorgente; questi campi registrano provenienza dichiarata dall’adapter, senza
    attestare validazione metrologica.
 
-**Gate:** test end-to-end con fake deterministici; smoke test EMI su Windows
-documentato come prova d’integrazione, separato da una prova metrologica.
+**Gate software:** test end-to-end con fake deterministici superati su Python
+3.11–3.13 e self-test legacy verde. **Gate hardware ancora aperto:** smoke test
+EMI su Windows da documentare come prova d’integrazione, separato da una prova
+metrologica. Il process tree resta un canale di osservazione/attribuzione
+distinto dall’energia EMI del package, come indicato dall’audit e dal Blueprint
+v0.3.
 
 ### Fase 3 — Persistenza canonica e replay
 

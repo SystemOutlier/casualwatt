@@ -21,6 +21,7 @@ class MeasurementStatus(StrEnum):
 class WorkloadUsageStatus(StrEnum):
     OBSERVED = "observed"
     PROCESS_TERMINATED = "process_terminated"
+    PROCESS_TREE_INCOMPLETE = "process_tree_incomplete"
     PROCESS_STATE_UNAVAILABLE = "process_state_unavailable"
     IDENTITY_UNAVAILABLE = "identity_unavailable"
     IDENTITY_CHANGED = "identity_changed"

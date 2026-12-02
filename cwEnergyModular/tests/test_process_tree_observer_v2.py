@@ -76,6 +76,18 @@ class ProcessTreeUsageObserverTests(unittest.TestCase):
         self.assertEqual(usage.workload_cpu_s, 2)
         self.assertEqual(usage.reasons, ("process_state_unavailable_at_finish",))
 
+    def test_disappeared_process_invalidates_tree_attribution(self):
+        before = ProcessTreeSnapshot(
+            "root:42", 10, 100, True, "tree-v2", ("42:1.0", "43:2.0"),
+        )
+        after = ProcessTreeSnapshot(
+            "root:42", 12, 105, True, "tree-v2", ("42:1.0",),
+        )
+        usage = self.observe(before, after)
+        self.assertEqual(usage.status, WorkloadUsageStatus.PROCESS_TREE_INCOMPLETE)
+        self.assertIsNone(usage.workload_cpu_s)
+        self.assertIn("processes_disappeared_between_snapshots", usage.reasons)
+
 
 if __name__ == "__main__":
     unittest.main()

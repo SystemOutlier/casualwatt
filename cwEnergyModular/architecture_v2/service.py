@@ -239,6 +239,7 @@ class MeasurementService:
             WorkloadUsageStatus.IDENTITY_UNAVAILABLE,
             WorkloadUsageStatus.IDENTITY_CHANGED,
             WorkloadUsageStatus.PROVENANCE_CHANGED,
+            WorkloadUsageStatus.PROCESS_TREE_INCOMPLETE,
             WorkloadUsageStatus.CPU_TIME_UNAVAILABLE,
             WorkloadUsageStatus.CPU_TIME_NONMONOTONIC,
         }:
