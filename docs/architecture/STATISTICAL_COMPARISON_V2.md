@@ -1,8 +1,8 @@
 # Statistical comparison protocol v2 — accuracy/energy trade-offs
 
-**Status:** design decision for implementation and thesis protocol; not a claim of completed validation.  
+**Status:** implemented as a deterministic, hardware-independent analysis primitive; empirical validation remains open.  
 **Applies to:** comparisons of model/runtime/quantization/scaffolding candidates on a fixed benchmark revision.  
-**Implementation status:** the current summary exposes item-level Wilson intervals; the paired, task-clustered inference specified here is a planned extension and must not be reported as implemented until its API and tests exist.
+**Implementation:** `cwEnergyModular/architecture_v2/paired_statistics.py` with contract tests in `test_paired_statistics_v2.py`. The module is not yet integrated into a report/CLI.
 
 ## Decision
 
@@ -71,4 +71,4 @@ For every candidate/configuration and task category, include: task count; scored
 
 Pairing controls task difficulty and reduces variance in model comparisons. Cluster resampling prevents repeated generations of the same item from artificially inflating sample size. Separate accuracy, coverage, and energy avoids hiding failure behind a scalar score. Complete-measurement eligibility prevents missing or invalid readings from biasing energy downward. Explicit protocol versions and raw evidence make the analysis reproducible and auditable.
 
-This protocol is a design specification. It becomes an implemented capability only after the paired-analysis module, tests, and CI checks are merged into the working branch; it becomes an empirically validated protocol only after the local multi-session and reference experiments are performed and documented.
+This protocol is now represented by an implemented analysis primitive and synthetic tests on `architecture/rebuild-v2`. CI and local runtime execution must still be verified. It becomes empirically validated only after the user's multi-session and independent-reference experiments are performed and documented.
