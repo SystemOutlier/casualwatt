@@ -6,7 +6,7 @@ from typing import Callable
 
 from ..domain import EnergyReading
 from ..ports import EnergySource
-from .windows_emi import EnergySourceUnavailable
+from .errors import EnergySourceUnavailable
 
 
 class LinuxRAPLEnergySource(EnergySource):
