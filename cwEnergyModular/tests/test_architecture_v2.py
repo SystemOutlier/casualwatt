@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from cwEnergyModular.architecture_v2 import (
     BaselineSnapshot, EnergyKind, EnergyReading, MeasurementRequest,
-    MeasurementService, MeasurementStatus, WorkloadUsage,
+    MeasurementService, MeasurementStatus, WorkloadLifecycleAdapter, WorkloadUsage,
 )
 class Counter:
     def __init__(self, readings): self.readings = iter(readings)
@@ -260,6 +260,28 @@ class MeasurementServiceTests(unittest.TestCase):
         self.assertEqual(result.workload_error, "RuntimeError: model process failed")
         self.assertEqual(result.gross_energy.joules, 60)
         self.assertIsNotNone(result.end_reading)
+
+    def test_lifecycle_adapter_failure_is_reported_by_measurement_service(self):
+        baseline = BaselineSnapshot(
+            10, "emi-counter", "cpu_package", "session-1", "profile-1", stability="stable")
+        events = []
+
+        def completion():
+            events.append("completion")
+            raise TimeoutError("workload timed out")
+
+        workload = WorkloadLifecycleAdapter(
+            prepare=lambda: events.append("prepare"),
+            start=lambda: events.append("start"),
+            completion=completion,
+            cleanup=lambda: events.append("cleanup"),
+        )
+        result = self.make_service([reading(100, 1), reading(160, 4)], baseline).execute(
+            self.request(), workload)
+        self.assertEqual(events, ["prepare", "start", "completion", "cleanup"])
+        self.assertEqual(result.status, MeasurementStatus.WORKLOAD_FAILED)
+        self.assertIn("completion: TimeoutError: workload timed out", result.workload_error)
+        self.assertEqual(result.gross_energy.joules, 60)
 
     def test_baseline_provider_failure_leaves_gross_energy_unadjusted(self):
         service = MeasurementService(

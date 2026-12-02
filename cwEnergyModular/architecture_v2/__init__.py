@@ -21,6 +21,7 @@ from .domain import (
 )
 from .ports import BaselineProvider, Clock, EnergySource, WorkloadObserver
 from .service import MeasurementRequest, MeasurementService
+from .workload import WorkloadLifecycleAdapter, WorkloadLifecycleError, WorkloadStageFailure
 
 __all__ = [
     "Attribution", "BaselineSnapshot", "BaselineSample", "BaselineWindowEvidence",
@@ -36,4 +37,5 @@ __all__ = [
     "EnergySourceUnavailable", "LinuxRAPLEnergySource",
     "UnsupportedEnergyPlatform", "WindowsEMIEnergySource",
     "create_energy_source",
+    "WorkloadLifecycleAdapter", "WorkloadLifecycleError", "WorkloadStageFailure",
 ]
