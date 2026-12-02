@@ -1,4 +1,8 @@
 """CasualWatt v2 scientific domain and application layer."""
+from .adapters import (
+    EnergySourceUnavailable, LinuxRAPLEnergySource, UnsupportedEnergyPlatform,
+    WindowsEMIEnergySource, create_energy_source,
+)
 from .acquisition import (
     AdaptiveBaselineWindowCollector, AdaptiveWindowConfig,
     CumulativeCounterPowerSampler, WindowAcquisition,
@@ -23,4 +27,7 @@ __all__ = [
     "PowerObservation", "SessionBaselineAnalyzer",
     "AdaptiveBaselineWindowCollector", "AdaptiveWindowConfig",
     "CumulativeCounterPowerSampler", "WindowAcquisition",
+    "EnergySourceUnavailable", "LinuxRAPLEnergySource",
+    "UnsupportedEnergyPlatform", "WindowsEMIEnergySource",
+    "create_energy_source",
 ]
