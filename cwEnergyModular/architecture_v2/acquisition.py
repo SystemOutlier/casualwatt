@@ -1,0 +1,129 @@
+"""Bounded, adaptive acquisition of one baseline power window.
+
+The collector is intentionally hardware-agnostic: inject a sampler returning
+watts, a monotonic clock, and a sleeper. Pairing pre/post and deciding whether
+the session baseline is stable remain the analyzer's responsibility.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from math import isfinite
+from statistics import stdev
+from time import monotonic, sleep
+from typing import Callable, Protocol
+
+from .baseline import BaselineWindow, PowerObservation
+
+
+class PowerSampler(Protocol):
+    def __call__(self) -> float: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AdaptiveWindowConfig:
+    min_duration_s: float
+    max_duration_s: float
+    sample_interval_s: float
+    min_samples: int
+    stability_tail_samples: int
+    max_tail_cv_percent: float
+
+    def __post_init__(self):
+        for name in ("min_duration_s", "max_duration_s",
+                     "sample_interval_s", "max_tail_cv_percent"):
+            value = float(getattr(self, name))
+            if not isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be finite and non-negative")
+        if self.min_duration_s <= 0 or self.max_duration_s < self.min_duration_s:
+            raise ValueError("require 0 < min_duration <= max_duration")
+        if self.sample_interval_s <= 0:
+            raise ValueError("sample_interval_s must be positive")
+        if self.min_samples < 2 or self.stability_tail_samples < 2:
+            raise ValueError("sample counts must be at least 2")
+        if self.stability_tail_samples > self.min_samples:
+            raise ValueError("stability tail cannot exceed min_samples")
+
+
+@dataclass(frozen=True, slots=True)
+class WindowAcquisition:
+    window: BaselineWindow
+    acquisition_status: str
+    tail_cv_percent: float | None
+    samples: int
+    reasons: tuple[str, ...]
+
+
+class AdaptiveBaselineWindowCollector:
+    """Collect until local tail stability or the configured hard time limit."""
+
+    def __init__(
+        self,
+        sampler: PowerSampler,
+        config: AdaptiveWindowConfig,
+        *,
+        clock: Callable[[], float] = monotonic,
+        sleeper: Callable[[float], None] = sleep,
+    ):
+        self._sampler = sampler
+        self._config = config
+        self._clock = clock
+        self._sleep = sleeper
+
+    def collect(self, *, window_id: str) -> WindowAcquisition:
+        cfg = self._config
+        started = self._clock()
+        observations: list[PowerObservation] = []
+        tail_cv: float | None = None
+        stable_tail = False
+
+        while True:
+            power = float(self._sampler())
+            sampled_at = self._clock()
+            if not isfinite(power) or power < 0:
+                raise ValueError("sampler must return finite non-negative watts")
+            if observations and sampled_at <= observations[-1].monotonic_s:
+                raise ValueError("monotonic clock did not advance between samples")
+            observations.append(PowerObservation(sampled_at, power))
+            elapsed = sampled_at - started
+
+            if len(observations) >= cfg.stability_tail_samples:
+                tail = [x.power_w for x in observations[-cfg.stability_tail_samples:]]
+                mean = sum(tail) / len(tail)
+                tail_cv = stdev(tail) / mean * 100.0 if mean > 0 else None
+                stable_tail = tail_cv is not None and tail_cv <= cfg.max_tail_cv_percent
+
+            if (elapsed >= cfg.min_duration_s
+                    and len(observations) >= cfg.min_samples and stable_tail):
+                status = "locally_stable"
+                break
+            if elapsed >= cfg.max_duration_s:
+                status = "max_duration_reached"
+                break
+
+            remaining = cfg.max_duration_s - elapsed
+            self._sleep(min(cfg.sample_interval_s, remaining))
+
+        ended = observations[-1].monotonic_s
+        # The sample sequence itself defines the observed bounds; guarantee a
+        # positive interval for the first instantaneous sample via one clock read.
+        if ended <= started:
+            ended = self._clock()
+        if ended <= started:
+            raise ValueError("collector requires a monotonic clock with positive elapsed time")
+
+        window = BaselineWindow(
+            window_id=window_id,
+            start_monotonic_s=started,
+            end_monotonic_s=ended,
+            observations=tuple(observations),
+        )
+        reasons: list[str] = []
+        if len(observations) < cfg.min_samples:
+            reasons.append("minimum_sample_count_not_reached")
+        if window.duration_s < cfg.min_duration_s:
+            reasons.append("minimum_duration_not_reached")
+        if not stable_tail:
+            reasons.append("tail_cv_not_stable_or_undefined")
+        if status == "max_duration_reached":
+            reasons.append("hard_maximum_duration_reached")
+        return WindowAcquisition(window, status, tail_cv, len(observations), tuple(reasons))
