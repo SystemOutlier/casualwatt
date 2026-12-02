@@ -8,7 +8,6 @@ import math
 import os
 from pathlib import Path
 import re
-import shutil
 from threading import RLock
 from typing import Any, Mapping
 from uuid import uuid4
@@ -237,7 +236,7 @@ class CanonicalRunStore:
                     "sha256": content_hash,
                     "size_bytes": size,
                 }
-                envelopes = self._append_transaction(run_dir / "journal.jsonl", [payload], previous_hash)
+                self._append_transaction(run_dir / "journal.jsonl", [payload], previous_hash)
                 return next(record for record in self.replay(run_id)
                             if record.get("record_type") == "artifact_reference"
                             and record.get("artifact_id") == artifact_id)
