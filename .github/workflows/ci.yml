@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main, main-integration]
 
+concurrency:
+  group: casualwatt-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   selftest:
     name: Self-test, v2 tests e linting
