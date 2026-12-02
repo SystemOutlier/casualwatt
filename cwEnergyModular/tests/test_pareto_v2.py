@@ -47,6 +47,10 @@ class ParetoV2Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-negative"):
             replace(point("a", 10, 0.8, 0.9), energy_per_correct_answer_j=-1)
 
+    def test_zero_accuracy_cannot_have_energy_per_correct_answer(self):
+        with self.assertRaisesRegex(ValueError, "undefined when accuracy is zero"):
+            point("no-correct-answers", 0.0, 0.0, 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
