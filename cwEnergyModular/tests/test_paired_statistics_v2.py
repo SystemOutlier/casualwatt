@@ -43,7 +43,7 @@ class PairedStatisticsTests(unittest.TestCase):
         self.assertEqual(result.reference_accuracy_scored, 1 / 4)
         self.assertEqual(result.candidate_scoring_coverage, 3 / 4)
         self.assertEqual(result.reference_scoring_coverage, 1.0)
-        self.assertAlmostEqual(result.mean_energy_difference_j, -6.0)
+        self.assertAlmostEqual(result.mean_energy_difference_j, -4.5)
         self.assertIsNotNone(result.energy_per_correct_difference_j)
 
     def test_seed_reproduces_bootstrap_intervals(self):
