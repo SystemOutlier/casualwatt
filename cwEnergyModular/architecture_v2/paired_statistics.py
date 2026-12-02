@@ -8,7 +8,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 import random
-from statistics import mean
 from typing import Iterable
 
 
@@ -54,6 +53,9 @@ class PairedComparison:
     reference_accuracy_scored: float | None
     accuracy_scored_difference: float | None
     accuracy_scored_difference_ci95: BootstrapInterval
+    candidate_scoring_coverage: float
+    reference_scoring_coverage: float
+    scoring_coverage_difference: float
     candidate_accuracy_all_attempts: float | None
     reference_accuracy_all_attempts: float | None
     accuracy_all_attempts_difference: float | None
@@ -79,6 +81,7 @@ def _metrics(rows: tuple[PairedTaskObservation, ...]) -> dict[str, float | None]
     return {
         "accuracy_scored": correct / scored if scored else None,
         "accuracy_all": correct / attempts if attempts else None,
+        "scoring_coverage": scored / attempts if attempts else 0.0,
         "mean_energy": total_energy / attempts if attempts else None,
         "ecpc": total_energy / correct if correct else None,
     }
@@ -140,7 +143,7 @@ def compare_paired_candidates(
 
     # Per-resample metric differences are computed from the full clustered
     # aggregate, never from ratios or per-item energy/correct values.
-    metric_names = ("accuracy_scored", "accuracy_all", "mean_energy", "ecpc")
+    metric_names = ("accuracy_scored", "accuracy_all", "scoring_coverage", "mean_energy", "ecpc")
     distributions: dict[str, list[float]] = {name: [] for name in metric_names}
     undefined_ecpc = 0
     rng = random.Random(seed)
@@ -164,9 +167,10 @@ def compare_paired_candidates(
         if not values:
             return BootstrapInterval(None, None, 0, resamples, fraction,
                                     "no_valid_bootstrap_resamples")
-        if name == "ecpc" and fraction > tolerance:
-            return BootstrapInterval(None, None, len(values), resamples, fraction,
-                                    "undefined_ecpc_resamples_exceed_tolerance")
+        if fraction > tolerance:
+            reason = ("undefined_ecpc_resamples_exceed_tolerance" if name == "ecpc"
+                      else "undefined_resamples_exceed_tolerance")
+            return BootstrapInterval(None, None, len(values), resamples, fraction, reason)
         # Nearest-rank percentile convention; deterministic and dependency-free.
         lo = values[max(0, math.ceil(0.025 * len(values)) - 1)]
         hi = values[max(0, math.ceil(0.975 * len(values)) - 1)]
@@ -180,6 +184,8 @@ def compare_paired_candidates(
         candidate_id, reference_id, len(task_ids),
         cm["accuracy_scored"], rm["accuracy_scored"], differences["accuracy_scored"],
         interval("accuracy_scored"),
+        float(cm["scoring_coverage"]), float(rm["scoring_coverage"]),
+        float(differences["scoring_coverage"]),
         cm["accuracy_all"], rm["accuracy_all"], differences["accuracy_all"],
         interval("accuracy_all"),
         float(cm["mean_energy"]), float(rm["mean_energy"]),
