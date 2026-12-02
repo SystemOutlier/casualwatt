@@ -8,8 +8,10 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 from threading import RLock
 from typing import Any, Mapping
+from uuid import uuid4
 
 from .domain import MeasurementResult
 from .baseline import BaselineProtocolConfig, BaselineWindow, PowerObservation, SessionBaselineAnalyzer
@@ -151,7 +153,79 @@ class CanonicalRunStore:
                 record["record_hash"] = claimed_hash
                 previous_hash = claimed_hash
                 records.append(record)
+        artifact_dir = path.parent / "artifacts"
+        for record in records:
+            if record.get("record_type") != "artifact_reference":
+                continue
+            artifact_path = artifact_dir / record["sha256"]
+            if not artifact_path.is_file():
+                raise ValueError(f"referenced artifact is missing: {record['artifact_id']}")
+            digest = sha256()
+            size = 0
+            with artifact_path.open("rb") as artifact:
+                for chunk in iter(lambda: artifact.read(1024 * 1024), b""):
+                    digest.update(chunk)
+                    size += len(chunk)
+            if digest.hexdigest() != record["sha256"] or size != record["size_bytes"]:
+                raise ValueError(f"artifact content hash mismatch: {record['artifact_id']}")
         return tuple(records)
+
+    def append_artifact(self, run_id: str, artifact_id: str, source: str | os.PathLike[str],
+                        *, media_type: str) -> dict[str, Any]:
+        """Copy one caller-selected artifact into content-addressed run storage."""
+        if not _RUN_ID.fullmatch(run_id) or not _RUN_ID.fullmatch(artifact_id):
+            raise ValueError("run_id and artifact_id must be safe identifiers")
+        if not media_type.strip():
+            raise ValueError("media_type is required")
+        run_dir = self.root / run_id
+        if not (run_dir / "manifest.json").is_file():
+            raise FileNotFoundError(f"run manifest not found: {run_id}")
+        existing = self.replay(run_id)
+        if any(record.get("record_type") == "artifact_reference"
+               and record.get("artifact_id") == artifact_id for record in existing):
+            raise ValueError(f"artifact_id already stored: {artifact_id}")
+        source_path = Path(source)
+        if not source_path.is_file():
+            raise FileNotFoundError(f"artifact source is not a file: {source_path}")
+        artifact_dir = run_dir / "artifacts"
+        artifact_dir.mkdir(exist_ok=True)
+        temporary = artifact_dir / f".{uuid4().hex}.tmp"
+        digest = sha256()
+        size = 0
+        try:
+            with source_path.open("rb") as origin, temporary.open("xb") as target:
+                while chunk := origin.read(1024 * 1024):
+                    target.write(chunk)
+                    digest.update(chunk)
+                    size += len(chunk)
+                target.flush()
+                os.fsync(target.fileno())
+            content_hash = digest.hexdigest()
+            stored_path = artifact_dir / content_hash
+            if stored_path.exists():
+                temporary.unlink()
+            else:
+                os.replace(temporary, stored_path)
+            with self._lock:
+                records = self.replay(run_id)
+                if any(record.get("record_type") == "artifact_reference"
+                       and record.get("artifact_id") == artifact_id for record in records):
+                    raise ValueError(f"artifact_id already stored: {artifact_id}")
+                previous_hash = records[-1]["record_hash"] if records else _GENESIS
+                payload = {
+                    "record_type": "artifact_reference",
+                    "schema_version": "casualwatt.artifact-reference/1",
+                    "artifact_id": artifact_id,
+                    "media_type": media_type,
+                    "sha256": content_hash,
+                    "size_bytes": size,
+                }
+                envelope, _ = self._seal(payload, previous_hash)
+                self._append_line(run_dir / "journal.jsonl", envelope)
+                return envelope
+        finally:
+            if temporary.exists():
+                temporary.unlink()
 
     def replay_measurement(self, run_id: str, result_id: str) -> dict[str, Any]:
         """Recalculate counter-window energy arithmetic from journal readings.

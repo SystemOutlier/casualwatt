@@ -189,9 +189,9 @@ del flusso; non è una baseline qualificata né una validazione del contatore.
    usato come modello interno.
 
 **Gate parziale:** round-trip serializzato, hash verificati, duplicati rifiutati,
-alterazione rilevata, ricalcolo dai raw, export CSV e timestamp UTC host accanto
-ai tempi monotoni su EMI/RAPL. Il gate resta aperto per riferimenti agli
-artefatti e semantica di recupero da append multi-record interrotto. Dettagli:
+alterazione rilevata, ricalcolo dai raw, export CSV, timestamp UTC host accanto
+ai tempi monotoni su EMI/RAPL e artefatti copiati con riferimenti hash verificati.
+Il gate resta aperto per il recupero transazionale da append interrotto. Dettagli:
 `CANONICAL_STORAGE_V2.md`.
 
 ### Fase 4 — Validazione metrologica e provider aggiuntivi

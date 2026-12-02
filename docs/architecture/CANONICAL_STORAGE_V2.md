@@ -26,6 +26,11 @@ an attacker who can rewrite the whole journal and recompute its hashes. The API
 exposes append and verified replay, not update or delete. A result ID cannot be
 appended twice to the same run.
 
+`append_artifact()` copies a caller-selected file into content-addressed storage
+under its SHA-256 name and appends a reference containing its ID, media type,
+digest and size. Replay verifies the copied bytes against that reference; the
+original filesystem path and name are not recorded.
+
 ## Limits and next slice
 
 `replay_measurement()` verifies that baseline power samples match their
@@ -40,11 +45,11 @@ explicit `measurement_results_csv()` exporter emits schema
 `casualwatt.measurement-result.csv/1`; nested evidence remains in JSON cells and
 the format does not depend on the historical P5 columns. Replay does not
 reconstruct a typed result. Older records without serialized analyzer
-configuration remain readable but permit only energy arithmetic replay. Hash
-references for external artifacts and a transaction marker for interrupted
-multi-record appends remain open. Those gaps must be closed before calling the
-canonical persistence phase complete. The storage format is versioned
-independently from historical CSV schemas.
+configuration remain readable but permit only energy arithmetic replay. A
+transaction marker and recovery policy for interrupted multi-record appends
+remain open. Interrupted appends currently fail verification rather than being
+silently repaired. The storage format is versioned independently from
+historical CSV schemas.
 
 The unit tests use temporary directories and synthetic records. They establish
 serialization, append behavior, raw-counter provenance retention and tamper

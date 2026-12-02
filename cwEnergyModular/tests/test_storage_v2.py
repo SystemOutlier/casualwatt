@@ -137,6 +137,24 @@ class CanonicalRunStoreTests(unittest.TestCase):
                 platform="Windows",
             )
 
+    def test_artifact_is_content_addressed_and_hash_checked_on_replay(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            store = CanonicalRunStore(root / "store")
+            store.create_run(self.manifest())
+            source = root / "trace.json"
+            source.write_text('{"sample": 1}', encoding="utf-8")
+            ref = store.append_artifact("run-001", "trace-001", source, media_type="application/json")
+            self.assertEqual(ref["record_type"], "artifact_reference")
+            records = store.replay("run-001")
+            stored = root / "store" / "run-001" / "artifacts" / ref["sha256"]
+            self.assertTrue(stored.is_file())
+            self.assertEqual(records[0]["sha256"], ref["sha256"])
+
+            stored.write_text("changed", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "artifact content hash mismatch"):
+                store.replay("run-001")
+
 
 if __name__ == "__main__":
     unittest.main()
