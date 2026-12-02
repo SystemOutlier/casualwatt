@@ -2,6 +2,11 @@
 from typing import Protocol
 from .domain import BaselineSnapshot, EnergyReading, WorkloadUsage
 
+class Clock(Protocol):
+    """Monotonic time and waiting supplied to time-bounded acquisition code."""
+    def monotonic(self) -> float: ...
+    def sleep(self, seconds: float) -> None: ...
+
 class EnergySource(Protocol):
     """Cumulative energy counter for one explicit, non-overlapping domain."""
     def read(self) -> EnergyReading: ...
