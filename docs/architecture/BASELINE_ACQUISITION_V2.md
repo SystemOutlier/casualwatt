@@ -10,7 +10,14 @@ the same session, method, and domain, then pass both to SessionBaselineAnalyzer.
 
 ## Sampling and stopping
 
-The collector receives a callable sampler returning watts. Configuration sets:
+The collector receives a callable sampler returning watts. For cumulative
+energy sensors, CumulativeCounterPowerSampler primes one counter reading and
+derives average power from delta joules divided by the actual monotonic elapsed
+seconds. It rejects identity changes, non-increasing timestamps, and counter
+decreases; it never clamps a reset to zero. The first prime is taken before
+the collection window starts.
+
+Configuration sets:
 - minimum and hard maximum window duration;
 - target sample period;
 - minimum total samples;
@@ -22,7 +29,11 @@ the most recent tail meets the CV limit, or until the hard maximum duration
 is reached. A zero-mean tail has undefined CV and cannot trigger early stop.
 Sampler execution time is included in the observed elapsed time; sleep is
 reduced by the time already spent in the sampler to approximate the configured
-sample period. The actual monotonic timestamps are retained.
+sample period. The actual monotonic timestamps are retained. For counter-derived
+power, each observation represents the average over the preceding counter
+interval, rather than an instantaneous point reading. The sampling boundary
+alignment and initial priming interval must be preserved in the experiment
+record.
 
 The acquisition result reports locally_stable or max_duration_reached, tail CV,
 sample count, and explicit reasons. locally_stable describes only the short
