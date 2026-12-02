@@ -2,13 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main, emenda-8]
+    branches: [main, emenda-8, "architecture/rebuild-v2"]
   pull_request:
-    branches: [main]
+    branches: [main, main-integration]
 
 jobs:
   selftest:
-    name: Self-test e linting
+    name: Self-test, v2 tests e linting
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -33,7 +33,12 @@ jobs:
         run: |
           ruff check cwEnergyModular/
 
-      - name: Self-test (senza hardware)
+      - name: Test deterministici architecture v2 (senza hardware)
+        run: |
+          python -m unittest cwEnergyModular.tests.test_architecture_v2
+          python -m unittest cwEnergyModular.tests.test_windows_emi_adapter_v2
+
+      - name: Self-test legacy (senza hardware)
         run: |
           cd cwEnergyModular
           python main.py --selftest
