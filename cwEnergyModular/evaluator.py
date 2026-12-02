@@ -767,9 +767,10 @@ def evaluate_response(text: str, is_tool: bool = False,
                 f"Analyzing Uncertainty of LLM-as-a-Judge (arXiv:2509.18658)."
             )
         else:
+            confidence_target = "nella correttezza" if res.judge_margin > 0 else "nell'errore"
             res.notes.append(
                 f"judge_margin={res.judge_margin:.2f}: margine dalla "
-                f"soglia 4.0 — confidenza {'nella correttezza' if res.judge_margin > 0 else 'nell\'errore'}. "
+                f"soglia 4.0 — confidenza {confidence_target}. "
                 f"Riferimento: Sheng et al. (EMNLP 2025) (arXiv:2509.18658)."
             )
     else:
