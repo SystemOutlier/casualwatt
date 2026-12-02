@@ -38,6 +38,7 @@ jobs:
           python -m unittest cwEnergyModular.tests.test_architecture_v2
           python -m unittest cwEnergyModular.tests.test_windows_emi_adapter_v2
           python -m unittest cwEnergyModular.tests.test_baseline_v2
+          python -m unittest cwEnergyModular.tests.test_baseline_acquisition_v2
 
       - name: Self-test legacy (senza hardware)
         run: |
