@@ -1,7 +1,8 @@
 """Framework-independent use case for measuring one bounded workload."""
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from math import hypot
 from typing import Callable
+from collections.abc import Mapping
 from uuid import uuid4
 from .baseline_session import BaselineSessionWorkflow
 from .domain import (
@@ -19,9 +20,17 @@ class MeasurementRequest:
     session_id: str
     result_id: str | None = None
     metadata: dict[str, object] | None = None
+    run_id: str | None = None
+    protocol_version: str = "casualwatt-v2"
+    configuration: Mapping[str, object] = field(default_factory=dict)
     def __post_init__(self):
         if not all(v.strip() for v in (self.workload_id, self.method, self.domain, self.session_id)):
             raise ValueError("workload_id, method, domain and session_id are required")
+        if self.run_id is not None and not self.run_id.strip():
+            raise ValueError("run_id must be non-empty when supplied")
+        if not self.protocol_version.strip():
+            raise ValueError("protocol_version is required")
+        object.__setattr__(self, "configuration", dict(self.configuration))
 
 class MeasurementService:
     """Capture gross energy, derive baseline-adjusted energy and qualify allocation.
@@ -48,6 +57,7 @@ class MeasurementService:
         ):
             raise ValueError("baseline session does not match measurement session/method/domain")
         result_id = request.result_id or str(uuid4())
+        run_id = request.run_id or str(uuid4())
         reasons: list[str] = []
         errors: dict[str, str] = {}
         metadata = dict(request.metadata or {})
@@ -109,7 +119,7 @@ class MeasurementService:
                 result_id, None, MeasurementStatus.INCOMPLETE, None, None, None,
                 None, None, start, end, usage, tuple(reasons), workload_error, metadata,
                 baseline_session=baseline_evidence, errors=errors,
-            ), request)
+            ), request, run_id)
 
         identity_ok = (
             start.counter_id == end.counter_id
@@ -123,7 +133,7 @@ class MeasurementService:
             if not monotonic_ok: reasons.append("counter_reset_or_nonmonotonic")
             return self._identify(MeasurementResult(result_id, None, MeasurementStatus.INVALID, None, None, None,
                 None, None, start, end, usage, tuple(reasons), workload_error, metadata,
-                baseline_session=baseline_evidence, errors=errors), request)
+                baseline_session=baseline_evidence, errors=errors), request, run_id)
         interval = TimeInterval(start.monotonic_s, end.monotonic_s)
         gross_u = hypot(start.uncertainty_j, end.uncertainty_j) if start.uncertainty_j is not None and end.uncertainty_j is not None else None
         gross = EnergyQuantity(end.value_j-start.value_j, EnergyKind.MEASURED, start.method, start.domain,
@@ -170,13 +180,17 @@ class MeasurementService:
             MeasurementStatus.COMPLETE if baseline is not None else MeasurementStatus.INCOMPLETE)
         return self._identify(MeasurementResult(result_id, interval, status, gross, baseline_energy, incremental,
             attribution, baseline, start, end, usage, tuple(reasons), workload_error, metadata,
-            baseline_session=baseline_evidence, errors=errors), request)
+            baseline_session=baseline_evidence, errors=errors), request, run_id)
 
     @staticmethod
-    def _identify(result: MeasurementResult, request: MeasurementRequest) -> MeasurementResult:
+    def _identify(
+        result: MeasurementResult, request: MeasurementRequest, run_id: str,
+    ) -> MeasurementResult:
         return replace(
             result, session_id=request.session_id, workload_id=request.workload_id,
-            method=request.method, domain=request.domain,
+            method=request.method, domain=request.domain, run_id=run_id,
+            protocol_version=request.protocol_version,
+            configuration=dict(request.configuration),
         )
 
     @staticmethod

@@ -140,11 +140,11 @@ acquisito viene scartato silenziosamente; baseline instabile mai sottratta.
    workload + service con `MeasurementRunner`, senza importare il runner legacy
    né il singleton globale. Il runner crea e chiude la sorgente per ogni run;
    gli errori di chiusura restano nel risultato.
-4. Produrre un singolo record completo con run/session ID, configurazione,
-   versione protocollo e provenienza della sorgente. Il risultato ora serializza
-   anche `session_id`, `workload_id`, `method` e `domain`; configurazione e
-   provenienza sono conservate nei metadati e nelle letture, ma resta da
-   completare il contratto versionato del record di run.
+4. [x] Produrre un record completo con `run_id`, `result_id`, `session_id`,
+   `workload_id`, configurazione e versione del protocollo. Le letture
+   serializzano identità, boundary, dato grezzo, unità e versione backend della
+   sorgente; questi campi registrano provenienza dichiarata dall’adapter, senza
+   attestare validazione metrologica.
 
 **Gate:** test end-to-end con fake deterministici; smoke test EMI su Windows
 documentato come prova d’integrazione, separato da una prova metrologica.

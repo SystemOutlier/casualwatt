@@ -249,6 +249,9 @@ class MeasurementResult:
     workload_id: str | None = None
     method: str | None = None
     domain: str | None = None
+    run_id: str | None = None
+    protocol_version: str | None = None
+    configuration: Mapping[str, Any] = field(default_factory=dict)
     def as_dict(self) -> dict[str, Any]:
         def q(x):
             if x is None: return None
@@ -280,7 +283,10 @@ class MeasurementResult:
         return {
             "result_id": self.result_id, "session_id": self.session_id,
             "workload_id": self.workload_id, "method": self.method,
-            "domain": self.domain, "status": self.status.value, "interval": interval,
+            "domain": self.domain, "run_id": self.run_id,
+            "protocol_version": self.protocol_version,
+            "configuration": dict(self.configuration),
+            "status": self.status.value, "interval": interval,
             "gross_energy": q(self.gross_energy), "baseline_energy": q(self.baseline_energy),
             "incremental_energy": q(self.incremental_energy),
             "attribution": None if self.attribution is None else {
@@ -293,10 +299,16 @@ class MeasurementResult:
                 "protocol_version": self.baseline.protocol_version},
             "start_reading": None if self.start_reading is None else {
                 "value_j": self.start_reading.value_j, "monotonic_s": self.start_reading.monotonic_s,
-                "counter_id": self.start_reading.counter_id},
+                "counter_id": self.start_reading.counter_id, "method": self.start_reading.method,
+                "domain": self.start_reading.domain, "raw_value": self.start_reading.raw_value,
+                "raw_unit": self.start_reading.raw_unit,
+                "backend_version": self.start_reading.backend_version},
             "end_reading": None if self.end_reading is None else {
                 "value_j": self.end_reading.value_j, "monotonic_s": self.end_reading.monotonic_s,
-                "counter_id": self.end_reading.counter_id},
+                "counter_id": self.end_reading.counter_id, "method": self.end_reading.method,
+                "domain": self.end_reading.domain, "raw_value": self.end_reading.raw_value,
+                "raw_unit": self.end_reading.raw_unit,
+                "backend_version": self.end_reading.backend_version},
             "workload_usage": None if self.workload_usage is None else {
                 "workload_cpu_s": self.workload_usage.workload_cpu_s,
                 "system_busy_cpu_s": self.workload_usage.system_busy_cpu_s,
