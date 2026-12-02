@@ -3,7 +3,8 @@
 **Stato:** piano operativo iniziale  
 **Aggiornato:** 2 dicembre 2026  
 **Branch di lavoro:** `architecture/rebuild-v2`  
-**Baseline verificata:** `f55ae1ebfbe5e504711d5480c96b4b3bb56bdde9`
+**Baseline verificata:** `f55ae1ebfbe5e504711d5480c96b4b3bb56bdde9`  
+**Stato al 2 dicembre 2026:** Fase 0 chiusa; prima slice della Fase 1 implementata localmente.
 
 ## 1. Obiettivo
 
@@ -45,21 +46,19 @@ Alla baseline indicata sono presenti:
 - workflow di sessione monouso (`begin()` / `finish()`) con finestre distinte;
 - `MeasurementService` che può coordinare il workflow attorno alla callable del
   workload, usa la baseline solo se stabile e registra campioni e diagnostica
-  nella struttura `metadata` del risultato;
+  nel risultato;
 - test deterministici per dominio, adapter, collector, analisi, coordinatore e
   servizio.
 
 ### Verifica della pipeline
 
-La run CI `46883733123` sul commit `9be16ce` è conclusa con errore. Nel job
-Python 3.11 lint e tutti i test v2 configurati passano (50 test); il self-test
-legacy fallisce prima di avviarsi perché `cwEnergyModular/evaluator.py:774`
-contiene un f-string che Python 3.11 non riesce a parsare (`f-string expression
-part cannot include a backslash`). I job Python 3.12 e 3.13 sono stati cancellati
-dalla successiva esecuzione concorrente durante il cleanup/installazione: non
-sono esiti di test. Il cleanup segnala inoltre che `cpuepower` compare come
-submodule senza URL corrispondente in `.gitmodules`; va verificato separatamente
-dopo aver ristabilito un self-test riproducibile.
+La run CI `46886905316` sul commit `82e90596a` è conclusa con successo sui
+runtime Python 3.11, 3.12 e 3.13. La causa della precedente run fallita
+`46883733123` (`evaluator.py:774`, sintassi f-string non compatibile con Python
+3.11) è stata corretta in `362755d62` senza cambiare il testo prodotto. Il
+Il cleanup segnala che `cpuepower` compare come submodule senza URL
+corrispondente in `.gitmodules`; va verificato separatamente. La destinazione
+del submodule non è dimostrata e non è stata inventata né modificata.
 
 Questa CI non dimostra l’accuratezza metrologica. I test sintetici dimostrano
 solo il comportamento software dei contratti e delle regole codificate.
@@ -91,11 +90,11 @@ runtime Ollama, GUI o schema CSV storico.
 
 ### Fase 0 — Ripristino della CI e definizione dei contratti
 
-**Stato:** aperta; i test v2 passano, il self-test legacy mantiene la CI rossa.
+**Stato:** completata; run CI `46886905316` verde su Python 3.11, 3.12 e 3.13.
 
-1. Correggere il costrutto incompatibile con Python 3.11 in
+1. [x] Correggere il costrutto incompatibile con Python 3.11 in
    `cwEnergyModular/evaluator.py` mantenendo inalterata la semantica del testo.
-2. Eseguire il self-test legacy e la suite v2 su Python 3.11, 3.12 e 3.13.
+2. [x] Eseguire il self-test legacy e la suite v2 su Python 3.11, 3.12 e 3.13.
 3. Tenere traccia dell’avviso di cleanup su `cpuepower`: l’indice contiene un
    gitlink, `.gitmodules` è assente e il clone locale del componente non ha un
    remote configurato. La destinazione del submodule non è quindi dimostrata;
@@ -108,13 +107,12 @@ modifiche non supportate. Non modificare la logica scientifica in questa fase.
 
 ### Fase 1 — Contratto del risultato di sessione e gestione dei fallimenti
 
-**Stato:** slice iniziale implementata; serve consolidamento dopo la Fase 0.
+**Stato:** aperta; contratto tipizzato e serializzazione implementati, restano i contratti di errore.
 
-1. Rendere esplicito il risultato `BaselineSessionResult` nel risultato di
-   misura invece di nascondere la provenienza completa in un dizionario
-   `metadata` libero.
-2. Conservare separatamente dati grezzi delle finestre, diagnostica del
-   collector e analisi derivata; l’export JSON deve poterli ricostruire.
+1. [x] Rendere esplicita l’evidenza `BaselineSessionResult` nel risultato di
+   misura tramite `BaselineSessionEvidence`, invece di collocarla in `metadata`.
+2. [x] Conservare campioni grezzi, diagnostica del collector e analisi derivata;
+   `MeasurementResult.as_dict()` li serializza separatamente.
 3. Definire stati ed esiti quando falliscono pre-acquisition, lettura contatore,
    workload, post-acquisition o observer; non perdere una finestra già acquisita
    e non restituire `complete` se la baseline manca o è instabile.
@@ -213,13 +211,11 @@ da un gate aperto.
 
 ## 6. Ordine immediato
 
-1. Chiudere la Fase 0 correggendo il parse error Python 3.11 e chiarendo il
-   warning del submodule.
-2. Chiudere i contratti di errore della Fase 1, incluso il comportamento della
-   sessione quando l’acquisizione post fallisce.
-3. Implementare la Fase 2 come prima vertical slice concreta: un workload
+1. Completare i contratti di errore della Fase 1, incluso il comportamento
+   quando fallisce l’acquisizione post e la conservazione di finestre parziali.
+2. Implementare la Fase 2 come prima vertical slice concreta: un workload
    controllato, una sorgente EMI, una sessione, un risultato riproducibile.
-4. Solo dopo passare a storage canonico e campagne hardware.
+3. Solo dopo passare a storage canonico e campagne hardware.
 
 Ogni voce che cambia codice deve avere test pertinenti e un commit concettualmente
 unitario. I risultati hardware sono evidenza separata e non vengono simulati nei
