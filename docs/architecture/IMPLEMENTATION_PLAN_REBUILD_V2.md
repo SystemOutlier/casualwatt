@@ -170,10 +170,10 @@ del flusso; non è una baseline qualificata né una validazione del contatore.
 
 ### Fase 3 — Persistenza canonica e replay
 
-**Stato:** prima slice implementata; replay di derivazione ancora aperto.
+**Stato:** implementata; verifica CI e gate finale in corso.
 
 1. [x] Definire `RunManifest` versionato con software commit, protocollo,
-   host fingerprint privacy-safe fornito dal chiamante, hardware/OS e
+   host fingerprint privacy-safe fornito dal chiamante, sorgente, hardware/OS e
    configurazione.
 2. [x] Scrivere letture contatore e osservazioni di baseline in journal JSONL
    append-only con hash chain; registrare il risultato versionato con riferimenti
@@ -188,10 +188,11 @@ del flusso; non è una baseline qualificata né una validazione del contatore.
 4. [x] Generare CSV v2 come export esplicito e versionato; il CSV storico non è
    usato come modello interno.
 
-**Gate parziale:** round-trip serializzato, hash verificati, duplicati rifiutati,
+**Gate:** round-trip serializzato, hash verificati, duplicati rifiutati,
 alterazione rilevata, ricalcolo dai raw, export CSV, timestamp UTC host accanto
 ai tempi monotoni su EMI/RAPL e artefatti copiati con riferimenti hash verificati.
-Il gate resta aperto per il recupero transazionale da append interrotto. Dettagli:
+Il replay esclude le transazioni abortite; i file finali troncati non sono
+riparati automaticamente. Dettagli:
 `CANONICAL_STORAGE_V2.md`.
 
 ### Fase 4 — Validazione metrologica e provider aggiuntivi

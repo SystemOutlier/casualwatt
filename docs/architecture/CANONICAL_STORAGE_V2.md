@@ -3,8 +3,9 @@
 ## Contract
 
 `RunManifest` is supplied by the caller and written once to `manifest.json`.
-It carries the run, experiment, protocol, software revision, platform,
-hardware description, configuration and a privacy-safe host fingerprint. The
+It carries the run, experiment, protocol, software revision, OS and version,
+energy source description, hardware description, configuration and a
+privacy-safe host fingerprint. The
 storage adapter never discovers or records machine identifiers on its own.
 `run_id` is restricted to a single safe path component.
 
@@ -46,10 +47,10 @@ explicit `measurement_results_csv()` exporter emits schema
 the format does not depend on the historical P5 columns. Replay does not
 reconstruct a typed result. Older records without serialized analyzer
 configuration remain readable but permit only energy arithmetic replay. A
-transaction marker and recovery policy for interrupted multi-record appends
-remain open. Interrupted appends currently fail verification rather than being
-silently repaired. The storage format is versioned independently from
-historical CSV schemas.
+transaction marker commits result/artifact batches; interrupted complete-line
+batches are rejected and can be marked aborted without changing prior journal
+rows. A torn final line is rejected and cannot yet be repaired automatically.
+The storage format is versioned independently from historical CSV schemas.
 
 The unit tests use temporary directories and synthetic records. They establish
 serialization, append behavior, raw-counter provenance retention and tamper

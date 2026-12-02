@@ -19,7 +19,9 @@ class CanonicalRunStoreTests(unittest.TestCase):
             run_id="run-001", experiment_id="experiment-001",
             protocol_version="protocol-v2-test", created_at_utc="2026-12-02T12:00:00Z",
             software_commit="abc123", host_fingerprint="privacy-safe-test-id",
-            platform="Windows", hardware={"cpu": "fixture"},
+            platform="Windows", platform_version="Windows 11 fixture",
+            source={"method": "emi-counter", "domain": "cpu_package", "provider_version": "fake/1"},
+            hardware={"cpu": "fixture"},
             configuration={"seed": 7},
         )
 
@@ -81,8 +83,10 @@ class CanonicalRunStoreTests(unittest.TestCase):
             store.append_result(result)
 
             records = store.replay("run-001")
-            raw = [record for record in records if record["record_type"] != "measurement_result"]
-            derived = records[-1]
+            raw = [record for record in records
+                   if record["record_type"] in {"raw_counter_reading", "baseline_power_observation"}]
+            derived = next(record for record in records
+                           if record.get("record_type") == "measurement_result")
             self.assertEqual(len(raw), 6)
             self.assertEqual(derived["result"]["result_id"], result.result_id)
             pre_raw = next(record for record in raw if record.get("window_id") == "session-001:pre")
@@ -134,7 +138,7 @@ class CanonicalRunStoreTests(unittest.TestCase):
             RunManifest(
                 run_id="../escape", experiment_id="e", protocol_version="p",
                 created_at_utc="now", software_commit="c", host_fingerprint="h",
-                platform="Windows",
+                platform="Windows", platform_version="fixture", source={"method": "fake"},
             )
 
     def test_artifact_is_content_addressed_and_hash_checked_on_replay(self):
@@ -154,6 +158,25 @@ class CanonicalRunStoreTests(unittest.TestCase):
             stored.write_text("changed", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "artifact content hash mismatch"):
                 store.replay("run-001")
+
+    def test_incomplete_transaction_is_visible_then_explicitly_aborted(self):
+        with TemporaryDirectory() as temp_dir:
+            store = CanonicalRunStore(temp_dir)
+            run_dir = store.create_run(self.manifest())
+            path = run_dir / "journal.jsonl"
+            partial, _ = store._seal({
+                "record_type": "raw_counter_reading", "transaction_id": "tx-partial",
+                "observation_id": "orphan",
+            }, "0" * 64)
+            store._append_line(path, partial)
+            with self.assertRaisesRegex(ValueError, "incomplete transaction"):
+                store.replay("run-001")
+
+            aborted = store.abort_incomplete_transaction("run-001", "test interruption")
+            records = store.replay("run-001")
+            self.assertEqual(aborted["record_type"], "transaction_abort")
+            self.assertEqual(len(records), 1)
+            self.assertEqual(records[0]["record_type"], "transaction_abort")
 
 
 if __name__ == "__main__":

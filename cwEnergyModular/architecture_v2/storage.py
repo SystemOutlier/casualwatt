@@ -40,18 +40,24 @@ class RunManifest:
     software_commit: str
     host_fingerprint: str
     platform: str
+    platform_version: str
+    source: Mapping[str, Any]
     hardware: Mapping[str, Any] = field(default_factory=dict)
     configuration: Mapping[str, Any] = field(default_factory=dict)
-    schema_version: str = "casualwatt.run-manifest/1"
+    schema_version: str = "casualwatt.run-manifest/2"
 
     def __post_init__(self):
         for name in ("run_id", "experiment_id", "protocol_version", "created_at_utc",
-                     "software_commit", "host_fingerprint", "platform", "schema_version"):
+                     "software_commit", "host_fingerprint", "platform", "platform_version",
+                     "schema_version"):
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} is required")
         if not _RUN_ID.fullmatch(self.run_id):
             raise ValueError("run_id must be a safe path component")
+        if not self.source:
+            raise ValueError("source description is required")
+        object.__setattr__(self, "source", dict(self.source))
         object.__setattr__(self, "hardware", dict(self.hardware))
         object.__setattr__(self, "configuration", dict(self.configuration))
 
@@ -65,6 +71,8 @@ class RunManifest:
             "software_commit": self.software_commit,
             "host_fingerprint": self.host_fingerprint,
             "platform": self.platform,
+            "platform_version": self.platform_version,
+            "source": dict(self.source),
             "hardware": dict(self.hardware),
             "configuration": dict(self.configuration),
         }
@@ -111,11 +119,6 @@ class CanonicalRunStore:
                 raise ValueError(f"result_id already stored: {result.result_id}")
             previous_hash = existing[-1]["record_hash"] if existing else _GENESIS
             events, result_refs = self._raw_events(result)
-            hashes: list[str] = []
-            for event in events:
-                envelope, previous_hash = self._seal(event, previous_hash)
-                self._append_line(journal_path, envelope)
-                hashes.append(envelope["record_hash"])
             result_record = {
                 "record_type": "measurement_result",
                 "schema_version": "casualwatt.measurement-result/1",
@@ -123,10 +126,7 @@ class CanonicalRunStore:
                 "raw_observation_refs": result_refs,
                 "result": result.as_dict(),
             }
-            envelope, _ = self._seal(result_record, previous_hash)
-            self._append_line(journal_path, envelope)
-            hashes.append(envelope["record_hash"])
-            return tuple(hashes)
+            return self._append_transaction(journal_path, [*events, result_record], previous_hash)
 
     def replay(self, run_id: str) -> tuple[dict[str, Any], ...]:
         if not _RUN_ID.fullmatch(run_id):
@@ -135,6 +135,7 @@ class CanonicalRunStore:
         if not path.exists():
             return ()
         records: list[dict[str, Any]] = []
+        pending: dict[str, list[dict[str, Any]]] = {}
         previous_hash = _GENESIS
         with path.open("rb") as stream:
             for line_number, line in enumerate(stream, start=1):
@@ -152,7 +153,21 @@ class CanonicalRunStore:
                     raise ValueError(f"journal hash mismatch at line {line_number}")
                 record["record_hash"] = claimed_hash
                 previous_hash = claimed_hash
-                records.append(record)
+                record_type = record.get("record_type")
+                transaction_id = record.get("transaction_id")
+                if record_type in {"transaction_commit", "transaction_abort"}:
+                    transaction_records = pending.pop(record["transaction_id"], None)
+                    if transaction_records is None or len(transaction_records) != record["record_count"]:
+                        raise ValueError(f"journal transaction marker mismatch at line {line_number}")
+                    if record_type == "transaction_commit":
+                        records.extend(transaction_records)
+                    records.append(record)
+                elif transaction_id is not None:
+                    pending.setdefault(transaction_id, []).append(record)
+                else:
+                    records.append(record)
+        if pending:
+            raise ValueError(f"journal contains incomplete transaction(s): {', '.join(pending)}")
         artifact_dir = path.parent / "artifacts"
         for record in records:
             if record.get("record_type") != "artifact_reference":
@@ -220,9 +235,10 @@ class CanonicalRunStore:
                     "sha256": content_hash,
                     "size_bytes": size,
                 }
-                envelope, _ = self._seal(payload, previous_hash)
-                self._append_line(run_dir / "journal.jsonl", envelope)
-                return envelope
+                envelopes = self._append_transaction(run_dir / "journal.jsonl", [payload], previous_hash)
+                return next(record for record in self.replay(run_id)
+                            if record.get("record_type") == "artifact_reference"
+                            and record.get("artifact_id") == artifact_id)
         finally:
             if temporary.exists():
                 temporary.unlink()
@@ -409,6 +425,63 @@ class CanonicalRunStore:
         record = {**payload, "previous_hash": previous_hash}
         digest = sha256(_canonical_json(record)).hexdigest()
         return {**record, "record_hash": digest}, digest
+
+    def _append_transaction(self, path: Path, payloads: list[dict[str, Any]], previous_hash: str):
+        transaction_id = uuid4().hex
+        hashes: list[str] = []
+        for payload in payloads:
+            envelope, previous_hash = self._seal(
+                {**payload, "transaction_id": transaction_id}, previous_hash)
+            self._append_line(path, envelope)
+            hashes.append(envelope["record_hash"])
+        marker, _ = self._seal({
+            "record_type": "transaction_commit",
+            "schema_version": "casualwatt.journal-transaction/1",
+            "transaction_id": transaction_id,
+            "record_count": len(payloads),
+        }, previous_hash)
+        self._append_line(path, marker)
+        hashes.append(marker["record_hash"])
+        return tuple(hashes)
+
+    def abort_incomplete_transaction(self, run_id: str, reason: str) -> dict[str, Any]:
+        """Append an explicit abort marker without changing partial journal rows."""
+        if not _RUN_ID.fullmatch(run_id):
+            raise ValueError("run_id must be a safe path component")
+        if not reason.strip():
+            raise ValueError("abort reason is required")
+        path = self.root / run_id / "journal.jsonl"
+        previous_hash = _GENESIS
+        pending: dict[str, list[dict[str, Any]]] = {}
+        with path.open("rb") as stream:
+            for line_number, line in enumerate(stream, start=1):
+                if not line.endswith(b"\n"):
+                    raise ValueError(f"incomplete journal line {line_number}; cannot safely append abort marker")
+                record = json.loads(line)
+                claimed_hash = record.pop("record_hash", None)
+                if record.get("previous_hash") != previous_hash:
+                    raise ValueError(f"journal chain mismatch at line {line_number}")
+                expected_hash = sha256(_canonical_json(record)).hexdigest()
+                if claimed_hash != expected_hash:
+                    raise ValueError(f"journal hash mismatch at line {line_number}")
+                record["record_hash"] = claimed_hash
+                previous_hash = claimed_hash
+                if record.get("record_type") in {"transaction_commit", "transaction_abort"}:
+                    pending.pop(record["transaction_id"], None)
+                elif record.get("transaction_id") is not None:
+                    pending.setdefault(record["transaction_id"], []).append(record)
+        if len(pending) != 1:
+            raise ValueError("journal must contain exactly one incomplete transaction to abort")
+        transaction_id, transaction_records = next(iter(pending.items()))
+        marker, _ = self._seal({
+            "record_type": "transaction_abort",
+            "schema_version": "casualwatt.journal-transaction/1",
+            "transaction_id": transaction_id,
+            "record_count": len(transaction_records),
+            "reason": reason,
+        }, previous_hash)
+        self._append_line(path, marker)
+        return marker
 
     @staticmethod
     def _append_line(path: Path, record: dict[str, Any]) -> None:
