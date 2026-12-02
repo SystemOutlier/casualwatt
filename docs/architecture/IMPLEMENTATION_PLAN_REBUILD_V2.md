@@ -183,14 +183,14 @@ del flusso; non è una baseline qualificata né una validazione del contatore.
    counter-derived: il sistema ricalcola gross/baseline/incremental joules e li
    confronta con il risultato archiviato. La qualificazione pre/post resta la
    decisione registrata; non è ancora rieseguita da una config di protocollo.
-4. Generare CSV compatibile come export esplicito; non usare il CSV storico come
-   modello interno.
+4. [x] Generare CSV v2 come export esplicito e versionato; il CSV storico non è
+   usato come modello interno.
 
 **Gate parziale:** round-trip serializzato, hash verificati, duplicati rifiutati,
-alterazione rilevata e ricalcolo aritmetico dai raw. Il gate resta aperto per
-replay dell’analisi pre/post con soglie/config di protocollo versionate,
-correlazione monotona/UTC, riferimenti agli artefatti e semantica di recupero da
-append multi-record interrotto. Dettagli: `CANONICAL_STORAGE_V2.md`.
+alterazione rilevata, ricalcolo aritmetico dai raw e export CSV. Il gate resta
+aperto per replay dell’analisi pre/post con soglie/config di protocollo
+versionate, correlazione monotona/UTC, riferimenti agli artefatti e semantica di
+recupero da append multi-record interrotto. Dettagli: `CANONICAL_STORAGE_V2.md`.
 
 ### Fase 4 — Validazione metrologica e provider aggiuntivi
 

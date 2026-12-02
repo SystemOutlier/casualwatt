@@ -12,6 +12,7 @@ from threading import RLock
 from typing import Any, Mapping
 
 from .domain import MeasurementResult
+from .export import measurement_results_csv
 
 
 _GENESIS = "0" * 64
@@ -232,6 +233,12 @@ class CanonicalRunStore:
             **values,
             "matches_recorded": matches,
         }
+
+    def export_csv(self, run_id: str) -> str:
+        """Export stored result snapshots to the explicit v2 CSV schema."""
+        result_records = (record["result"] for record in self.replay(run_id)
+                         if record.get("record_type") == "measurement_result")
+        return measurement_results_csv(result_records)
 
     @staticmethod
     def _quantity_value(quantity):

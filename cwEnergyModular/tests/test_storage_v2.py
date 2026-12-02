@@ -1,5 +1,6 @@
 """Tests for canonical run manifests and append-only journal integrity."""
 import json
+import csv
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -81,6 +82,12 @@ class CanonicalRunStoreTests(unittest.TestCase):
             self.assertEqual(replayed["incremental_energy_j"], 0.0)
             self.assertEqual(replayed["baseline_samples_replayed"], 2)
             self.assertTrue(all(replayed["matches_recorded"].values()))
+
+            exported = list(csv.DictReader(store.export_csv("run-001").splitlines()))
+            self.assertEqual(len(exported), 1)
+            self.assertEqual(exported[0]["schema_version"], "casualwatt.measurement-result.csv/1")
+            self.assertEqual(exported[0]["result_id"], "result-001")
+            self.assertEqual(json.loads(exported[0]["start_reading_json"])["raw_unit"], "pWh")
 
     def test_duplicate_result_id_is_rejected_without_appending(self):
         with TemporaryDirectory() as temp_dir:

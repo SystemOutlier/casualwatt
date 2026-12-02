@@ -29,14 +29,16 @@ appended twice to the same run.
 `replay_measurement()` verifies that baseline power samples match their
 counter-interval readings, then recalculates gross, baseline and signed
 incremental joules from the archived counter edges and recorded eligible
-baseline snapshot. It compares those values with the stored result. It does not
+baseline snapshot. It compares those values with the stored result. The
+explicit `measurement_results_csv()` exporter emits schema
+`casualwatt.measurement-result.csv/1`; nested evidence remains in JSON cells and
+the format does not depend on the historical P5 columns. It does not
 rerun the pre/post baseline eligibility analysis or reconstruct a typed result;
 the baseline snapshot remains the original protocol decision. Hash references
-for external artifacts, wall-clock correlation for each monotonic reading, a
-transaction marker for interrupted multi-record appends, and an export adapter
-remain open. Those gaps must be closed before calling the canonical persistence
-phase complete. The storage format is versioned independently from historical
-CSV schemas.
+for external artifacts, wall-clock correlation for each monotonic reading, and a
+transaction marker for interrupted multi-record appends remain open. Those gaps
+must be closed before calling the canonical persistence phase complete. The
+storage format is versioned independently from historical CSV schemas.
 
 The unit tests use temporary directories and synthetic records. They establish
 serialization, append behavior, raw-counter provenance retention and tamper

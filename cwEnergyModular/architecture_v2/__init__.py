@@ -23,6 +23,7 @@ from .ports import BaselineProvider, Clock, EnergySource, WorkloadObserver
 from .service import MeasurementRequest, MeasurementService
 from .runner import MeasurementRunner
 from .storage import CanonicalRunStore, RunManifest
+from .export import RESULT_CSV_COLUMNS, measurement_results_csv
 from .observation import ProcessTreeSnapshot, ProcessTreeUsageObserver
 from .workload import WorkloadLifecycleAdapter, WorkloadLifecycleError, WorkloadStageFailure
 
@@ -34,6 +35,7 @@ __all__ = [
     "WorkloadUsageStatus",
     "WorkloadObserver", "MeasurementRequest", "MeasurementService", "MeasurementRunner",
     "CanonicalRunStore", "RunManifest",
+    "RESULT_CSV_COLUMNS", "measurement_results_csv",
     "BaselineAnalysis", "BaselineProtocolConfig", "BaselineWindow",
     "PowerObservation", "SessionBaselineAnalyzer",
     "AdaptiveBaselineWindowCollector", "AdaptiveWindowConfig",
