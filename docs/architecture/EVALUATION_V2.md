@@ -27,3 +27,22 @@ paired analyses and remain outside this summary API.
 
 The contract does not invoke a scorer or judge and cannot change a stored
 measurement. Tests use synthetic records and show software behavior only.
+
+
+## Paired inference extension (architecture v2)
+
+The pure analysis primitive `architecture_v2.paired_statistics.compare_paired_candidates()`
+implements a paired percentile bootstrap that resamples whole task clusters and
+preserves candidate/replicate pairing. It reports paired differences for scored
+accuracy, all-attempt accuracy, scoring coverage, mean energy per attempt, and
+energy per correct answer. The seed and number of resamples are part of the
+result, and intervals expose their valid/undefined resample fraction.
+
+The input contract requires equal task IDs and replicate IDs for both candidates
+and one common energy method/domain. Abstentions remain energy-bearing attempts
+and lower scoring coverage. ECPC is undefined for zero correct outcomes; its
+bootstrap interval is suppressed when undefined resamples exceed the configured
+tolerance. This module does not currently perform hierarchical resampling over
+hardware/session clusters, integrate scorer adjudication, or render a report.
+Its deterministic tests use synthetic observations and do not validate energy
+accuracy or experimental repeatability.
