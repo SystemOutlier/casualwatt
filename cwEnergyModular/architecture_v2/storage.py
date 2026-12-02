@@ -15,7 +15,6 @@ from uuid import uuid4
 from .domain import MeasurementResult
 from .baseline import BaselineProtocolConfig, BaselineWindow, PowerObservation, SessionBaselineAnalyzer
 from .evaluation import EvaluationRecord
-from .evaluation import EvaluationRecord
 from .export import measurement_results_csv
 
 
