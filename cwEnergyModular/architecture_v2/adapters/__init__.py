@@ -1,9 +1,11 @@
 """Platform adapters for the v2 measurement ports."""
 from .errors import EnergySourceUnavailable
+from .factory import UnsupportedEnergyPlatform, create_energy_source
 from .linux_rapl import LinuxRAPLEnergySource
 from .windows_emi import WindowsEMIEnergySource
 
 __all__ = [
     "EnergySourceUnavailable", "LinuxRAPLEnergySource",
-    "WindowsEMIEnergySource",
+    "WindowsEMIEnergySource", "UnsupportedEnergyPlatform",
+    "create_energy_source",
 ]
