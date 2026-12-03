@@ -57,15 +57,17 @@ coperta ma non nell'organizzazione finale.
 | `measurement/` (engine, providers) | **Parziale** — `architecture_v2/service.py` + `adapters/{windows_emi,linux_rapl}.py`; manca `registry`/`normalization` dedicati | `service.py:35-183`, `adapters/factory.py:37-64` |
 | `calibration/` (baseline) | **Parziale** — `architecture_v2/{baseline,acquisition,baseline_session}.py`; manca `extended_baseline`/`diagnostics` v2 | `baseline.py:105-271`, `acquisition.py:124-232`, `baseline_session.py:37-139` |
 | `attribution/` | **Parziale** — logica in `service.py:244-275`; manca scomposizione per estimand (Fase D) | `service.py:244-275` |
-| `workloads/` | **Parziale** — `workload.py` (lifecycle) + `observation.py`; mancano adapter Ollama/Python/API dedicati | `workload.py:26-68`, `observation.py:46-145` |
-| `llm_evaluation/` | **Parziale** — `evaluation.py` (record indipendente); scoring/dataset adapter ancora aperti (Fase E) | `evaluation.py:20-210` |
-| `cloud/` | **Non iniziato** — stimandi modellati previsti (ADR-011), non implementati | — |
+| `workloads/` | **Parziale** — `workload.py` (lifecycle) + `observation.py`; `inference.py` (OllamaBackend), `harness.py` (LM Evaluation Harness) | `workload.py:26-68`, `observation.py:46-145`, `inference.py`, `harness.py` |
+| `llm_evaluation/` | **Parziale** — `evaluation.py` (record indipendente) + `scoring.py` (scorer robusto ADR-019) | `evaluation.py:20-210`, `scoring.py` |
+| `cloud/` | **Presente (Fase G)** — `cloud/{ecologits,analytical,network}.py`, stimandi `modelled` separati | `cloud/ecologits.py`, `cloud/analytical.py`, `cloud/network.py` |
 | `validation/` | **Parziale** — `validation.py` (confronto intervalli); manca `reference_tools`/`acceptance` | `validation.py:85-116` |
-| `analytics/` | **Parziale** — `paired_statistics.py`, `pareto.py`; mancano `descriptive`/`efficiency` dedicati | `paired_statistics.py:90-192`, `pareto.py:51-92` |
+| `analytics/` | **Parziale** — `paired_statistics.py`, `pareto.py`, `derivation.py` (per-token) | `paired_statistics.py:90-192`, `pareto.py:51-92`, `derivation.py` |
 | `storage/` | **Parziale** — `storage.py` (journal) + `export.py`; manca `sqlite_store`/`raw_logger` separati | `storage.py:81-530`, `export.py:13-42` |
 | `reporting/` | **Non iniziato** — report builder/tables/plots non implementati | — |
-| `cli.py` / `api.py` (entry points) | **Non cablato** — `runner.py` è composition root non chiamato dalla produzione | `runner.py:48-83` |
-| `tests/` | **Presente** — 16 file `tests/test_*_v2.py` + suite legacy | — |
+| `measurement/` (providers) | **Presente (Fase E)** — `adapters/{windows_emi,linux_rapl,windows_pawnio,gpu,gpu_secondary}.py` + `capability.py` | `adapters/`, `capability.py` |
+| `attribution/` | **Presente (Fase D)** — `attribution.py` (CPU busy-time share, proxy) | `attribution.py`, `service.py:244` |
+| `cli.py` / `api.py` (entry points) | **Presente (Fase B)** — `cli.py` (vertical slice); wiring opt-in `--v2-slice` in `main.py` (Fase B.2) | `cli.py`, `main.py` |
+| `tests/` | **Presente** — 25 file `tests/test_*_v2.py` + `test_equivalence_v2.py`, `test_main_v2_wiring.py` | — |
 | `docs/architecture/` | **Presente** — 10 specifiche + ADD; `adr/` creato in Fase A | questa cartella |
 | `experiments/` | **Non presente** come cartella unificata; artefatti in `experiment_results/` | — |
 
@@ -83,10 +85,11 @@ coperta ma non nell'organizzazione finale.
 
 ## 4. Endpoint di produzione (stato)
 
-Nessun entry point di produzione importa `architecture_v2` (verificato: nessun
-`import architecture_v2` in `main.py`, `benchmark_v4.py`, `benchmark_unified.py`,
-`tools/`, GUI). Il wiring CLI/API è la Fase B dell'ADD (cfr. `migration-plan.md`
-§3, Fase B).
+Dalla Fase B.2 il percorso di produzione ha un wiring **opt-in**: `main.py`
+accetta `--v2-slice` e delega gli argomenti successivi al CLI v2
+(`cwEnergyModular.architecture_v2.cli`). Il percorso legacy resta il default; il
+flag non cambia alcun comportamento esistente. Il composition root
+`runner.py:48` resta la via programmatica per un uso librario.
 
 ## 5. Specifiche di ambito (02-12-2026)
 
@@ -95,3 +98,32 @@ Nessun entry point di produzione importa `architecture_v2` (verificato: nessun
 - `EVALUATION_HARNESS_V2.md` — benchmark SLM/LLM e robustezza valutatore (ambiti 3–4).
 - `sources-matrix.md` — tracciabilità fonte→metodologia→componente→verifica.
 - `adr/ADR-001..020` — decision record.
+
+## 6. Mappatura `architecture_v2` → `src/casualwatt/` (senza spostamento fisico)
+
+La struttura `src/casualwatt/` resta l'obiettivo finale; **non** si spostano i file
+perché romperebbe i test esistenti (2339 node id). La mappatura dichiara dove ogni
+modulo v2 attuale andrà collocato nella struttura target.
+
+| Modulo v2 attuale (`cwEnergyModular/architecture_v2/`) | Destinazione target (`src/casualwatt/`) |
+|---|---|
+| `domain.py` | `core/models.py`, `core/enums.py` |
+| `ports.py` | `core/contracts/` |
+| `service.py` | `measurement/engine.py` |
+| `runner.py` | `measurement/orchestrator.py` |
+| `baseline.py`, `acquisition.py`, `baseline_session.py` | `calibration/` |
+| `derivation.py` | `analytics/efficiency.py` |
+| `attribution.py` | `attribution/engine.py` |
+| `storage.py`, `export.py` | `storage/` |
+| `evaluation.py` | `llm_evaluation/runner.py` |
+| `scoring.py` | `llm_evaluation/scoring/` |
+| `inference.py` | `workloads/ollama.py` |
+| `harness.py` | `llm_evaluation/adapters/lm_harness.py` |
+| `capability.py` | `measurement/capability.py` |
+| `adapters/windows_emi.py`, `linux_rapl.py`, `windows_pawnio.py` | `measurement/providers/` |
+| `adapters/gpu.py`, `gpu_secondary.py` | `measurement/providers/gpu/` |
+| `adapters/windows_process_tree.py`, `observation.py` | `system/process_tree.py` |
+| `cloud/{ecologits,analytical,network}.py` | `cloud/` |
+| `paired_statistics.py`, `pareto.py` | `analytics/` |
+| `validation.py` | `validation/comparison.py` |
+| `cli.py` | `cli.py` |
