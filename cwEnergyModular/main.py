@@ -128,6 +128,15 @@ def _cli_benchmark(args) -> int:
 
 
 def main(argv=None) -> int:
+    # Opt-in vertical-slice v2: everything after ``--v2-slice`` is delegated to
+    # the architecture_v2 CLI (EMI/RAPL -> Ollama -> CSV). The legacy path stays
+    # the default; this flag never changes existing behavior.
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--v2-slice" in argv:
+        idx = argv.index("--v2-slice")
+        from cwEnergyModular.architecture_v2.cli import main as v2_main
+        return v2_main(argv[idx + 1:])
+
     parser = argparse.ArgumentParser(prog="casualwatt", description="CasualWatt Energy Benchmark")
     parser.add_argument("--no-gui", action="store_true", help="benchmark da terminale")
     parser.add_argument("--selftest", action="store_true", help="verifica import e formule")
