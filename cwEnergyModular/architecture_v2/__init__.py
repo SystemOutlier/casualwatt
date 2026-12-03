@@ -1,6 +1,7 @@
 """CasualWatt v2 scientific domain and application layer."""
 from .adapters import (
-    AmdSmiEnergySource, EnergySourceUnavailable, LinuxRAPLEnergySource,
+    AmdAdlEnergySource, AmdgpuHwmonEnergySource, AmdSmiEnergySource,
+    EnergySourceUnavailable, LinuxRAPLEnergySource, NvidiaDcgmEnergySource,
     NvidiaNVMLEnergySource, UnsupportedEnergyPlatform, WindowsEMIEnergySource,
     WindowsPawnIOEnergySource, create_energy_source,
 )
@@ -70,6 +71,7 @@ __all__ = [
     "energy_per_output_token_j", "energy_per_total_token_j",
     "kwh_per_million_tokens", "tokens_per_joule",
     "WindowsPawnIOEnergySource", "NvidiaNVMLEnergySource", "AmdSmiEnergySource",
+    "AmdAdlEnergySource", "AmdgpuHwmonEnergySource", "NvidiaDcgmEnergySource",
     "CapabilityDescriptor", "build_capability_matrix",
     "OllamaBackend", "ExactMatchScorer", "RobustAnswerScorer", "ScoreResult",
     "InferenceBackend",
