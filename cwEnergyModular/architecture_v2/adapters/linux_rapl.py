@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from time import monotonic
 from typing import Callable
 
+from ..capability import CapabilityDescriptor
 from ..domain import EnergyReading
 from ..ports import EnergySource
 from .errors import EnergySourceUnavailable
@@ -31,6 +32,22 @@ class LinuxRAPLEnergySource(EnergySource):
     @property
     def available(self) -> bool:
         return bool(getattr(self._backend, "available", False))
+
+    def capabilities(self) -> CapabilityDescriptor:
+        """Declare what this provider measures (zones discovered by backend)."""
+        return CapabilityDescriptor(
+            method=self.method,
+            domain=self.domain,
+            available=self.available,
+            unit="uJ",
+            provenance=f"rapl-powercap/2; counter_id={self.counter_id}",
+            limits=(
+                "cumulative counter in microjoules; wrap only if documented",
+                "package/zone-level, not per-process",
+                "~1 ms update rate; no per-read timestamp",
+            ),
+            reason=None if self.available else ("; ".join(getattr(self._backend, "notes", [])[-3:]) or "backend unavailable"),
+        )
 
     @property
     def counter_id(self) -> str:

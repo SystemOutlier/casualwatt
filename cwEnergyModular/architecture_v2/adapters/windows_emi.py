@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from time import monotonic
 from typing import Callable
 
+from ..capability import CapabilityDescriptor
 from ..domain import EnergyReading
 from ..ports import EnergySource
 from .errors import EnergySourceUnavailable
@@ -34,6 +35,24 @@ class WindowsEMIEnergySource(EnergySource):
     @property
     def available(self) -> bool:
         return bool(getattr(self._backend, "available", False))
+
+    def capabilities(self) -> CapabilityDescriptor:
+        """Declare what this provider measures (never assumed by OS name)."""
+        channel = getattr(self._backend, "pkg_channel", None)
+        unit = getattr(channel, "unit", None) if channel is not None else None
+        return CapabilityDescriptor(
+            method=self.method,
+            domain=self.domain,
+            available=self.available,
+            unit=str(unit) if unit is not None else "pWh",
+            provenance=f"emi-reader/2; counter_id={self.counter_id}",
+            limits=(
+                "cumulative counter; delta between two reads",
+                "driver timestamp is 100-ns units (not mapped to wall clock)",
+                "package-level, not per-process",
+            ),
+            reason=None if self.available else (getattr(self._backend, "last_error", None) or "backend unavailable"),
+        )
 
     @property
     def counter_id(self) -> str:

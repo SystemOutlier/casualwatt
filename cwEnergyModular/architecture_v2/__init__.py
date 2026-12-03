@@ -1,8 +1,10 @@
 """CasualWatt v2 scientific domain and application layer."""
 from .adapters import (
-    EnergySourceUnavailable, LinuxRAPLEnergySource, UnsupportedEnergyPlatform,
-    WindowsEMIEnergySource, create_energy_source,
+    AmdSmiEnergySource, EnergySourceUnavailable, LinuxRAPLEnergySource,
+    NvidiaNVMLEnergySource, UnsupportedEnergyPlatform, WindowsEMIEnergySource,
+    WindowsPawnIOEnergySource, create_energy_source,
 )
+from .capability import CapabilityDescriptor, build_capability_matrix
 from .acquisition import (
     AdaptiveBaselineWindowCollector, AdaptiveWindowConfig,
     CumulativeCounterPowerSampler, WindowAcquisition,
@@ -60,4 +62,6 @@ __all__ = [
     "allocate_by_cpu_busy_time", "energy_per_correct_answer_j",
     "energy_per_output_token_j", "energy_per_total_token_j",
     "kwh_per_million_tokens", "tokens_per_joule",
+    "WindowsPawnIOEnergySource", "NvidiaNVMLEnergySource", "AmdSmiEnergySource",
+    "CapabilityDescriptor", "build_capability_matrix",
 ]
