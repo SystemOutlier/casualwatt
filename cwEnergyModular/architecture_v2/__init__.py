@@ -37,6 +37,7 @@ from .cloud import (
     AnalyticalCloudEstimator, AnalyticalParams, EcoloCloudEstimator,
     NetworkEnergyEstimator, NetworkParams,
 )
+from .harness import HarnessUnavailable, LMEvaluationHarnessBackend
 from .attribution import allocate_by_cpu_busy_time
 from .derivation import (
     energy_per_correct_answer_j, energy_per_output_token_j,
@@ -74,4 +75,5 @@ __all__ = [
     "InferenceBackend",
     "AnalyticalCloudEstimator", "AnalyticalParams", "EcoloCloudEstimator",
     "NetworkEnergyEstimator", "NetworkParams",
+    "LMEvaluationHarnessBackend", "HarnessUnavailable",
 ]
