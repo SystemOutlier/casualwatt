@@ -28,6 +28,7 @@ from .validation import CounterInterval, SourceComparison, compare_counter_inter
 from .evaluation import EvaluationOutcome, EvaluationRecord, EvaluationSummary, summarize_evaluations
 from .observation import ProcessTreeSnapshot, ProcessTreeUsageObserver
 from .workload import WorkloadLifecycleAdapter, WorkloadLifecycleError, WorkloadStageFailure
+from .cli import OllamaInference, main as cli_main
 
 __all__ = [
     "Attribution", "BaselineSnapshot", "BaselineSample", "BaselineWindowEvidence",
@@ -50,4 +51,5 @@ __all__ = [
     "create_energy_source",
     "WorkloadLifecycleAdapter", "WorkloadLifecycleError", "WorkloadStageFailure",
     "ProcessTreeSnapshot", "ProcessTreeUsageObserver",
+    "OllamaInference", "cli_main",
 ]
