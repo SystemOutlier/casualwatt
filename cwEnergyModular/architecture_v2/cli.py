@@ -27,11 +27,18 @@ from pathlib import Path
 from typing import Callable, Optional
 from uuid import uuid4
 
+from .acquisition import (
+    AdaptiveBaselineWindowCollector,
+    AdaptiveWindowConfig,
+    CumulativeCounterPowerSampler,
+)
 from .adapters import (
     EnergySourceUnavailable,
     UnsupportedEnergyPlatform,
     create_energy_source,
 )
+from .baseline import BaselineProtocolConfig, SessionBaselineAnalyzer
+from .baseline_session import BaselineSessionWorkflow
 from .domain import (
     MeasurementResult,
     MeasurementStatus,
@@ -170,6 +177,9 @@ def main(
     observer: WorkloadObserver | None = None,
     inference: OllamaInference | None = None,
     store: CanonicalRunStore | None = None,
+    baseline_session_factory: Callable[
+        [MeasurementRequest, EnergySource], BaselineSessionWorkflow
+    ] | None = None,
 ) -> int:
     """Run one vertical-slice measurement.
 
@@ -179,6 +189,8 @@ def main(
         observer: Injectable workload observer (tests).
         inference: Injectable Ollama client (tests).
         store: Injectable canonical store (tests).
+        baseline_session_factory: Injectable session-workflow factory (tests).
+            When provided it takes precedence over the ``--baseline`` flags.
 
     Returns:
         Process exit code (0 / 1 / 2).
@@ -208,6 +220,33 @@ def main(
         "--observer", default="none", choices=("none", "process-tree"),
         help="none: attribution explicitly unavailable; process-tree: Windows only.",
     )
+    baseline_group = parser.add_mutually_exclusive_group()
+    baseline_group.add_argument(
+        "--baseline", dest="baseline", action="store_true", default=True,
+        help="wire the session-matched pre/post baseline workflow (default).",
+    )
+    baseline_group.add_argument(
+        "--no-baseline", dest="baseline", action="store_false",
+        help="skip the baseline workflow: result stays INCOMPLETE (Fase B behavior).",
+    )
+    parser.add_argument("--baseline-blocks", type=int, default=3,
+                        help="baseline blocks per phase before the stability check.")
+    parser.add_argument("--baseline-max-blocks", type=int, default=8,
+                        help="hard cap on baseline blocks per phase.")
+    parser.add_argument("--baseline-min-samples", type=int, default=6,
+                        help="minimum samples per baseline window.")
+    parser.add_argument("--baseline-min-duration", type=float, default=3.0,
+                        help="minimum window duration in seconds.")
+    parser.add_argument("--baseline-max-duration", type=float, default=15.0,
+                        help="hard cap on window duration in seconds.")
+    parser.add_argument("--baseline-sample-interval", type=float, default=0.5,
+                        help="target period between power samples in seconds.")
+    parser.add_argument("--baseline-max-cv", type=float, default=10.0,
+                        help="maximum within-window CV percent for stability.")
+    parser.add_argument("--baseline-max-drift", type=float, default=10.0,
+                        help="maximum pre/post drift percent for stability.")
+    parser.add_argument("--baseline-drift-floor", type=float, default=1.0,
+                        help="positive power floor (W) for the drift denominator.")
     parser.add_argument(
         "--ollama-host", default=None,
         help="Ollama base URL (default: $OLLAMA_HOST or http://127.0.0.1:11434).",
@@ -248,9 +287,13 @@ def main(
         },
     )
 
+    if baseline_session_factory is None and args.baseline:
+        baseline_session_factory = _build_baseline_session_factory(args)
+
     runner = MeasurementRunner(
         observer=observer,
         source_factory=lambda: source,
+        baseline_session_factory=baseline_session_factory,
     )
 
     def _prepare() -> None:
@@ -317,6 +360,49 @@ def _build_windows_process_tree_observer() -> WorkloadObserver:
         return None
 
     return WindowsProcessTreeUsageObserver(root_pid=_root_pid)
+
+
+def _build_baseline_session_factory(args: argparse.Namespace) -> Callable[
+    [MeasurementRequest, EnergySource], BaselineSessionWorkflow
+]:
+    """Build a factory that constructs the session-matched baseline workflow.
+
+    The factory is called by ``MeasurementRunner`` with ``(request, source)``.
+    """
+    protocol_config = BaselineProtocolConfig(
+        protocol_version="baseline-v2",
+        min_samples_per_window=args.baseline_min_samples,
+        min_window_duration_s=args.baseline_min_duration,
+        max_cv_percent=args.baseline_max_cv,
+        max_pre_post_drift_percent=args.baseline_max_drift,
+        relative_drift_floor_w=args.baseline_drift_floor,
+    )
+    acquisition_config = AdaptiveWindowConfig(
+        min_duration_s=args.baseline_min_duration,
+        max_duration_s=args.baseline_max_duration,
+        sample_interval_s=args.baseline_sample_interval,
+        min_samples=args.baseline_min_samples,
+        stability_tail_samples=min(args.baseline_min_samples, 3),
+        max_tail_cv_percent=args.baseline_max_cv,
+    )
+
+    def _factory(request: MeasurementRequest, source: EnergySource) -> BaselineSessionWorkflow:
+        sampler = CumulativeCounterPowerSampler(
+            source, minimum_interval_s=args.baseline_sample_interval)
+        collector = AdaptiveBaselineWindowCollector(sampler, acquisition_config)
+        analyzer = SessionBaselineAnalyzer(protocol_config)
+        return BaselineSessionWorkflow(
+            session_id=request.session_id,
+            profile_id=f"profile-{args.run_id}",
+            method=getattr(source, "method", "unknown"),
+            domain=getattr(source, "domain", "unknown"),
+            collector=collector,
+            analyzer=analyzer,
+            blocks_per_phase=args.baseline_blocks,
+            max_blocks_per_phase=args.baseline_max_blocks,
+        )
+
+    return _factory
 
 
 def _fmt(quantity) -> str:

@@ -14,6 +14,8 @@ from cwEnergyModular.architecture_v2 import (
 )
 from cwEnergyModular.architecture_v2.adapters import UnsupportedEnergyPlatform
 from cwEnergyModular.architecture_v2.storage import CanonicalRunStore
+from cwEnergyModular.architecture_v2.baseline_session import BaselineSessionResult, BaselineSessionState
+from cwEnergyModular.architecture_v2.domain import MeasurementResult
 
 
 class _FakeSource:
@@ -63,6 +65,7 @@ def _argv(tmp: str, *, model="qwen2.5:0.5b", prompt="ciao") -> list[str]:
         "--run-id", "run-cli-test", "--session-id", "session-cli-test",
         "--workload-id", "workload-cli-test", "--output-dir", tmp,
         "--platform", "windows",
+        "--no-baseline",
     ]
 
 
