@@ -21,7 +21,7 @@ from .domain import (
     BaselineSnapshot, BaselineWindowEvidence, EnergyKind, EnergyQuantity, EnergyReading,
     MeasurementResult, MeasurementStatus, TimeInterval, WorkloadUsage, WorkloadUsageStatus,
 )
-from .ports import BaselineProvider, Clock, EnergySource, WorkloadObserver
+from .ports import BaselineProvider, Clock, EnergySource, InferenceBackend, WorkloadObserver
 from .service import MeasurementRequest, MeasurementService
 from .runner import MeasurementRunner
 from .storage import CanonicalRunStore, RunManifest
@@ -31,6 +31,8 @@ from .evaluation import EvaluationOutcome, EvaluationRecord, EvaluationSummary, 
 from .observation import ProcessTreeSnapshot, ProcessTreeUsageObserver
 from .workload import WorkloadLifecycleAdapter, WorkloadLifecycleError, WorkloadStageFailure
 from .cli import OllamaInference, main as cli_main
+from .inference import OllamaBackend
+from .scoring import ExactMatchScorer, RobustAnswerScorer, ScoreResult
 from .attribution import allocate_by_cpu_busy_time
 from .derivation import (
     energy_per_correct_answer_j, energy_per_output_token_j,
@@ -64,4 +66,6 @@ __all__ = [
     "kwh_per_million_tokens", "tokens_per_joule",
     "WindowsPawnIOEnergySource", "NvidiaNVMLEnergySource", "AmdSmiEnergySource",
     "CapabilityDescriptor", "build_capability_matrix",
+    "OllamaBackend", "ExactMatchScorer", "RobustAnswerScorer", "ScoreResult",
+    "InferenceBackend",
 ]

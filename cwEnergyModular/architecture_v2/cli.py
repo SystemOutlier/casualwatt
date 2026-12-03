@@ -77,69 +77,10 @@ class _NoopObserver:
         )
 
 
-class OllamaInference:
-    """Minimal Ollama ``/api/generate`` client for the vertical slice.
+from .inference import OllamaBackend
 
-    Builds the payload directly (no legacy import) and returns the token counts
-    and latency the server reports. Non-streaming: the whole response is one
-    round-trip, which is enough for the slice gate.
-    """
-
-    def __init__(
-        self,
-        *,
-        host: str | None = None,
-        timeout_s: float = 120.0,
-        num_ctx: int = 8192,
-        keep_alive: int = -1,
-        poster: Callable[..., object] | None = None,
-    ):
-        self._host = (host or os.environ.get("OLLAMA_HOST", _DEFAULT_OLLAMA_HOST)).rstrip("/")
-        if not self._host.startswith("http"):
-            self._host = "http://" + self._host
-        self._endpoint = f"{self._host}/api/generate"
-        self._timeout_s = timeout_s
-        self._num_ctx = num_ctx
-        self._keep_alive = keep_alive
-        self._poster = poster
-
-    def run(
-        self, *, model: str, prompt: str, temperature: float, num_predict: int,
-    ) -> dict[str, object]:
-        """POST one non-streaming generation and return a normalized outcome.
-
-        Returns a dict with ``text``, ``prompt_tokens``, ``completion_tokens``,
-        ``latency_s`` and ``raw`` (the server JSON). Token counts are the
-        server's own; they are never estimated (P2.6).
-        """
-        payload = {
-            "model": model,
-            "prompt": prompt,
-            "stream": False,
-            "options": {
-                "temperature": float(temperature),
-                "num_predict": int(num_predict),
-                "num_ctx": int(self._num_ctx),
-            },
-            "keep_alive": int(self._keep_alive),
-        }
-        started = time.monotonic()
-        if self._poster is not None:
-            response = self._poster(self._endpoint, json=payload, timeout=self._timeout_s)
-        else:
-            import requests
-
-            response = requests.post(self._endpoint, json=payload, timeout=self._timeout_s)
-        response.raise_for_status()
-        data = response.json()
-        latency_s = time.monotonic() - started
-        return {
-            "text": data.get("response", "") or "",
-            "prompt_tokens": int(data.get("prompt_eval_count") or 0),
-            "completion_tokens": int(data.get("eval_count") or 0),
-            "latency_s": latency_s,
-            "raw": data,
-        }
+# Backward-compatible alias: the CLI historically exposed ``OllamaInference``.
+OllamaInference = OllamaBackend
 
 
 def _utc_now() -> str:

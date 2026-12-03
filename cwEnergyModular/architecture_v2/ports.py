@@ -19,3 +19,14 @@ class WorkloadObserver(Protocol):
     """Captures before/after process-tree state; it never owns or kills processes."""
     def begin(self, workload_id: str) -> object: ...
     def finish(self, observation: object) -> WorkloadUsage: ...
+
+
+class InferenceBackend(Protocol):
+    """Runs one bounded inference on a replaceable backend (Ollama, cloud API).
+
+    The meter observes the workload; it does not own the model or the runtime.
+    Returns a normalized outcome with token counts, latency and text.
+    """
+    def run(
+        self, *, model: str, prompt: str, temperature: float, num_predict: int,
+    ) -> dict[str, object]: ...
