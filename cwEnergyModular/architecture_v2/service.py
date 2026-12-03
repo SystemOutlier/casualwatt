@@ -4,6 +4,7 @@ from math import hypot
 from typing import Callable
 from collections.abc import Mapping
 from uuid import uuid4
+from .attribution import allocate_by_cpu_busy_time
 from .baseline_session import BaselineSessionWorkflow
 from .domain import (
     Attribution, BaselineAnalysisEvidence, BaselineSample, BaselineSessionEvidence,
@@ -243,33 +244,5 @@ class MeasurementService:
 
     @staticmethod
     def _attribute(incremental, usage, reasons):
-        if incremental is None:
-            reasons.append("attribution_requires_incremental_energy")
-            return None
-        if usage is None:
-            reasons.append("workload_usage_unavailable")
-            return None
-        if usage.status in {
-            WorkloadUsageStatus.IDENTITY_UNAVAILABLE,
-            WorkloadUsageStatus.IDENTITY_CHANGED,
-            WorkloadUsageStatus.PROVENANCE_CHANGED,
-            WorkloadUsageStatus.PROCESS_TREE_INCOMPLETE,
-            WorkloadUsageStatus.CPU_TIME_UNAVAILABLE,
-            WorkloadUsageStatus.CPU_TIME_NONMONOTONIC,
-        }:
-            reasons.append(f"workload_usage_{usage.status.value}")
-            return None
-        w, busy = usage.workload_cpu_s, usage.system_busy_cpu_s
-        if w is None or busy is None or busy <= 0:
-            reasons.append("cpu_time_share_unavailable_or_zero_denominator")
-            return None
-        if w > busy:
-            reasons.append("workload_cpu_time_exceeds_system_busy_cpu_time")
-            return None
-        share = w / busy
-        allocated = EnergyQuantity(incremental.joules*share, EnergyKind.ATTRIBUTED,
-            "cpu_busy_time_proportional_allocation", incremental.domain, None,
-            ("incremental_energy", "workload_cpu_s", "system_busy_cpu_s"),
-            ("allocation proxy, not direct process-level energy measurement", "model uncertainty not quantified"))
-        return Attribution(allocated, share, "workload_cpu_s/system_busy_cpu_s",
-            "Assumes energy share is proportional to CPU busy-time share.")
+        """Delegate to the pure attribution module (identical behavior)."""
+        return allocate_by_cpu_busy_time(incremental, usage, reasons)

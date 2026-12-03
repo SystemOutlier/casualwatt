@@ -29,6 +29,11 @@ from .evaluation import EvaluationOutcome, EvaluationRecord, EvaluationSummary, 
 from .observation import ProcessTreeSnapshot, ProcessTreeUsageObserver
 from .workload import WorkloadLifecycleAdapter, WorkloadLifecycleError, WorkloadStageFailure
 from .cli import OllamaInference, main as cli_main
+from .attribution import allocate_by_cpu_busy_time
+from .derivation import (
+    energy_per_correct_answer_j, energy_per_output_token_j,
+    energy_per_total_token_j, kwh_per_million_tokens, tokens_per_joule,
+)
 
 __all__ = [
     "Attribution", "BaselineSnapshot", "BaselineSample", "BaselineWindowEvidence",
@@ -52,4 +57,7 @@ __all__ = [
     "WorkloadLifecycleAdapter", "WorkloadLifecycleError", "WorkloadStageFailure",
     "ProcessTreeSnapshot", "ProcessTreeUsageObserver",
     "OllamaInference", "cli_main",
+    "allocate_by_cpu_busy_time", "energy_per_correct_answer_j",
+    "energy_per_output_token_j", "energy_per_total_token_j",
+    "kwh_per_million_tokens", "tokens_per_joule",
 ]
